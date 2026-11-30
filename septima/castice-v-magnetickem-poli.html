@@ -118,6 +118,40 @@
 @media (max-width:720px){
   .mode-row-label{ flex-basis:100%; }
 }
+
+/* ---- celá obrazovka: nahoře pruh s ovládáním, pod ním obrázek přes zbytek plochy (jako Kulová zrcadla) ---- */
+.applet-card:fullscreen{ width:100%; height:100%; }
+.applet-card.is-full .applet-head{
+  flex:none; flex-wrap:nowrap; align-items:center; justify-content:space-between;
+  padding:8px 14px 0; background:var(--surface);
+}
+.applet-card.is-full .applet-controls{
+  flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:4px 26px;
+  padding:0 14px 8px; background:var(--surface); border-bottom:1px solid var(--line);
+}
+.applet-card.is-full .applet-results,
+.applet-card.is-full .navod,
+.applet-card.is-full .desc,
+.applet-card.is-full .cat-tag{ display:none; }
+.applet-card.is-full .seg{ flex-wrap:wrap; }
+.applet-card.is-full .slider-val{ flex:0 0 auto; width:auto; }
+.applet-card.is-full .btn-row button.btn{ min-height:38px; }
+.applet-card.is-full svg.scene{ flex:1 1 auto; min-height:0; width:100%; height:100%; }
+/* tlačítko Skrýt/Zobrazit nastavení jen na celé obrazovce; skryté nastavení nechá jen řádek Pohyb */
+#ctrl-btn{ display:none; }
+.applet-card.is-full #ctrl-btn{ display:inline-flex; }
+.applet-card.is-full.ctrl-hidden .applet-controls .mode-row:not(.row-pohyb){ display:none; }
+@media (max-height:600px){
+  .applet-card.is-full .chip{ padding:6px 10px; min-height:34px; }
+  .applet-card.is-full .btn-row button.btn{ min-height:34px; padding:6px 12px; }
+  .applet-card.is-full .mode-row{ padding-top:2px; }
+}
+.applet-card.is-full .legend{
+  position:absolute; right:12px; bottom:12px; z-index:1;
+  max-width:min(520px, calc(100% - 24px));
+  background:rgba(255,251,252,0.9);
+  border:1px solid var(--line); border-radius:8px;
+}
 @media (max-width:520px){
   .slider-val{ flex:1 1 100%; width:auto; }
   .qtable tbody th{ white-space:normal; }
@@ -516,71 +550,81 @@
           <h2>Trajektorie částice</h2>
           <p class="desc">Částice vylétá ze zdroje a kolmo k indukčním čarám vlétá do homogenního magnetického pole. Vyberte částici, nastavte magnetickou indukci a rychlost a sledujte, jak se mění zakřivení trajektorie.</p>
         </div>
+        <button class="btn ghost fs-btn" id="fs-btn" type="button" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path id="fs-icon" d="M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="fs-label">Celá obrazovka</span>
+        </button>
       </div>
 
-      <div class="mode-row">
-        <span class="mode-row-label" id="lbl-particle">Částice</span>
-        <div class="seg" id="particle-seg" role="group" aria-labelledby="lbl-particle">
-          <button class="chip ray" type="button" data-p="alfa" style="--c:var(--p-alfa)" aria-pressed="false"><span class="dot"></span>částice α</button>
-          <button class="chip ray on" type="button" data-p="proton" style="--c:var(--p-proton)" aria-pressed="true"><span class="dot"></span>proton</button>
-          <button class="chip ray" type="button" data-p="elektron" style="--c:var(--p-elektron)" aria-pressed="false"><span class="dot"></span>elektron (β⁻)</button>
-          <button class="chip ray" type="button" data-p="pozitron" style="--c:var(--p-pozitron)" aria-pressed="false"><span class="dot"></span>pozitron (β⁺)</button>
-          <button class="chip ray" type="button" data-p="mion" style="--c:var(--p-mion)" aria-pressed="false"><span class="dot"></span>mion μ⁻</button>
-          <button class="chip ray" type="button" data-p="neutron" style="--c:var(--p-neutron)" aria-pressed="false"><span class="dot"></span>neutron</button>
+      <div class="applet-controls">
+        <div class="mode-row">
+          <span class="mode-row-label" id="lbl-particle">Částice</span>
+          <div class="seg" id="particle-seg" role="group" aria-labelledby="lbl-particle">
+            <button class="chip ray" type="button" data-p="alfa" style="--c:var(--p-alfa)" aria-pressed="false"><span class="dot"></span>částice α</button>
+            <button class="chip ray on" type="button" data-p="proton" style="--c:var(--p-proton)" aria-pressed="true"><span class="dot"></span>proton</button>
+            <button class="chip ray" type="button" data-p="elektron" style="--c:var(--p-elektron)" aria-pressed="false"><span class="dot"></span>elektron (β⁻)</button>
+            <button class="chip ray" type="button" data-p="pozitron" style="--c:var(--p-pozitron)" aria-pressed="false"><span class="dot"></span>pozitron (β⁺)</button>
+            <button class="chip ray" type="button" data-p="mion" style="--c:var(--p-mion)" aria-pressed="false"><span class="dot"></span>mion μ⁻</button>
+            <button class="chip ray" type="button" data-p="neutron" style="--c:var(--p-neutron)" aria-pressed="false"><span class="dot"></span>neutron</button>
+          </div>
         </div>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="sl-b">Magnetická indukce <i>B</i></label>
-        <input type="range" id="sl-b" min="0" max="200" step="1" value="140">
-        <span class="slider-val" id="out-b" aria-live="polite"></span>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="sl-v">Rychlost <i>v</i></label>
-        <input type="range" id="sl-v" min="0" max="200" step="1" value="58">
-        <span class="slider-val" id="out-v" aria-live="polite"></span>
-      </div>
-      <div class="mode-row">
-        <span class="mode-row-label" id="lbl-dir">Směr indukce</span>
-        <div class="seg" id="dir-seg" role="group" aria-labelledby="lbl-dir">
-          <button class="chip accented on" type="button" data-dir="in" aria-pressed="true">⊗ za nákresnu</button>
-          <button class="chip accented" type="button" data-dir="out" aria-pressed="false">⊙ před nákresnu</button>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sl-b">Magnetická indukce <i>B</i></label>
+          <input type="range" id="sl-b" min="0" max="200" step="1" value="140">
+          <span class="slider-val" id="out-b" aria-live="polite"></span>
         </div>
-      </div>
-      <div class="mode-row">
-        <span class="mode-row-label" id="lbl-show">Zobrazit</span>
-        <div class="seg" id="show-seg" role="group" aria-labelledby="lbl-show">
-          <button class="chip accented on" type="button" id="tg-vec" aria-pressed="true">vektory <i>v</i> a <i>F</i><sub>m</sub></button>
-          <button class="chip accented" type="button" id="tg-cmp" aria-pressed="false">ostatní částice (stejné <i>v</i> a <i>B</i>)</button>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sl-v">Rychlost <i>v</i></label>
+          <input type="range" id="sl-v" min="0" max="200" step="1" value="58">
+          <span class="slider-val" id="out-v" aria-live="polite"></span>
+        </div>
+        <div class="mode-row">
+          <span class="mode-row-label" id="lbl-dir">Směr indukce</span>
+          <div class="seg" id="dir-seg" role="group" aria-labelledby="lbl-dir">
+            <button class="chip accented on" type="button" data-dir="in" aria-pressed="true">⊗ za nákresnu</button>
+            <button class="chip accented" type="button" data-dir="out" aria-pressed="false">⊙ před nákresnu</button>
+          </div>
+        </div>
+        <div class="mode-row">
+          <span class="mode-row-label" id="lbl-show">Zobrazit</span>
+          <div class="seg" id="show-seg" role="group" aria-labelledby="lbl-show">
+            <button class="chip accented on" type="button" id="tg-vec" aria-pressed="true">vektory <i>v</i> a <i>F</i><sub>m</sub></button>
+            <button class="chip accented" type="button" id="tg-cmp" aria-pressed="false">ostatní částice (stejné <i>v</i> a <i>B</i>)</button>
+          </div>
+        </div>
+
+        <div class="mode-row row-pohyb">
+          <span class="mode-row-label">Pohyb</span>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-play" type="button">Vystřelit částici</button>
+            <button class="btn ghost" id="btn-reset" type="button">Smazat stopy</button>
+            <button class="btn ghost" id="btn-fit" type="button">Přizpůsobit měřítko</button>
+            <button class="btn ghost" id="ctrl-btn" type="button" aria-expanded="true">Skrýt nastavení</button>
+          </div>
         </div>
       </div>
 
-      <div class="canvas-wrap">
-        <svg class="scene" id="mag-svg" viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zdroj částic vlevo, napravo oblast homogenního magnetického pole. Nabitá částice v poli opisuje oblouk kružnice, měřítko je vyznačeno vlevo dole."></svg>
-        <div class="legend">
-          <span><span class="sw" style="background:var(--p-alfa)"></span>částice α</span>
-          <span><span class="sw" style="background:var(--p-proton)"></span>proton</span>
-          <span><span class="sw" style="background:var(--p-elektron)"></span>elektron</span>
-          <span><span class="sw" style="background:var(--p-pozitron)"></span>pozitron</span>
-          <span><span class="sw" style="background:var(--p-mion)"></span>mion</span>
-          <span><span class="sw" style="background:var(--p-neutron)"></span>neutron</span>
-          <span><span class="sw ar" style="background:var(--ink)"></span>rychlost <i>v</i></span>
-          <span><span class="sw ar" style="background:var(--accent)"></span>magnetická síla <i>F</i><sub>m</sub></span>
-        </div>
-      </div>
-
-      <div class="mode-row">
-        <span class="mode-row-label">Pohyb</span>
-        <div class="btn-row">
-          <button class="btn primary" id="btn-play" type="button">Vystřelit částici</button>
-          <button class="btn ghost" id="btn-reset" type="button">Vrátit na začátek</button>
-          <button class="btn ghost" id="btn-fit" type="button">Přizpůsobit měřítko</button>
+      <div class="applet-stage">
+        <div class="canvas-wrap">
+          <svg class="scene" id="mag-svg" viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zdroj částic vlevo, napravo oblast homogenního magnetického pole. Nabitá částice v poli opisuje oblouk kružnice, měřítko je vyznačeno vlevo dole."></svg>
+          <div class="legend">
+            <span><span class="sw" style="background:var(--p-alfa)"></span>částice α</span>
+            <span><span class="sw" style="background:var(--p-proton)"></span>proton</span>
+            <span><span class="sw" style="background:var(--p-elektron)"></span>elektron</span>
+            <span><span class="sw" style="background:var(--p-pozitron)"></span>pozitron</span>
+            <span><span class="sw" style="background:var(--p-mion)"></span>mion</span>
+            <span><span class="sw" style="background:var(--p-neutron)"></span>neutron</span>
+            <span><span class="sw ar" style="background:var(--ink)"></span>rychlost <i>v</i></span>
+            <span><span class="sw ar" style="background:var(--accent)"></span>magnetická síla <i>F</i><sub>m</sub></span>
+          </div>
         </div>
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Tlačítky vyberte částici, posuvníky nastavte velikost magnetické indukce <i>B</i> a rychlost <i>v</i> (oba posuvníky mají logaritmickou stupnici, každý dílek zvětší hodnotu ve stejném poměru) a tlačítkem Vystřelit částici spusťte pohyb. Tlačítkem Směr indukce obrátíte magnetické pole. Měřítko obrázku (úsečka vlevo dole) se samo změní, jen když by kružnice byla příliš malá nebo trajektorie téměř rovná; tlačítkem Přizpůsobit měřítko ho nastavíte znovu pro vybranou částici. Slabá čára ukazuje, kudy vybraná částice poletí. Volba ostatní částice dokreslí čárkovaně trajektorie ostatních částic se stejnou rychlostí ve stejném poli a ve stejném měřítku. Animace je velmi zpomalená, skutečnou dobu oběhu ukazuje tabulka. Pro rychlosti blízké rychlosti světla aplet počítá s relativistickou hybností.</p>
+        <p class="hint">Tlačítky vyberte částici, posuvníky nastavte velikost magnetické indukce <i>B</i> a rychlost <i>v</i> (oba posuvníky mají logaritmickou stupnici, každý dílek zvětší hodnotu ve stejném poměru) a tlačítkem Vystřelit částici spusťte pohyb. Tlačítkem Směr indukce obrátíte magnetické pole. Stopy všech výstřelů zůstávají v obrázku, takže můžete porovnávat různé částice a hodnoty; smažete je tlačítkem Smazat stopy. Změníte-li hodnotu během letu, rozpracovaná stopa zůstane a částice vyletí znovu s novými hodnotami. Měřítko obrázku (úsečka vlevo dole) se samo nemění; tlačítkem Přizpůsobit měřítko ho nastavíte podle vybrané částice (staré stopy se přitom smažou, protože by v novém měřítku neodpovídaly). Tlačítkem Celá obrazovka roztáhnete aplet přes celou obrazovku. Volba ostatní částice dokreslí čárkovaně trajektorie ostatních částic se stejnou rychlostí ve stejném poli a ve stejném měřítku. Animace je velmi zpomalená, skutečnou dobu oběhu ukazuje tabulka. Pro rychlosti blízké rychlosti světla aplet počítá s relativistickou hybností.</p>
       </details>
 
+      <div class="applet-results">
       <div class="qtable-wrap">
         <table class="qtable">
           <tbody>
@@ -594,6 +638,7 @@
         </table>
       </div>
       <div class="comment" id="mag-comment"></div>
+      </div>
     </div>
   </div>
 
@@ -720,6 +765,8 @@
     });
   }
 
+  var redrawApplet = function(){};
+
   // ================= APLET: TRAJEKTORIE ČÁSTICE =================
   (function(){
     var E = 1.602e-19, C = 2.998e8, ME = 9.109e-31;
@@ -738,7 +785,8 @@
     var SPEED = 230;                 // rychlost animace v px/s (silně zpomaleno)
     var svg = document.getElementById('mag-svg'), btn = document.getElementById('btn-play');
     var slB = document.getElementById('sl-b'), slV = document.getElementById('sl-v');
-    var state = { p:'proton', dir:'in', vec:true, cmp:false, k:null, s:0, running:false, last:null, done:false, scaleNote:'' };
+    var state = { p:'proton', dir:'in', vec:true, cmp:false, k:null, s:0, running:false, last:null, done:false, trails:[] };
+    var MAX_TRAILS = 60;   // starší stopy se od této hranice zahazují
 
     // logaritmické posuvníky: B od 0,1 mT do 2 T, v od 1·10⁵ do 2,9·10⁸ m·s⁻¹ (zaokrouhleno na 2 platné číslice)
     function bVal(){ return roundSig(Math.pow(10, -4 + (+slB.value)/200*Math.log(2e4)/Math.LN10), 2); }
@@ -762,18 +810,10 @@
       [1, 2, 5, 10].forEach(function(m){ var c = m*Math.pow(10, ex), d = Math.abs(Math.log(c/target)); if(d < bd){ bd = d; best = c; } });
       return best/100;
     }
-    // posuvníky: měřítko drží, dokud je poloměr 15 až 6 000 px; při změně částice jen 40 až 1 500 px
-    function updateScale(force, lo, hi){
+    // měřítko se mění jen na vyžádání (tlačítko Přizpůsobit měřítko) a při prvním vykreslení
+    function fitScale(){
       var ph = phys(state.p);
-      if(!isFinite(ph.r)){ if(state.k === null) state.k = niceK(0.1); state.scaleNote = ''; return; }
-      var rpx = state.k ? ph.r/state.k : 0;
-      if(force || state.k === null || rpx < (lo || 15) || rpx > (hi || 6000)){
-        var old = state.k;
-        state.k = niceK(ph.r);
-        state.scaleNote = (old !== null && old !== state.k && !force) ? 'Měřítko se změnilo.' : '';
-      }else{
-        state.scaleNote = '';
-      }
+      state.k = isFinite(ph.r) ? niceK(ph.r) : (state.k || niceK(0.1));
     }
     // dráha: přímka ze zdroje, oblouk v poli, po opuštění pole přímka (souřadnice obrázku, y dolů)
     function buildPath(ph){
@@ -842,7 +882,7 @@
             : '<circle cx="' + x + '" cy="' + y + '" r="2" fill="var(--ink-soft)" opacity="0.55"/>';
         }
       }
-      s += svgText(X1 - 10, Y1 - 12, '<tspan font-weight="700" font-style="italic">B</tspan> = ' + bStr(ph.B) + (state.dir === 'in' ? ', za nákresnu' : ', před nákresnu'), {anchor:'end', size:14, color:'var(--ink-soft)', weight:600});
+      s += svgText(X1 - 10, Y0 + 24, '<tspan font-weight="700" font-style="italic">B</tspan> = ' + bStr(ph.B) + (state.dir === 'in' ? ', za nákresnu' : ', před nákresnu'), {anchor:'end', size:14, color:'var(--ink-soft)', weight:600});
       // zdroj
       s += '<rect x="' + (XS - 40) + '" y="' + (YE - 20) + '" width="58" height="40" rx="6" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.3"/>';
       s += svgText(XS - 11, YE + 38, 'zdroj', {anchor:'middle', size:12, color:'var(--ink-soft)'});
@@ -854,8 +894,11 @@
           s += '<polyline points="' + pa.pts.map(function(q){ return f1(q[0]) + ',' + f1(q[1]); }).join(' ') + '" fill="none" stroke="' + P[k].col + '" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.85"/>';
         });
       }
-      // předpověď celé trajektorie vybrané částice (slabě) a stopa, kterou už proletěla
-      s += '<polyline points="' + path.pts.map(function(q){ return f1(q[0]) + ',' + f1(q[1]); }).join(' ') + '" fill="none" stroke="' + ph.pp.col + '" stroke-width="2" opacity="0.3"/>';
+      // stopy předchozích výstřelů
+      state.trails.forEach(function(t){
+        s += '<polyline points="' + t.pts + '" fill="none" stroke="' + t.col + '" stroke-width="2.2" opacity="0.6" stroke-linecap="round" stroke-linejoin="round"/>';
+      });
+      // stopa, kterou už proletěla právě letící částice
       var sNow = Math.min(state.s, L[L.length - 1]);
       if(sNow > 0) s += '<polyline points="' + polyUpTo(path, L, sNow) + '" fill="none" stroke="' + ph.pp.col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
       var q = at(path, L, sNow);
@@ -890,7 +933,8 @@
       s += '<line x1="30" y1="' + (H - 26) + '" x2="130" y2="' + (H - 26) + '" stroke="var(--ink)" stroke-width="2.5"/>';
       s += '<line x1="30" y1="' + (H - 32) + '" x2="30" y2="' + (H - 20) + '" stroke="var(--ink)" stroke-width="2"/><line x1="130" y1="' + (H - 32) + '" x2="130" y2="' + (H - 20) + '" stroke="var(--ink)" stroke-width="2"/>';
       s += svgText(80, H - 36, lenStr(state.k*100, 1), {anchor:'middle', size:13, weight:700});
-      if(state.scaleNote) s += svgText(222, H - 30, state.scaleNote, {size:13, color:'var(--danger)', weight:700});
+      s += svgText(14, 30, ph.pp.short + (ph.q > 0 ? ': <tspan font-style="italic">r</tspan> = ' + lenStr(ph.r, 2) : ''), {size:15, weight:700, color:ph.pp.col});
+      s += svgText(14, 50, '<tspan font-style="italic">v</tspan> = ' + sci(ph.v, 2).replace(/<sup>/, '<tspan dy="-6" font-size="10">').replace('</sup>', '</tspan><tspan dy="6"> </tspan>') + 'm·s⁻¹', {size:13, color:'var(--ink-soft)', weight:600});
       if(ph.q === 0) s += svgText(X0 + 20, Y0 + 26, 'neutron nemá náboj, pole na něj nepůsobí', {size:14, weight:700, color:'var(--ink-soft)'});
       svg.innerHTML = s;
     }
@@ -919,11 +963,22 @@
           c += '<p>Rychlost je ' + cz(ph.beta*100, ph.beta > 0.995 ? 1 : 0) + '&nbsp;% rychlosti světla. Podle nerelativistického vztahu <i>r</i> = <i>mv</i>/(|<i>Q</i>|<i>B</i>) by vyšlo <i>r</i> = ' + lenStr(ph.rClass, 2) + '. Skutečný poloměr je ' + sigStr(ph.gamma, 3) + 'krát větší, protože hybnost roste rychleji než <i>mv</i>.</p>';
         }
       }
+      if(ph.q > 0){
+        var rpx = ph.r/state.k;
+        if(rpx < 4) c += '<p>V nastaveném měřítku je kružnice menší než několik pixelů. Stiskněte Přizpůsobit měřítko.</p>';
+        else if(rpx > 20000) c += '<p>V nastaveném měřítku je trajektorie téměř přímá. Chcete-li vidět zakřivení, stiskněte Přizpůsobit měřítko.</p>';
+      }
       box.innerHTML = c;
       box.classList.toggle('warn', ph.beta > 0.1 && ph.q > 0);
     }
     function full(){ recompute(); draw(); table(); }
 
+    // uloží proletěnou část dráhy jako trvalou stopu
+    function keepTrail(){
+      if(state.s <= 0) return;
+      state.trails.push({ pts:polyUpTo(cur.path, cur.L, Math.min(state.s, cur.L[cur.L.length - 1])), col:cur.ph.pp.col });
+      if(state.trails.length > MAX_TRAILS) state.trails.shift();
+    }
     function frame(ts){
       if(!state.running){ state.last = null; return; }
       if(state.last === null) state.last = ts;
@@ -932,18 +987,18 @@
       var q = at(cur.path, cur.L, state.s);
       if(q.x < -20 || q.x > W + 20 || q.y < -20 || q.y > H + 20 || state.s >= cur.L[cur.L.length - 1]){
         state.running = false; state.done = true; btn.textContent = 'Vystřelit znovu';
+        keepTrail();
       }
       draw();
       if(state.running) window.requestAnimationFrame(frame);
     }
     function rewind(){ state.s = 0; state.done = false; if(!state.running) btn.textContent = 'Vystřelit částici'; }
-    function changed(lo, hi){
-      updateScale(false, lo, hi);
-      var wasRunning = state.running;
+    function changed(){
+      // rozlétnutá částice nechá svou stopu a vrátí se ke zdroji; letěla-li, letí hned znovu s novými hodnotami
+      if(state.s > 0 && !state.done) keepTrail();
       recompute();
-      // při běžící animaci se částice vrátí na začátek a letí znovu s novými hodnotami
       state.s = 0; state.done = false;
-      if(!wasRunning) btn.textContent = 'Vystřelit částici';
+      if(!state.running) btn.textContent = 'Vystřelit částici';
       draw(); table();
     }
 
@@ -952,7 +1007,7 @@
     var pseg = document.getElementById('particle-seg');
     pseg.addEventListener('click', function(e){
       var b = e.target.closest('[data-p]'); if(!b) return;
-      state.p = b.getAttribute('data-p'); setChips(pseg, 'p', state.p); changed(40, 1500);
+      state.p = b.getAttribute('data-p'); setChips(pseg, 'p', state.p); changed();
     });
     var dseg = document.getElementById('dir-seg');
     dseg.addEventListener('click', function(e){
@@ -975,11 +1030,100 @@
       state.running = true; btn.textContent = 'Pozastavit';
       window.requestAnimationFrame(frame);
     });
-    document.getElementById('btn-reset').addEventListener('click', function(){ state.running = false; rewind(); draw(); });
-    document.getElementById('btn-fit').addEventListener('click', function(){ updateScale(true); state.scaleNote = ''; recompute(); rewind(); draw(); table(); });
+    document.getElementById('btn-reset').addEventListener('click', function(){ state.running = false; state.trails = []; rewind(); draw(); });
+    document.getElementById('btn-fit').addEventListener('click', function(){ state.running = false; fitScale(); state.trails = []; recompute(); rewind(); draw(); table(); });
 
-    updateScale(true);
+    fitScale();
     full();
+    redrawApplet = draw;
+  })();
+
+  // ---- celá obrazovka (stejně jako Kulová zrcadla) ----
+  // Použije se Fullscreen API; kde chybí (např. Safari na iPhonu), aspoň se karta s apletem
+  // roztáhne přes celé okno. Styl obou případů řídí třída .is-full.
+  (function(){
+    var card = document.getElementById('applet-card');
+    var fsBtn = document.getElementById('fs-btn'), fsLabel = document.getElementById('fs-label'), fsIcon = document.getElementById('fs-icon');
+    var ICON_ENTER = 'M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5';
+    var ICON_EXIT = 'M5.5 1.5V5.5H1.5M14.5 5.5H10.5V1.5M10.5 14.5V10.5H14.5M1.5 10.5H5.5V14.5';
+    // Na mobilu se celá obrazovka zobrazí na šířku: zamkne se orientace, a kde to nejde,
+    // otočí se karta pomocí CSS (třída .rotated), dokud je telefon na výšku.
+    var isPhone = window.matchMedia && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    var portraitMq = window.matchMedia ? matchMedia('(orientation:portrait)') : null;
+    var orientLocked = false, keepFull = false;
+    function fsElement(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+    function updateRotated(){
+      var on = card.classList.contains('is-full') && isPhone && !orientLocked && !!portraitMq && portraitMq.matches;
+      if(on === card.classList.contains('rotated')) return;
+      card.classList.toggle('rotated', on);
+      redrawApplet();
+    }
+    if(portraitMq){
+      if(portraitMq.addEventListener) portraitMq.addEventListener('change', updateRotated);
+      else if(portraitMq.addListener) portraitMq.addListener(updateRotated);
+    }
+    function lockFailed(){
+      if(isPhone && portraitMq && portraitMq.matches && fsElement()){
+        keepFull = true;
+        try{ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }catch(e){ keepFull = false; }
+      }
+      updateRotated();
+    }
+    function lockLandscape(){
+      var so = screen.orientation;
+      if(!isPhone){ updateRotated(); return; }
+      if(!so || !so.lock){ lockFailed(); return; }
+      try{
+        so.lock('landscape').then(function(){ orientLocked = true; updateRotated(); }, lockFailed);
+      }catch(e){ lockFailed(); }
+    }
+    var ctrlBtn = document.getElementById('ctrl-btn');
+    function setCtrlHidden(h){
+      card.classList.toggle('ctrl-hidden', h);
+      ctrlBtn.textContent = h ? 'Zobrazit nastavení' : 'Skrýt nastavení';
+      ctrlBtn.setAttribute('aria-expanded', h ? 'false' : 'true');
+    }
+    ctrlBtn.addEventListener('click', function(){ setCtrlHidden(!card.classList.contains('ctrl-hidden')); });
+    function setFullClass(on){
+      card.classList.toggle('is-full', on);
+      // na nízké obrazovce (telefon na šířku) se nastavení na začátku schová, aby zbylo místo pro obrázek
+      setCtrlHidden(on && Math.min(window.innerHeight, window.innerWidth) < 600);
+      if(!on){
+        if(orientLocked){ try{ screen.orientation.unlock(); }catch(e){} }
+        orientLocked = false;
+      }
+      updateRotated();
+      document.documentElement.style.overflow = on ? 'hidden' : '';
+      fsLabel.textContent = on ? 'Zavřít celou obrazovku' : 'Celá obrazovka';
+      fsIcon.setAttribute('d', on ? ICON_EXIT : ICON_ENTER);
+      fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    fsBtn.addEventListener('click', function(){
+      if(card.classList.contains('is-full')){
+        if(fsElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else setFullClass(false);
+        return;
+      }
+      var req = card.requestFullscreen || card.webkitRequestFullscreen;
+      setFullClass(true);
+      if(req){
+        try{
+          var pr = req.call(card);
+          if(pr && pr.then) pr.then(lockLandscape, lockLandscape);
+          else lockLandscape();
+        }catch(e){ lockLandscape(); }
+      } else lockLandscape();
+    });
+    function onFsChange(){
+      if(fsElement()) return;
+      if(keepFull){ keepFull = false; return; }
+      if(card.classList.contains('is-full')) setFullClass(false);
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && card.classList.contains('is-full') && !fsElement()) setFullClass(false);
+    });
   })();
 
   // ---- vzorce (KaTeX) ----
