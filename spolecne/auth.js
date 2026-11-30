@@ -980,16 +980,35 @@
     return null;
   }
 
+  // Je stránka pro studenty skrytá? Rozcestník ročníku (PAGE_DIR: 'rozcestniky') se navíc
+  // skryje i tehdy, když jsou skryté všechny jeho stránky (PAGE_DIR: název rozcestníku bez .html).
+  // Stránka, kterou konfigurace nezná, se počítá jako viditelná.
+  function pageHidden(cfg, file) {
+    if (!cfg) return false;
+    var e = pageEntry(cfg, file);
+    if (e && !e.visible) return true;
+    if (PAGE_DIR[file] !== 'rozcestniky') return false;
+    var dir = file.replace(/\.html$/, ''), any = false;
+    for (var k in PAGE_DIR) {
+      if (!PAGE_DIR.hasOwnProperty(k) || PAGE_DIR[k] !== dir) continue;
+      any = true;
+      var ce = pageEntry(cfg, k);
+      if (!ce || ce.visible) return false;
+    }
+    return any;
+  }
+
   // Pozor: jde jen o pohodlí, ne o ochranu obsahu — HTML je veřejné.
   // Skrytá stránka se nenačte prázdná ani nepřesměruje: obsah se překryje oznámením
   // (setBlocked). Vrací true, když se stránka nemá dál zpracovávat.
   function gate(cfg) {
-    var e = pageEntry(cfg, currentPage());
+    var here = currentPage();
+    var e = pageEntry(cfg, here);
     var user = getUser();
-    if (!e || (user && user.role === 'admin')) { setBlocked(false); return false; }
-    if (!e.visible) { setBlocked(true); return true; }
+    if (user && user.role === 'admin') { setBlocked(false); return false; }
+    if (pageHidden(cfg, here)) { setBlocked(true); return true; }
     setBlocked(false);
-    if (e.requiresLogin && !user) {
+    if (e && e.requiresLogin && !user) {
       // Tady přesměrování dává smysl — po přihlášení se student vrátí zpět.
       location.replace(pageUrl('prihlaseni.html') + '?dalsi=' + encodeURIComponent(currentPage()));
       return true;
@@ -1043,8 +1062,7 @@
       var rawHref = (a.getAttribute('href') || '').split('#')[0].split('?')[0];
       var href = rawHref.split('/').pop() || '';
       if (!RE_LOCAL_PAGE.test(href)) continue;
-      var e = pageEntry(cfg, href);
-      var hidden = !!(e && !e.visible);
+      var hidden = pageHidden(cfg, href);
       a.classList.toggle('fz-hidden', hidden && !isAdmin);
       a.classList.toggle('fz-admin-hidden', hidden && isAdmin);
       if (hidden && isAdmin) a.setAttribute('title', 'Skryto pro studenty (vidíte jako admin)');
