@@ -1069,13 +1069,20 @@
       else if (a.getAttribute('title') === 'Skryto pro studenty (vidíte jako admin)') a.removeAttribute('title');
     }
     // Karta, ve které jsou skryté všechny odkazy, se skryje celá (.card i .topic-card na rozcestnících).
+    // Admin ji vidí dál, ale celou zesvětlenou a orámovanou čárkovaně, aby bylo jasné, že ji studenti nevidí.
     var cards = document.querySelectorAll('.card, .topic-card');
     for (var j = 0; j < cards.length; j++) {
       var links = cards[j].querySelectorAll('a.btn');
       if (!links.length) continue;
-      var allHidden = true;
-      for (var k = 0; k < links.length; k++) if (!links[k].classList.contains('fz-hidden')) allHidden = false;
+      var allHidden = true, allAdminHidden = true;
+      for (var k = 0; k < links.length; k++) {
+        if (!links[k].classList.contains('fz-hidden')) allHidden = false;
+        if (!links[k].classList.contains('fz-admin-hidden')) allAdminHidden = false;
+      }
       cards[j].classList.toggle('fz-hidden', allHidden);
+      cards[j].classList.toggle('fz-admin-hidden', allAdminHidden);
+      if (allAdminHidden) cards[j].setAttribute('title', 'Skryto pro studenty (vidíte jako admin)');
+      else if (cards[j].getAttribute('title') === 'Skryto pro studenty (vidíte jako admin)') cards[j].removeAttribute('title');
     }
     // Kapitola (oddíl s kartami), ve které jsou skryté všechny karty, se skryje také.
     var chapters = document.querySelectorAll('section.chapter');
@@ -1208,6 +1215,7 @@
       '.fz-dot.offline{background:var(--danger,#b3392b);opacity:1;}' +
       '.fz-hidden{display:none !important;}' +
       '.fz-admin-hidden{opacity:.55;outline:1px dashed var(--ink-soft,#5b7080);outline-offset:2px;}' +
+      '.fz-admin-hidden .fz-admin-hidden{opacity:1;outline:0;}' +
       '.fz-blocked body > *:not(.fz-block){display:none !important;}' +
       '.fz-block{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;' +
       'padding:24px 16px;background:var(--paper,#eef2f6);z-index:2147483647;overflow:auto;}' +
