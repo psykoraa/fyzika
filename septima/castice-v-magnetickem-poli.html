@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Částice v magnetickém poli — Fyzika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../spolecne/config.js"></script>
+<script src="../spolecne/auth.js"></script>
+<script src="../spolecne/zalozky.js?v=3"></script>
+<link rel="stylesheet" href="../spolecne/styl.css">
+<link rel="stylesheet" href="../spolecne/komponenty.css?v=1">
+<style>
+:root{
+  --paper:#f5eef1;
+  --surface:#fffbfc;
+  --surface-2:#ecdde3;
+  --ink:#2a2027;
+  --ink-soft:#6d5b66;
+  --line:rgba(42,32,39,0.12);
+  --accent:#8e2d5a;
+  --accent-ink:#fff5f9;
+  --success:#28794f;
+  --success-bg:#e3efe0;
+  --danger:#b3392b;
+  --danger-bg:#f5e4de;
+  --focus:#1e6f66;
+  --shadow:0 1px 0 rgba(42,32,39,0.06);
+}
+/* barvy částic v obrázcích a apletu (jen tato stránka) */
+:root{
+  --p-alfa:#c77c0e;
+  --p-proton:#d23f24;
+  --p-elektron:#2f6fd0;
+  --p-pozitron:#c2378f;
+  --p-mion:#0f8a84;
+  --p-neutron:#7d868e;
+  --field:rgba(142,45,90,0.06);
+}
+
+.panel{ margin-bottom:22px; }
+.panel-title{ margin-bottom:8px; }
+.panel b{ color:var(--ink); }
+.panel ul, .panel ol{ margin:0 0 8px; padding-left:22px; font-size:0.9rem; line-height:1.55; }
+
+.card{ padding:26px 26px 28px; text-align:left; margin-bottom:24px; }
+.cat-tag{ margin-bottom:10px; }
+.card h2{
+  font-family:'Big Shoulders Display', sans-serif;
+  font-weight:700;
+  font-size:1.6rem;
+  letter-spacing:0.02em;
+  color:var(--ink);
+  text-transform:none;
+  margin-bottom:6px;
+}
+
+.katex{ font-size:1.05em; }
+
+.theory-table thead th{
+  background:var(--surface-2);
+  color:var(--ink-soft);
+  font-weight:600;
+  font-size:0.72rem;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+.theory-table thead th i{ text-transform:none; }
+.theory-table td.mono, .theory-table th.mono{
+  font-family:'IBM Plex Mono', monospace;
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+}
+.theory-table tbody tr:nth-child(even) td{ background:rgba(0,0,0,0.02); }
+
+.theory-fig svg{ display:block; width:100%; max-width:560px; height:auto; margin:0 auto; }
+.theory-fig svg text{ font-family:'Work Sans', sans-serif; }
+
+@media (max-width:520px){
+  .card{ padding:20px 16px 22px; }
+}
+
+/* ---- aplet: řádky ovládání (stejná stavba jako Dostředivá síla) ---- */
+.chip{ font-size:0.82rem; gap:7px; }
+.chip:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+.chip .dot{ width:10px; height:10px; border-radius:50%; background:var(--c); flex:none; }
+.chip.ray.on{ background:var(--surface-2); color:var(--ink); border-color:var(--c); }
+.chip.ray:not(.on) .dot{ background:transparent; border:2px solid var(--c); }
+
+.slider-val{
+  flex:0 0 190px; width:190px; font-weight:600; font-size:0.95rem;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.slider-val i, .qtable i{ font-family:'STIX Two Text', Georgia, serif; font-size:1.08em; }
+
+.legend > span{ display:inline-flex; align-items:center; gap:7px; }
+.legend .sw{ width:12px; height:12px; border-radius:50%; flex:none; }
+.legend .sw.ar{ width:20px; height:4px; border-radius:2px; }
+.btn-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.btn-row button.btn{ min-height:44px; }
+.qtable-wrap{ overflow-x:auto; margin-top:16px; }
+.qtable{ border-collapse:collapse; width:100%; font-size:0.9rem; min-width:300px; }
+.qtable th, .qtable td{ border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+.qtable tbody th{ font-weight:600; width:36%; background:rgba(0,0,0,0.02); }
+.qtable td{ font-variant-numeric:tabular-nums; }
+.comment{
+  margin-top:14px; background:var(--surface-2); border-radius:10px; padding:12px 14px;
+  font-size:0.9rem; line-height:1.55;
+}
+.comment p{ margin:0 0 8px; }
+.comment p:last-child{ margin-bottom:0; }
+.comment.warn{ background:var(--danger-bg); }
+@media (max-width:720px){
+  .mode-row-label{ flex-basis:100%; }
+}
+@media (max-width:520px){
+  .slider-val{ flex:1 1 100%; width:auto; }
+  .qtable tbody th{ white-space:normal; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <a class="back-link" href="../rozcestniky/septima.html">← Zpět na Septima/3. ročník</a>
+
+  <div class="brand">
+    <div class="brand-lockup">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="8" cy="8" r="3.2" stroke="var(--ink-soft)" stroke-width="1.1"/>
+        <path d="M6,6 L10,10 M10,6 L6,10" stroke="var(--ink-soft)" stroke-width="1.1"/>
+        <circle cx="8" cy="32" r="3.2" stroke="var(--ink-soft)" stroke-width="1.1"/>
+        <path d="M6,30 L10,34 M10,30 L6,34" stroke="var(--ink-soft)" stroke-width="1.1"/>
+        <path d="M4,26 H14 A12,12 0 1 0 14,2" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="14" cy="26" r="3.4" fill="var(--ink)"/>
+        <line x1="14" y1="26" x2="14" y2="17" stroke="var(--focus)" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M14,14 L11.2,18.6 H16.8 Z" fill="var(--focus)"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Částice v magnetickém poli</h1>
+        <p>stacionární magnetické pole — magnetická síla na nabitou částici, kružnicová trajektorie, hmotnostní spektrograf</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="top-tabs">
+    <button class="toptab on" id="top-tab-teorie" data-tab="teorie">Teorie</button>
+    <button class="toptab" id="top-tab-aplet" data-tab="aplet">Trajektorie částice</button>
+  </div>
+
+  <!-- ============ TEORIE ============ -->
+  <div id="theory-section" class="tab-section">
+
+    <div class="panel">
+      <div class="panel-title">Magnetická síla na jednu částici</div>
+      <p>Na vodič s proudem působí magnetické pole silou \(F_\mathrm{m} = B I l\) (vodič kolmý k indukčním čarám). Proud ve vodiči ale tvoří pohybující se nabité částice, takže magnetická síla na vodič je ve skutečnosti součtem sil na jednotlivé nosiče náboje. Magnetické pole proto působí na <b>každou nabitou částici, která se v něm pohybuje</b>, i mimo vodič: na elektron ve vakuové trubici, na proton ve slunečním větru nebo na iont v urychlovači.</p>
+      <p>Představme si částici s nábojem \(Q\), která se pohybuje rychlostí \(v\) kolmo k indukčním čarám. Úsek délky \(l\) urazí za dobu \(t = l/v\). Její pohyb tedy odpovídá proudu</p>
+      <p class="formula-line">\[ I = \frac{|Q|}{t} = \frac{|Q|\,v}{l} \]</p>
+      <p>Po dosazení do vztahu pro sílu na vodič se délka \(l\) zkrátí a dostaneme velikost <b>magnetické síly na částici</b>:</p>
+      <div class="formula-box">\[ F_\mathrm{m} = B\,|Q|\,v \]</div>
+      <p>Svírá-li rychlost s indukčními čarami úhel \(\alpha\), uplatní se jen složka rychlosti kolmá k indukčním čarám:</p>
+      <div class="formula-box">\[ F_\mathrm{m} = B\,|Q|\,v \sin\alpha \]</div>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="9" cy="9" r="7.5" stroke="var(--focus)" stroke-width="1.6"/>
+          <line x1="9" y1="8" x2="9" y2="13" stroke="var(--focus)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="5.2" r="1" fill="var(--focus)"/>
+        </svg>
+        <p>Na rozdíl od elektrického pole působí magnetické pole jen na částici, která se <b>pohybuje</b>. Na nabitou částici v klidu (\(v = 0\)) ani na částici pohybující se podél indukční čáry (\(\alpha = 0\)) magnetická síla nepůsobí. Na neutron, který nemá náboj, nepůsobí nikdy.</p>
+      </div>
+      <p>Rozměrová kontrola: \(\mathrm{T\cdot C\cdot m\cdot s^{-1}} = \dfrac{\mathrm{N}}{\mathrm{A\cdot m}}\cdot \mathrm{A\cdot s}\cdot\mathrm{m\cdot s^{-1}} = \mathrm{N}\).</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Směr magnetické síly</div>
+      <p>Magnetická síla je vždy <b>kolmá jak na rychlost \(\boldsymbol{v}\), tak na magnetickou indukci \(\boldsymbol{B}\)</b>. Její směr pro <b>kladně nabitou</b> částici určíme Flemingovým pravidlem levé ruky, ve kterém směr proudu nahradíme směrem rychlosti:</p>
+      <p>Levou ruku položíme tak, aby prsty ukazovaly směr rychlosti částice a indukční čáry vstupovaly do dlaně. Odtažený palec pak ukazuje směr magnetické síly.</p>
+      <p>Na <b>záporně nabitou</b> částici (elektron) působí síla opačného směru. Pohyb elektronu doprava totiž odpovídá proudu doleva.</p>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 480 220" style="max-width:520px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dva obrázky v magnetickém poli, jehož indukce míří za nákresnu. Vlevo kladná částice letí doprava a magnetická síla na ni míří nahoru. Vpravo elektron letí doprava a síla míří dolů.">
+          <g stroke="var(--ink-soft)" stroke-width="1" fill="none" opacity="0.5">
+            <circle cx="30" cy="30" r="6"/><path d="M26,26 L34,34 M34,26 L26,34"/>
+            <circle cx="110" cy="30" r="6"/><path d="M106,26 L114,34 M114,26 L106,34"/>
+            <circle cx="190" cy="30" r="6"/><path d="M186,26 L194,34 M194,26 L186,34"/>
+            <circle cx="30" cy="190" r="6"/><path d="M26,186 L34,194 M34,186 L26,194"/>
+            <circle cx="110" cy="190" r="6"/><path d="M106,186 L114,194 M114,186 L106,194"/>
+            <circle cx="190" cy="190" r="6"/><path d="M186,186 L194,194 M194,186 L186,194"/>
+            <circle cx="290" cy="30" r="6"/><path d="M286,26 L294,34 M294,26 L286,34"/>
+            <circle cx="370" cy="30" r="6"/><path d="M366,26 L374,34 M374,26 L366,34"/>
+            <circle cx="450" cy="30" r="6"/><path d="M446,26 L454,34 M454,26 L446,34"/>
+            <circle cx="290" cy="190" r="6"/><path d="M286,186 L294,194 M294,186 L286,194"/>
+            <circle cx="370" cy="190" r="6"/><path d="M366,186 L374,194 M374,186 L366,194"/>
+            <circle cx="450" cy="190" r="6"/><path d="M446,186 L454,194 M454,186 L446,194"/>
+          </g>
+          <line x1="240" y1="14" x2="240" y2="206" stroke="var(--line)" stroke-width="1.2"/>
+          <!-- kladná částice -->
+          <line x1="80" y1="118" x2="156" y2="118" stroke="var(--ink)" stroke-width="2.8"/><path d="M170,118 L156,112 V124 Z" fill="var(--ink)"/>
+          <line x1="80" y1="118" x2="80" y2="66" stroke="var(--accent)" stroke-width="2.8"/><path d="M80,52 L74,66 H86 Z" fill="var(--accent)"/>
+          <circle cx="80" cy="118" r="11" fill="var(--p-proton)"/>
+          <text x="80" y="123" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">+</text>
+          <text x="166" y="140" font-size="15" font-weight="700" font-style="italic" fill="var(--ink)">v</text>
+          <text x="90" y="62" font-size="15" fill="var(--accent)"><tspan font-weight="700" font-style="italic">F</tspan><tspan font-size="10" dy="3">m</tspan></text>
+          <text x="120" y="166" text-anchor="middle" font-size="12" fill="var(--ink-soft)">kladná částice</text>
+          <!-- elektron -->
+          <line x1="320" y1="102" x2="396" y2="102" stroke="var(--ink)" stroke-width="2.8"/><path d="M410,102 L396,96 V108 Z" fill="var(--ink)"/>
+          <line x1="320" y1="102" x2="320" y2="154" stroke="var(--accent)" stroke-width="2.8"/><path d="M320,168 L314,154 H326 Z" fill="var(--accent)"/>
+          <circle cx="320" cy="102" r="11" fill="var(--p-elektron)"/>
+          <text x="320" y="107" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">−</text>
+          <text x="406" y="94" font-size="15" font-weight="700" font-style="italic" fill="var(--ink)">v</text>
+          <text x="330" y="168" font-size="15" fill="var(--accent)"><tspan font-weight="700" font-style="italic">F</tspan><tspan font-size="10" dy="3">m</tspan></text>
+          <text x="380" y="70" text-anchor="middle" font-size="12" fill="var(--ink-soft)">elektron</text>
+          <text x="240" y="216" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)">⊗ magnetická indukce <tspan font-weight="700" font-style="italic">B</tspan> míří za nákresnu</text>
+        </svg>
+        <figcaption>Při stejném směru rychlosti a indukce působí na kladnou a zápornou částici síly opačných směrů.</figcaption>
+      </figure>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="9" cy="9" r="7.5" stroke="var(--focus)" stroke-width="1.6"/>
+          <line x1="9" y1="8" x2="9" y2="13" stroke="var(--focus)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="5.2" r="1" fill="var(--focus)"/>
+        </svg>
+        <p>Stejný výsledek dává i pravidlo tří prstů pravé ruky: palec ve směru rychlosti kladné částice, ukazováček ve směru indukčních čar, prostředníček (kolmo na oba) ukazuje směr síly. Značka ⊗ znamená vektor mířící <b>za nákresnu</b>, značka ⊙ vektor mířící <b>před nákresnu</b>.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Pohyb po kružnici</div>
+      <p>Vlétne-li nabitá částice do homogenního magnetického pole kolmo k indukčním čarám, magnetická síla stáčí směr jejího pohybu. Spolu s rychlostí se ale stáčí i síla, která na ni stále zůstává kolmá. Částice se proto pohybuje po <b>kružnici</b> a magnetická síla hraje roli <b>dostředivé síly</b>:</p>
+      <p class="formula-line">\[ B\,|Q|\,v = m\,\frac{v^2}{r} \]</p>
+      <p>Odtud poloměr trajektorie</p>
+      <div class="formula-box">\[ r = \frac{m\,v}{|Q|\,B} \]</div>
+      <ul>
+        <li>Rychlejší částice opisuje <b>větší</b> kružnici. Síla sice roste s rychlostí, potřebná dostředivá síla ale roste s její druhou mocninou.</li>
+        <li>Těžší částice (při stejné rychlosti a náboji) se stáčí <b>méně</b>, protože má větší setrvačnost.</li>
+        <li>Větší náboj nebo silnější pole poloměr <b>zmenšují</b>.</li>
+      </ul>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 440 250" style="max-width:480px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Proton a elektron vlétají stejnou rychlostí zleva do magnetického pole mířícího za nákresnu. Proton opisuje velký oblouk nahoru, elektron malou kružnici dolů.">
+          <rect x="120" y="10" width="310" height="230" rx="6" fill="var(--field)" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="5 4"/>
+          <g stroke="var(--ink-soft)" stroke-width="1" fill="none" opacity="0.5">
+            <circle cx="170" cy="40" r="5"/><path d="M167,37 L173,43 M173,37 L167,43"/>
+            <circle cx="250" cy="40" r="5"/><path d="M247,37 L253,43 M253,37 L247,43"/>
+            <circle cx="330" cy="40" r="5"/><path d="M327,37 L333,43 M333,37 L327,43"/>
+            <circle cx="400" cy="40" r="5"/><path d="M397,37 L403,43 M403,37 L397,43"/>
+            <circle cx="210" cy="210" r="5"/><path d="M207,207 L213,213 M213,207 L207,213"/>
+            <circle cx="290" cy="210" r="5"/><path d="M287,207 L293,213 M293,207 L287,213"/>
+            <circle cx="370" cy="210" r="5"/><path d="M367,207 L373,213 M373,207 L367,213"/>
+            <circle cx="400" cy="125" r="5"/><path d="M397,122 L403,128 M403,122 L397,128"/>
+          </g>
+          <line x1="20" y1="140" x2="120" y2="140" stroke="var(--ink)" stroke-width="1.6"/>
+          <path d="M120,140 A110,110 0 0 0 230,30 A110,110 0 0 0 228,10" fill="none" stroke="var(--p-proton)" stroke-width="2.4"/>
+          <path d="M120,140 A32,32 0 0 1 120,204 L20,204" fill="none" stroke="var(--p-elektron)" stroke-width="2.4"/>
+          <circle cx="120" cy="140" r="4" fill="var(--ink)"/>
+          <line x1="120" y1="140" x2="120" y2="30" stroke="var(--p-proton)" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="126" y="90" font-size="13" font-style="italic" fill="var(--p-proton)">r</text>
+          <text x="236" y="70" font-size="13" fill="var(--p-proton)" font-weight="600">proton</text>
+          <text x="160" y="186" font-size="13" fill="var(--p-elektron)" font-weight="600">elektron</text>
+          <text x="30" y="132" font-size="12" fill="var(--ink-soft)">vstup do pole</text>
+        </svg>
+        <figcaption>Kladná a záporná částice se stáčejí na opačné strany. Poloměry nejsou v měřítku: při stejné rychlosti by byl poloměr protonu přibližně 1&nbsp;840krát větší než poloměr elektronu.</figcaption>
+      </figure>
+      <p>Magnetická síla je stále kolmá na směr pohybu, proto <b>nekoná práci</b>. Velikost rychlosti ani kinetická energie částice se nemění, mění se jen směr pohybu. Tím se magnetické pole liší od elektrického, které umí částici urychlit.</p>
+      <p>Doba jednoho oběhu (perioda) je</p>
+      <p class="formula-line">\[ T = \frac{2\pi r}{v} = \frac{2\pi m}{|Q|\,B} \]</p>
+      <p>a vůbec nezávisí na rychlosti: rychlejší částice oběhne větší kružnici za stejnou dobu jako pomalejší menší kružnici.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Šikmý vstup do pole: šroubovice</div>
+      <p>Svírá-li rychlost s indukčními čarami úhel \(\alpha\), rozložíme ji na dvě složky. Složka kolmá k indukčním čarám (\(v\sin\alpha\)) způsobí pohyb po kružnici, složka rovnoběžná s nimi (\(v\cos\alpha\)) se nemění. Složením obou pohybů vznikne <b>šroubovice</b> navinutá na indukční čáru.</p>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 450 150" style="max-width:480px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Indukční čára vede zleva doprava a kolem ní se po šroubovici pohybuje nabitá částice.">
+          <line x1="20" y1="75" x2="420" y2="75" stroke="var(--ink-soft)" stroke-width="1.4"/>
+          <path d="M434,75 L420,69 V81 Z" fill="var(--ink-soft)"/>
+          <text x="418" y="62" font-size="14" font-weight="700" font-style="italic" fill="var(--ink-soft)">B</text>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.6" points="76.0,115.0 77.8,114.5 79.6,113.0 81.4,110.6 83.2,107.4 85.0,103.3 86.8,98.5 88.6,93.2 90.4,87.4 92.2,81.3 94.0,75.0 95.8,68.7 97.6,62.6 99.4,56.8 101.2,51.5 103.0,46.7 104.8,42.6 106.6,39.4 108.4,37.0 110.2,35.5 112.0,35.0 112.4,35.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.6" points="148.0,115.0 149.8,114.5 151.6,113.0 153.4,110.6 155.2,107.4 157.0,103.3 158.8,98.5 160.6,93.2 162.4,87.4 164.2,81.3 166.0,75.0 167.8,68.7 169.6,62.6 171.4,56.8 173.2,51.5 175.0,46.7 176.8,42.6 178.6,39.4 180.4,37.0 182.2,35.5 184.0,35.0 184.4,35.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.6" points="220.0,115.0 221.8,114.5 223.6,113.0 225.4,110.6 227.2,107.4 229.0,103.3 230.8,98.5 232.6,93.2 234.4,87.4 236.2,81.3 238.0,75.0 239.8,68.7 241.6,62.6 243.4,56.8 245.2,51.5 247.0,46.7 248.8,42.6 250.6,39.4 252.4,37.0 254.2,35.5 256.0,35.0 256.4,35.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.6" points="292.0,115.0 293.8,114.5 295.6,113.0 297.4,110.6 299.2,107.4 301.0,103.3 302.8,98.5 304.6,93.2 306.4,87.4 308.2,81.3 310.0,75.0 311.8,68.7 313.6,62.6 315.4,56.8 317.2,51.5 319.0,46.7 320.8,42.6 322.6,39.4 324.4,37.0 326.2,35.5 328.0,35.0 328.4,35.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.6" points="364.0,115.0 365.8,114.5 367.6,113.0 369.4,110.6 371.2,107.4 373.0,103.3 374.8,98.5 376.6,93.2 378.4,87.4 380.2,81.3 382.0,75.0 383.8,68.7 385.6,62.6 387.4,56.8 389.2,51.5 391.0,46.7 392.8,42.6 394.6,39.4 396.4,37.0 398.2,35.5 400.0,35.0 400.0,35.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="2.4" stroke-linejoin="round" points="40.0,35.0 41.8,35.5 43.6,37.0 45.4,39.4 47.2,42.6 49.0,46.7 50.8,51.5 52.6,56.8 54.4,62.6 56.2,68.7 58.0,75.0 59.8,81.3 61.6,87.4 63.4,93.2 65.2,98.5 67.0,103.3 68.8,107.4 70.6,110.6 72.4,113.0 74.2,114.5 76.0,115.0 76.0,115.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="2.4" stroke-linejoin="round" points="112.4,35.0 114.2,35.7 116.0,37.4 117.8,39.9 119.6,43.4 121.4,47.6 123.2,52.5 125.0,58.0 126.8,63.8 128.6,70.0 130.4,76.3 132.2,82.5 134.0,88.5 135.8,94.3 137.6,99.5 139.4,104.2 141.2,108.1 143.0,111.2 144.8,113.4 146.6,114.7 148.0,115.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="2.4" stroke-linejoin="round" points="184.4,35.0 186.2,35.7 188.0,37.4 189.8,39.9 191.6,43.4 193.4,47.6 195.2,52.5 197.0,58.0 198.8,63.8 200.6,70.0 202.4,76.3 204.2,82.5 206.0,88.5 207.8,94.3 209.6,99.5 211.4,104.2 213.2,108.1 215.0,111.2 216.8,113.4 218.6,114.7 220.0,115.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="2.4" stroke-linejoin="round" points="256.4,35.0 258.2,35.7 260.0,37.4 261.8,39.9 263.6,43.4 265.4,47.6 267.2,52.5 269.0,58.0 270.8,63.8 272.6,70.0 274.4,76.3 276.2,82.5 278.0,88.5 279.8,94.3 281.6,99.5 283.4,104.2 285.2,108.1 287.0,111.2 288.8,113.4 290.6,114.7 292.0,115.0"/>
+          <polyline fill="none" stroke="var(--p-proton)" stroke-width="2.4" stroke-linejoin="round" points="328.4,35.0 330.2,35.7 332.0,37.4 333.8,39.9 335.6,43.4 337.4,47.6 339.2,52.5 341.0,58.0 342.8,63.8 344.6,70.0 346.4,76.3 348.2,82.5 350.0,88.5 351.8,94.3 353.6,99.5 355.4,104.2 357.2,108.1 359.0,111.2 360.8,113.4 362.6,114.7 364.0,115.0"/>
+          <circle cx="400.0" cy="35.0" r="5" fill="var(--p-proton)"/>
+          <text x="40" y="140" font-size="12" fill="var(--ink-soft)">plná čára: část dráhy před indukční čárou, čárkovaně: za ní</text>
+        </svg>
+        <figcaption>Pohyb po šroubovici: kružnice v rovině kolmé k \(\boldsymbol{B}\) a zároveň rovnoměrný posun podél indukční čáry.</figcaption>
+      </figure>
+      <p>Pohybuje-li se částice přímo <b>podél</b> indukční čáry (\(\alpha = 0\)), magnetická síla je nulová a částice letí dál po přímce.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Stopy částic v detektorech</div>
+      <p>V <b>mlžné komoře</b> nebo v jiném detektoru umístěném v magnetickém poli zanechávají nabité částice viditelné stopy. Ze zakřivení stopy lze částici rozpoznat:</p>
+      <ul>
+        <li><b>směr zakřivení</b> prozradí znaménko náboje (kladné a záporné částice se stáčejí na opačné strany);</li>
+        <li><b>poloměr</b> podle vztahu \(r = \dfrac{m v}{|Q| B}\) souvisí s podílem \(m/|Q|\) a s rychlostí. Mají-li částice stejnou rychlost, více zakřivená stopa patří částici s menším podílem \(m/|Q|\), například elektronu.</li>
+      </ul>
+      <p>Z poloměru lze vyčíst i změnu rychlosti. Na známé fotografii, na níž byl v roce 1932 objeven <b>pozitron</b>, prochází částice olověnou destičkou. Za destičkou má stopa menší poloměr, částice se tedy v olovu zpomalila. Tím se určil směr jejího pohybu, ze směru zakřivení pak kladný náboj a z hustoty a délky stopy hmotnost blízká hmotnosti elektronu.</p>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M9 2.5 L16 15.5 H2 Z" stroke="var(--danger)" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="9" y1="7" x2="9" y2="11.5" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="13.6" r="1" fill="var(--danger)"/>
+        </svg>
+        <p>Větší síla neznamená větší zakřivení. Rychlejší částice je magnetickým polem stáčena větší silou, a přesto opisuje kružnici s <b>větším</b> poloměrem.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Rychlostní filtr a Lorentzova síla</div>
+      <p>Pohybuje-li se částice současně v elektrickém a magnetickém poli, působí na ni elektrická síla \(\boldsymbol{F}_\mathrm{e}\) i magnetická síla \(\boldsymbol{F}_\mathrm{m}\). Jejich výslednice se nazývá <b>Lorentzova síla</b>:</p>
+      <div class="formula-box">\[ \boldsymbol{F}_\mathrm{L} = \boldsymbol{F}_\mathrm{e} + \boldsymbol{F}_\mathrm{m} \]</div>
+      <p>V <b>rychlostním filtru</b> jsou elektrické a magnetické pole navzájem kolmá a nastavená tak, aby obě síly mířily proti sobě. Rovně (štěrbinou za filtrem) projdou jen částice, u nichž se síly vyruší:</p>
+      <p class="formula-line">\[ |Q|\,E = |Q|\,v\,B \quad\Rightarrow\quad v = \frac{E}{B} \]</p>
+      <p>Propuštěná rychlost nezávisí na náboji ani na hmotnosti částice, jen na intenzitě \(E\) a indukci \(B\). Pomalejší částice elektrická síla vychýlí na jednu stranu, rychlejší magnetická síla na druhou.</p>
+      <h3>Hmotnostní spektrograf</h3>
+      <p>Za filtrem vlétají ionty, které mají všechny stejnou rychlost, do magnetického pole. Tam opíšou půlkružnici a dopadnou na detektor. Protože \(v\), \(Q\) i \(B\) jsou pro všechny ionty stejné, poloměr závisí jen na hmotnosti:</p>
+      <p class="formula-line">\[ m = \frac{|Q|\,B\,r}{v} \]</p>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 460 260" style="max-width:500px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma hmotnostního spektrografu: zdroj iontů, rychlostní filtr mezi kladnou a zápornou deskou, štěrbina a magnetické pole, v němž ionty opisují půlkružnice různých poloměrů a dopadají na detektor.">
+          <rect x="10" y="196" width="40" height="28" rx="4" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.2"/>
+          <text x="30" y="215" text-anchor="middle" font-size="11" fill="var(--ink)">zdroj</text>
+          <line x1="50" y1="210" x2="200" y2="210" stroke="var(--ink)" stroke-width="1.6"/>
+          <rect x="80" y="180" width="90" height="7" fill="var(--danger)"/>
+          <rect x="80" y="233" width="90" height="7" fill="var(--p-elektron)"/>
+          <text x="174" y="187" font-size="13" font-weight="700" fill="var(--danger)">+</text>
+          <text x="174" y="243" font-size="14" font-weight="700" fill="var(--p-elektron)">−</text>
+          <text x="125" y="173" text-anchor="middle" font-size="11" fill="var(--ink-soft)">rychlostní filtr (<tspan font-style="italic">E</tspan> a <tspan font-style="italic">B</tspan>)</text>
+          <rect x="196" y="186" width="6" height="16" fill="var(--ink)"/><rect x="196" y="218" width="6" height="22" fill="var(--ink)"/>
+          <rect x="202" y="14" width="250" height="198" rx="6" fill="var(--field)" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="5 4"/>
+          <g stroke="var(--ink-soft)" stroke-width="1" fill="none" opacity="0.5">
+            <circle cx="420" cy="40" r="5"/><path d="M417,37 L423,43 M423,37 L417,43"/>
+            <circle cx="420" cy="110" r="5"/><path d="M417,107 L423,113 M423,107 L417,113"/>
+            <circle cx="420" cy="180" r="5"/><path d="M417,177 L423,183 M423,177 L417,183"/>
+          </g>
+          <path d="M202,210 A80,80 0 0 0 202,50" fill="none" stroke="var(--p-alfa)" stroke-width="2.2"/>
+          <path d="M202,210 A92,92 0 0 0 202,26" fill="none" stroke="var(--p-pozitron)" stroke-width="2.2"/>
+          <line x1="198" y1="18" x2="198" y2="176" stroke="var(--ink)" stroke-width="5"/>
+          <text x="190" y="94" text-anchor="end" font-size="11" fill="var(--ink-soft)">detektor</text>
+          <circle cx="202" cy="50" r="3.5" fill="var(--p-alfa)"/>
+          <circle cx="202" cy="26" r="3.5" fill="var(--p-pozitron)"/>
+          <circle cx="202" cy="130" r="2.5" fill="var(--p-alfa)"/>
+          <line x1="202" y1="130" x2="282" y2="130" stroke="var(--p-alfa)" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="238" y="124" font-size="13" font-style="italic" fill="var(--p-alfa)">r<tspan font-size="9" dy="3">1</tspan></text>
+          <text x="306" y="60" font-size="12" fill="var(--p-pozitron)">těžší iont</text>
+          <text x="212" y="160" font-size="12" fill="var(--p-alfa)">lehčí iont</text>
+        </svg>
+        <figcaption>Za štěrbinou filtru mají všechny ionty stejnou rychlost. Těžší ionty opisují větší půlkružnici a dopadají dál od štěrbiny.</figcaption>
+      </figure>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Velmi rychlé částice</div>
+      <p>V urychlovači LHC v CERNu jsou protony udržovány na kruhové dráze v tunelu o obvodu přibližně 27&nbsp;km supravodivými magnety s indukcí 8,3&nbsp;T. Kdybychom ze vztahu \(r = \dfrac{m v}{e B}\) vypočítali rychlost protonu (s poloměrem \(r = \dfrac{27\ \mathrm{km}}{2\pi}\)), vyšlo by</p>
+      <div class="line-scroll">\[ v = \frac{e B r}{m} = \frac{1{,}602\cdot 10^{-19}\cdot 8{,}3\cdot 4\,300}{1{,}673\cdot 10^{-27}}\ \mathrm{m\cdot s^{-1}} \doteq 3{,}4\cdot 10^{12}\ \mathrm{m\cdot s^{-1}}, \]</div>
+      <p>což je přibližně desettisíckrát více než rychlost světla ve vakuu. To je nemožné. Vztah \(r = \dfrac{m v}{|Q| B}\) totiž platí jen pro rychlosti malé ve srovnání s rychlostí světla. Obecně platí</p>
+      <div class="formula-box">\[ r = \frac{p}{|Q|\,B} \]</div>
+      <p>kde \(p\) je hybnost částice. Pro rychlosti blízké rychlosti světla ji ale nelze počítat jako \(m v\), jak ukazuje speciální teorie relativity: hybnost roste nade všechny meze, zatímco rychlost se k rychlosti světla jen přibližuje. Protony v LHC se pohybují rychlostí přibližně 99,999&nbsp;999&nbsp;% rychlosti světla.</p>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="9" cy="9" r="7.5" stroke="var(--focus)" stroke-width="1.6"/>
+          <line x1="9" y1="8" x2="9" y2="13" stroke="var(--focus)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="5.2" r="1" fill="var(--focus)"/>
+        </svg>
+        <p>Do rychlosti přibližně desetiny rychlosti světla se \(m v\) od skutečné hybnosti liší o méně než 1&nbsp;%, takže vztah \(r = \dfrac{m v}{|Q| B}\) můžeme bez obav používat. Aplet v záložce Trajektorie částice počítá i rychlé částice správně, s relativistickou hybností.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="cat-tag">Příklad z praxe</span>
+      <h2>Částice α v mlžné komoře</h2>
+      <p class="desc">Rozklikejte si postup krok po kroku — další krok se odemkne, jakmile otevřete ten předchozí.</p>
+      <div class="given-data">
+        <div class="given-line">Zadáno: zářič americium-241 vysílá částice α s kinetickou energií \(5{,}5\ \mathrm{MeV}\). Mlžná komora je v magnetickém poli o indukci \(1{,}5\ \mathrm{T}\) kolmém k rychlosti částic. Určete poloměr stopy. \(m_\alpha = 6{,}645\cdot 10^{-27}\ \mathrm{kg}\), \(Q = 2e\), \(e = 1{,}602\cdot 10^{-19}\ \mathrm{C}\), \(1\ \mathrm{eV} = 1{,}602\cdot 10^{-19}\ \mathrm{J}\).</div>
+      </div>
+      <div class="stepper" data-reset="reset-alfa">
+        <div class="step" data-step="1">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">1</span>
+            <span class="step-title">Převeďte kinetickou energii na jouly</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="step-result"><div class="line-scroll">\(E_\mathrm{k} = 5{,}5\cdot 10^{6}\cdot 1{,}602\cdot 10^{-19}\ \mathrm{J} \doteq 8{,}81\cdot 10^{-13}\ \mathrm{J}\)</div></div>
+          </div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">2</span>
+            <span class="step-title">Vypočítejte rychlost částice</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <p>Z \(E_\mathrm{k} = \frac{1}{2} m v^2\):</p>
+            <div class="step-result"><div class="line-scroll">\(v = \sqrt{\dfrac{2E_\mathrm{k}}{m_\alpha}} = \sqrt{\dfrac{2\cdot 8{,}81\cdot 10^{-13}}{6{,}645\cdot 10^{-27}}}\ \mathrm{m\cdot s^{-1}} \doteq 1{,}63\cdot 10^{7}\ \mathrm{m\cdot s^{-1}}\)</div></div>
+            <p>To je přibližně 5&nbsp;% rychlosti světla, nerelativistický vztah tedy smíme použít.</p>
+          </div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">3</span>
+            <span class="step-title">Určete poloměr trajektorie</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="step-result"><div class="line-scroll">\(r = \dfrac{m_\alpha v}{2e\,B} = \dfrac{6{,}645\cdot 10^{-27}\cdot 1{,}63\cdot 10^{7}}{2\cdot 1{,}602\cdot 10^{-19}\cdot 1{,}5}\ \mathrm{m} \doteq 0{,}23\ \mathrm{m}\)</div></div>
+            <p>Kontrola jednotek: \(\dfrac{\mathrm{kg\cdot m\cdot s^{-1}}}{\mathrm{C\cdot T}} = \dfrac{\mathrm{kg\cdot m\cdot s^{-1}}}{\mathrm{A\cdot s}\cdot \mathrm{kg\cdot A^{-1}\cdot s^{-2}}} = \mathrm{m}\).</p>
+          </div>
+        </div>
+        <div class="step" data-step="4">
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">4</span>
+            <span class="step-title">Zapište výsledek a zhodnoťte ho</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="result-box"><div class="line-scroll">\(r \doteq 23\ \mathrm{cm}\)</div></div>
+            <p>Částice α ve vzduchu urazí jen několik centimetrů. Na délce 4&nbsp;cm se stopa s poloměrem 23&nbsp;cm odchýlí od přímky jen přibližně o 3,5&nbsp;mm, proto stopy částic α v komoře vypadají téměř rovné.</p>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="reset-alfa">Zopakovat postup od začátku</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="cat-tag">Příklad z praxe</span>
+      <h2>Izotopy neonu ve spektrografu</h2>
+      <p class="desc">Rozklikejte si postup krok po kroku — další krok se odemkne, jakmile otevřete ten předchozí.</p>
+      <div class="given-data">
+        <div class="given-line">Zadáno: ionty \(^{20}\mathrm{Ne}^{+}\) a \(^{22}\mathrm{Ne}^{+}\) (náboj \(+e\), hmotnosti \(20\,m_\mathrm{u}\) a \(22\,m_\mathrm{u}\)) projdou rychlostním filtrem s \(E = 8{,}0\cdot 10^{4}\ \mathrm{V\cdot m^{-1}}\) a \(B = 0{,}40\ \mathrm{T}\) a pak vlétnou do magnetického pole spektrografu se stejnou indukcí \(0{,}40\ \mathrm{T}\). Jak daleko od sebe dopadnou na detektor? \(m_\mathrm{u} = 1{,}661\cdot 10^{-27}\ \mathrm{kg}\), \(e = 1{,}602\cdot 10^{-19}\ \mathrm{C}\).</div>
+      </div>
+      <div class="stepper" data-reset="reset-neon">
+        <div class="step" data-step="1">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">1</span>
+            <span class="step-title">Určete rychlost iontů za filtrem</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="step-result"><div class="line-scroll">\(v = \dfrac{E}{B} = \dfrac{8{,}0\cdot 10^{4}}{0{,}40}\ \mathrm{m\cdot s^{-1}} = 2{,}0\cdot 10^{5}\ \mathrm{m\cdot s^{-1}}\)</div></div>
+          </div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">2</span>
+            <span class="step-title">Vypočítejte poloměry obou trajektorií</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="step-result"><div class="line-scroll">\(r_1 = \dfrac{m_1 v}{e B} = \dfrac{20\cdot 1{,}661\cdot 10^{-27}\cdot 2{,}0\cdot 10^{5}}{1{,}602\cdot 10^{-19}\cdot 0{,}40}\ \mathrm{m} \doteq 0{,}104\ \mathrm{m}\)</div></div>
+            <div class="step-result"><div class="line-scroll">\(r_2 = \dfrac{22}{20}\,r_1 \doteq 0{,}114\ \mathrm{m}\)</div></div>
+          </div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">3</span>
+            <span class="step-title">Určete vzdálenost dopadových míst</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <p>Ionty opíšou půlkružnici, dopadnou tedy ve vzdálenosti \(2r\) od štěrbiny:</p>
+            <div class="step-result"><div class="line-scroll">\(d = 2r_2 - 2r_1 = 2\,(0{,}114 - 0{,}104)\ \mathrm{m} \doteq 0{,}021\ \mathrm{m}\)</div></div>
+          </div>
+        </div>
+        <div class="step" data-step="4">
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">4</span>
+            <span class="step-title">Zapište výsledek</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="result-box"><div class="line-scroll">\(d \doteq 2{,}1\ \mathrm{cm}\)</div></div>
+            <p>Izotopy se tak dají snadno oddělit, i když se jejich hmotnosti liší jen o 10&nbsp;%.</p>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="reset-neon">Zopakovat postup od začátku</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Shrnutí</div>
+      <p>• Na nabitou částici pohybující se v magnetickém poli působí síla \(F_\mathrm{m} = B|Q|v\sin\alpha\), kolmá na \(\boldsymbol{v}\) i na \(\boldsymbol{B}\).</p>
+      <p>• Směr síly na kladnou částici určíme Flemingovým pravidlem levé ruky, na zápornou částici působí síla opačně.</p>
+      <p>• Při \(\boldsymbol{v} \perp \boldsymbol{B}\) se částice pohybuje po kružnici o poloměru \(r = \dfrac{m v}{|Q| B}\); magnetická síla nekoná práci a velikost rychlosti se nemění.</p>
+      <p>• Při šikmém vstupu do pole se částice pohybuje po šroubovici, podél indukčních čar po přímce.</p>
+      <p>• Lorentzova síla \(\boldsymbol{F}_\mathrm{L} = \boldsymbol{F}_\mathrm{e} + \boldsymbol{F}_\mathrm{m}\); rychlostním filtrem projdou částice s rychlostí \(v = E/B\).</p>
+    </div>
+
+  </div>
+
+  <!-- ============ APLET ============ -->
+  <div id="aplet-section" class="tab-section" hidden>
+    <div class="card applet-card" id="applet-card">
+      <div class="applet-head">
+        <div class="applet-head-text">
+          <span class="cat-tag">Aplet</span>
+          <h2>Trajektorie částice</h2>
+          <p class="desc">Částice vylétá ze zdroje a kolmo k indukčním čarám vlétá do homogenního magnetického pole. Vyberte částici, nastavte magnetickou indukci a rychlost a sledujte, jak se mění zakřivení trajektorie.</p>
+        </div>
+      </div>
+
+      <div class="mode-row">
+        <span class="mode-row-label" id="lbl-particle">Částice</span>
+        <div class="seg" id="particle-seg" role="group" aria-labelledby="lbl-particle">
+          <button class="chip ray" type="button" data-p="alfa" style="--c:var(--p-alfa)" aria-pressed="false"><span class="dot"></span>částice α</button>
+          <button class="chip ray on" type="button" data-p="proton" style="--c:var(--p-proton)" aria-pressed="true"><span class="dot"></span>proton</button>
+          <button class="chip ray" type="button" data-p="elektron" style="--c:var(--p-elektron)" aria-pressed="false"><span class="dot"></span>elektron (β⁻)</button>
+          <button class="chip ray" type="button" data-p="pozitron" style="--c:var(--p-pozitron)" aria-pressed="false"><span class="dot"></span>pozitron (β⁺)</button>
+          <button class="chip ray" type="button" data-p="mion" style="--c:var(--p-mion)" aria-pressed="false"><span class="dot"></span>mion μ⁻</button>
+          <button class="chip ray" type="button" data-p="neutron" style="--c:var(--p-neutron)" aria-pressed="false"><span class="dot"></span>neutron</button>
+        </div>
+      </div>
+      <div class="mode-row slider-row">
+        <label class="mode-row-label" for="sl-b">Magnetická indukce <i>B</i></label>
+        <input type="range" id="sl-b" min="0" max="200" step="1" value="140">
+        <span class="slider-val" id="out-b" aria-live="polite"></span>
+      </div>
+      <div class="mode-row slider-row">
+        <label class="mode-row-label" for="sl-v">Rychlost <i>v</i></label>
+        <input type="range" id="sl-v" min="0" max="200" step="1" value="58">
+        <span class="slider-val" id="out-v" aria-live="polite"></span>
+      </div>
+      <div class="mode-row">
+        <span class="mode-row-label" id="lbl-dir">Směr indukce</span>
+        <div class="seg" id="dir-seg" role="group" aria-labelledby="lbl-dir">
+          <button class="chip accented on" type="button" data-dir="in" aria-pressed="true">⊗ za nákresnu</button>
+          <button class="chip accented" type="button" data-dir="out" aria-pressed="false">⊙ před nákresnu</button>
+        </div>
+      </div>
+      <div class="mode-row">
+        <span class="mode-row-label" id="lbl-show">Zobrazit</span>
+        <div class="seg" id="show-seg" role="group" aria-labelledby="lbl-show">
+          <button class="chip accented on" type="button" id="tg-vec" aria-pressed="true">vektory <i>v</i> a <i>F</i><sub>m</sub></button>
+          <button class="chip accented" type="button" id="tg-cmp" aria-pressed="false">ostatní částice (stejné <i>v</i> a <i>B</i>)</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <svg class="scene" id="mag-svg" viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zdroj částic vlevo, napravo oblast homogenního magnetického pole. Nabitá částice v poli opisuje oblouk kružnice, měřítko je vyznačeno vlevo dole."></svg>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--p-alfa)"></span>částice α</span>
+          <span><span class="sw" style="background:var(--p-proton)"></span>proton</span>
+          <span><span class="sw" style="background:var(--p-elektron)"></span>elektron</span>
+          <span><span class="sw" style="background:var(--p-pozitron)"></span>pozitron</span>
+          <span><span class="sw" style="background:var(--p-mion)"></span>mion</span>
+          <span><span class="sw" style="background:var(--p-neutron)"></span>neutron</span>
+          <span><span class="sw ar" style="background:var(--ink)"></span>rychlost <i>v</i></span>
+          <span><span class="sw ar" style="background:var(--accent)"></span>magnetická síla <i>F</i><sub>m</sub></span>
+        </div>
+      </div>
+
+      <div class="mode-row">
+        <span class="mode-row-label">Pohyb</span>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-play" type="button">Vystřelit částici</button>
+          <button class="btn ghost" id="btn-reset" type="button">Vrátit na začátek</button>
+          <button class="btn ghost" id="btn-fit" type="button">Přizpůsobit měřítko</button>
+        </div>
+      </div>
+      <details class="navod">
+        <summary>Návod</summary>
+        <p class="hint">Tlačítky vyberte částici, posuvníky nastavte velikost magnetické indukce <i>B</i> a rychlost <i>v</i> (oba posuvníky mají logaritmickou stupnici, každý dílek zvětší hodnotu ve stejném poměru) a tlačítkem Vystřelit částici spusťte pohyb. Tlačítkem Směr indukce obrátíte magnetické pole. Měřítko obrázku (úsečka vlevo dole) se samo změní, jen když by kružnice byla příliš malá nebo trajektorie téměř rovná; tlačítkem Přizpůsobit měřítko ho nastavíte znovu pro vybranou částici. Slabá čára ukazuje, kudy vybraná částice poletí. Volba ostatní částice dokreslí čárkovaně trajektorie ostatních částic se stejnou rychlostí ve stejném poli a ve stejném měřítku. Animace je velmi zpomalená, skutečnou dobu oběhu ukazuje tabulka. Pro rychlosti blízké rychlosti světla aplet počítá s relativistickou hybností.</p>
+      </details>
+
+      <div class="qtable-wrap">
+        <table class="qtable">
+          <tbody>
+            <tr><th>částice</th><td id="q-p"></td></tr>
+            <tr><th>rychlost <i>v</i></th><td id="q-v"></td></tr>
+            <tr><th>kinetická energie <i>E</i><sub>k</sub></th><td id="q-ek"></td></tr>
+            <tr><th>magnetická síla <i>F</i><sub>m</sub> = <i>B</i>|<i>Q</i>|<i>v</i></th><td id="q-f"></td></tr>
+            <tr><th>poloměr trajektorie <i>r</i></th><td id="q-r"></td></tr>
+            <tr><th>doba jednoho oběhu <i>T</i></th><td id="q-t"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="comment" id="mag-comment"></div>
+    </div>
+  </div>
+
+  <footer>Fyzika — Septima/3. ročník</footer>
+</div>
+
+<script src="../spolecne/spolecne.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ---- záložky: tlačítko .toptab[data-tab="x"] ↔ sekce #x-section (Teorie = #theory-section) ----
+  var tabs = {}, sections = {}, tabHooks = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.toptab[data-tab]'), function(btn){
+    var name = btn.getAttribute('data-tab');
+    tabs[name] = btn;
+    sections[name] = document.getElementById(name === 'teorie' ? 'theory-section' : name + '-section');
+  });
+  function showTab(name){
+    for(var k in tabs){
+      tabs[k].classList.toggle('on', k === name);
+      if(sections[k]) sections[k].hidden = k !== name;
+    }
+    if(tabHooks[name]) setTimeout(tabHooks[name], 0);
+  }
+  Object.keys(tabs).forEach(function(k){ tabs[k].addEventListener('click', function(){ showTab(k); }); });
+
+  // ---- příklady: postupně odemykané steppery ----
+  Array.prototype.forEach.call(document.querySelectorAll('.stepper'), function(wrap){
+    var steps = Array.prototype.slice.call(wrap.querySelectorAll('.step'));
+    var unlockedUpTo = 1;
+    function refreshLocks(){
+      steps.forEach(function(st){
+        var idx = parseInt(st.getAttribute('data-step'), 10);
+        var locked = idx > unlockedUpTo;
+        st.classList.toggle('locked', locked);
+        st.classList.toggle('unlocked', !locked && !st.classList.contains('done'));
+        st.querySelector('.step-head').setAttribute('aria-disabled', locked ? 'true' : 'false');
+      });
+    }
+    steps.forEach(function(st){
+      var idx = parseInt(st.getAttribute('data-step'), 10);
+      var head = st.querySelector('.step-head');
+      var body = st.querySelector('.step-body');
+      head.addEventListener('click', function(){
+        if(idx > unlockedUpTo) return;
+        var wasOpen = st.classList.contains('open');
+        st.classList.toggle('open', !wasOpen);
+        body.hidden = wasOpen;
+        head.setAttribute('aria-expanded', (!wasOpen).toString());
+        if(!wasOpen){
+          st.classList.add('done');
+          if(idx === unlockedUpTo && unlockedUpTo < steps.length){ unlockedUpTo++; }
+          refreshLocks();
+        }
+      });
+    });
+    var resetBtn = document.getElementById(wrap.getAttribute('data-reset'));
+    if(resetBtn){
+      resetBtn.addEventListener('click', function(){
+        unlockedUpTo = 1;
+        steps.forEach(function(st){
+          st.classList.remove('open', 'done');
+          st.querySelector('.step-body').hidden = true;
+          st.querySelector('.step-head').setAttribute('aria-expanded', 'false');
+        });
+        refreshLocks();
+      });
+    }
+    refreshLocks();
+  });
+
+  // ---- formátování čísel (desetinná čárka, zápis s mocninou deseti) ----
+  function cz(x, dec){ return roundTo(x, dec).toFixed(dec).replace('.', ','); }
+  function ord(x){ return Math.floor(Math.log(Math.abs(x))/Math.LN10 + 1e-9); }
+  // číslo na sig platných číslic s desetinnou čárkou a mezerou mezi tisíci
+  function sigStr(x, sig){
+    var r = roundSig(x, sig);
+    return cz(r, Math.max(0, sig - 1 - ord(r))).replace(/\B(?=(\d{3})+(?!\d))/g, '&nbsp;');
+  }
+  // HTML: 1,6·10⁻¹⁹ (pro 0,01 ≤ x < 10 000 bez mocniny)
+  function sci(x, sig){
+    if(x === 0) return '0';
+    var r = roundSig(x, sig), ex = ord(r);
+    if(ex >= -2 && ex <= 3) return sigStr(r, sig);
+    return cz(r/Math.pow(10, ex), sig - 1) + '·10<sup>' + String(ex).replace('-', '−') + '</sup>';
+  }
+  // hodnota s jednotkou a vhodnou předponou ze seznamu [[násobek, předpona], …] (od největší)
+  function withPrefix(x, unit, sig, list){
+    var i, f = list[list.length - 1];
+    for(i = 0; i < list.length; i++){ if(Math.abs(x) >= list[i][0]*0.9995){ f = list[i]; break; } }
+    var v = roundSig(x/f[0], sig);
+    if(v >= 1e4) return sci(x, sig) + '&nbsp;' + unit;
+    return sigStr(v, sig) + '&nbsp;' + f[1] + unit;
+  }
+  function bStr(B){ return withPrefix(B, 'T', 2, [[1, ''], [1e-3, 'm']]); }
+  function evStr(x){ return withPrefix(x, 'eV', 2, [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, '']]); }
+  function timeStr(t){ return withPrefix(t, 's', 2, [[1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]); }
+  function lenStr(m, sig){ return withPrefix(m, 'm', sig, [[1e3, 'k'], [1, ''], [1e-2, 'c'], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']]); }
+  function f1(x){ return (+x).toFixed(1); }
+
+  // ---- kreslení do SVG (šipky bez <marker>, aby se nepletla id) ----
+  function svgArrow(x1, y1, x2, y2, color, w){
+    var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx*dx + dy*dy);
+    if(L < 2) return '';
+    w = w || 3;
+    var hl = Math.min(12, 0.45*L + 4), hw = hl*0.45, ux = dx/L, uy = dy/L;
+    var bx = x2 - ux*hl, by = y2 - uy*hl;
+    return '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(bx) + '" y2="' + f1(by) +
+      '" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
+      '<path d="M' + f1(x2) + ',' + f1(y2) + ' L' + f1(bx - uy*hw) + ',' + f1(by + ux*hw) +
+      ' L' + f1(bx + uy*hw) + ',' + f1(by - ux*hw) + ' Z" fill="' + color + '"/>';
+  }
+  function svgText(x, y, txt, opt){
+    opt = opt || {};
+    return '<text x="' + f1(x) + '" y="' + f1(y) + '" text-anchor="' + (opt.anchor || 'start') + '" font-size="' + (opt.size || 12) +
+      '" fill="' + (opt.color || 'var(--ink)') + '"' + (opt.weight ? ' font-weight="' + opt.weight + '"' : '') + '>' + txt + '</text>';
+  }
+  function setChips(seg, attr, val){
+    Array.prototype.forEach.call(seg.querySelectorAll('[data-' + attr + ']'), function(b){
+      var on = b.getAttribute('data-' + attr) === String(val);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  // ================= APLET: TRAJEKTORIE ČÁSTICE =================
+  (function(){
+    var E = 1.602e-19, C = 2.998e8, ME = 9.109e-31;
+    // hmotnost (kg) a náboj (v násobcích e)
+    var P = {
+      alfa:     { n:'částice α (jádro helia)', short:'částice α', m:6.645e-27, z:2,  col:'var(--p-alfa)' },
+      proton:   { n:'proton',                   short:'proton',    m:1.673e-27, z:1,  col:'var(--p-proton)' },
+      elektron: { n:'elektron (záření β⁻)',     short:'elektron',  m:ME,        z:-1, col:'var(--p-elektron)' },
+      pozitron: { n:'pozitron (záření β⁺)',     short:'pozitron',  m:ME,        z:1,  col:'var(--p-pozitron)' },
+      mion:     { n:'mion μ⁻',                  short:'mion',      m:1.884e-28, z:-1, col:'var(--p-mion)' },
+      neutron:  { n:'neutron',                  short:'neutron',   m:1.675e-27, z:0,  col:'var(--p-neutron)' }
+    };
+    var ORDER = ['alfa', 'proton', 'elektron', 'pozitron', 'mion', 'neutron'];
+    // oblast pole a vstupní bod (souřadnice obrázku)
+    var X0 = 240, X1 = 940, Y0 = 20, Y1 = 500, YE = 260, XS = 70, W = 960, H = 520;
+    var SPEED = 230;                 // rychlost animace v px/s (silně zpomaleno)
+    var svg = document.getElementById('mag-svg'), btn = document.getElementById('btn-play');
+    var slB = document.getElementById('sl-b'), slV = document.getElementById('sl-v');
+    var state = { p:'proton', dir:'in', vec:true, cmp:false, k:null, s:0, running:false, last:null, done:false, scaleNote:'' };
+
+    // logaritmické posuvníky: B od 0,1 mT do 2 T, v od 1·10⁵ do 2,9·10⁸ m·s⁻¹ (zaokrouhleno na 2 platné číslice)
+    function bVal(){ return roundSig(Math.pow(10, -4 + (+slB.value)/200*Math.log(2e4)/Math.LN10), 2); }
+    function vVal(){ return roundSig(Math.pow(10, 5 + (+slV.value)/200*Math.log(2900)/Math.LN10), 2); }
+
+    function phys(key){
+      var pp = P[key], B = bVal(), v = vVal(), b = v/C, g = 1/Math.sqrt(1 - b*b);
+      var q = Math.abs(pp.z)*E, p = g*pp.m*v;
+      return {
+        key:key, pp:pp, B:B, v:v, beta:b, gamma:g, q:q,
+        r: q > 0 ? p/(q*B) : Infinity,
+        rClass: q > 0 ? pp.m*v/(q*B) : Infinity,
+        T: q > 0 ? 2*Math.PI*g*pp.m/(q*B) : Infinity,
+        F: q*v*B,
+        Ek: (g - 1)*pp.m*C*C
+      };
+    }
+    // měřítko: k metrů na pixel; 100 px odpovídá „hezké“ hodnotě 1, 2 nebo 5·10ⁿ
+    function niceK(r){
+      var target = r/150*100, ex = Math.floor(Math.log(target)/Math.LN10), best = null, bd = 1e9;
+      [1, 2, 5, 10].forEach(function(m){ var c = m*Math.pow(10, ex), d = Math.abs(Math.log(c/target)); if(d < bd){ bd = d; best = c; } });
+      return best/100;
+    }
+    // posuvníky: měřítko drží, dokud je poloměr 15 až 6 000 px; při změně částice jen 40 až 1 500 px
+    function updateScale(force, lo, hi){
+      var ph = phys(state.p);
+      if(!isFinite(ph.r)){ if(state.k === null) state.k = niceK(0.1); state.scaleNote = ''; return; }
+      var rpx = state.k ? ph.r/state.k : 0;
+      if(force || state.k === null || rpx < (lo || 15) || rpx > (hi || 6000)){
+        var old = state.k;
+        state.k = niceK(ph.r);
+        state.scaleNote = (old !== null && old !== state.k && !force) ? 'Měřítko se změnilo.' : '';
+      }else{
+        state.scaleNote = '';
+      }
+    }
+    // dráha: přímka ze zdroje, oblouk v poli, po opuštění pole přímka (souřadnice obrázku, y dolů)
+    function buildPath(ph){
+      var pts = [[XS + 18, YE], [X0, YE]], sgn, R, exitPhi, i, n, phi, x, y, dx, dy;
+      if(!isFinite(ph.r)){
+        pts.push([W + 40, YE]);
+        return { pts:pts, R:Infinity, sgn:0, cy:YE };
+      }
+      R = ph.r/state.k;
+      // kladná částice v poli za nákresnu se stáčí nahoru (F = Q v × B)
+      sgn = (ph.pp.z > 0 ? 1 : -1)*(state.dir === 'in' ? 1 : -1);
+      exitPhi = Math.PI;
+      if(R >= X1 - X0) exitPhi = Math.min(exitPhi, Math.asin((X1 - X0)/R));
+      if(2*R >= YE - Y0) exitPhi = Math.min(exitPhi, Math.acos(1 - (YE - Y0)/R));
+      n = Math.max(4, Math.min(1500, Math.ceil(exitPhi*R/3)));
+      for(i = 1; i <= n; i++){
+        phi = exitPhi*i/n;
+        pts.push([X0 + R*Math.sin(phi), YE - sgn*R*(1 - Math.cos(phi))]);
+      }
+      x = pts[pts.length - 1][0]; y = pts[pts.length - 1][1];
+      dx = Math.cos(exitPhi); dy = -sgn*Math.sin(exitPhi);
+      pts.push([x + dx*1400, y + dy*1400]);
+      return { pts:pts, R:R, sgn:sgn, cy:YE - sgn*R, exitPhi:exitPhi };
+    }
+    function cumLen(pts){
+      var L = [0];
+      for(var i = 1; i < pts.length; i++){
+        var dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1];
+        L.push(L[i-1] + Math.sqrt(dx*dx + dy*dy));
+      }
+      return L;
+    }
+    // bod a směr pohybu ve vzdálenosti s od začátku dráhy
+    function at(path, L, s){
+      var pts = path.pts, i = 1;
+      while(i < pts.length - 1 && L[i] < s) i++;
+      var seg = L[i] - L[i-1] || 1, t = Math.max(0, Math.min(1, (s - L[i-1])/seg));
+      var x = pts[i-1][0] + (pts[i][0] - pts[i-1][0])*t, y = pts[i-1][1] + (pts[i][1] - pts[i-1][1])*t;
+      var dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1], d = Math.sqrt(dx*dx + dy*dy) || 1;
+      return { x:x, y:y, ux:dx/d, uy:dy/d, idx:i };
+    }
+    function polyUpTo(path, L, s){
+      var pts = path.pts, out = [], i;
+      for(i = 0; i < pts.length && L[i] <= s; i++) out.push(f1(pts[i][0]) + ',' + f1(pts[i][1]));
+      var q = at(path, L, s); out.push(f1(q.x) + ',' + f1(q.y));
+      return out.join(' ');
+    }
+    function inField(x, y){ return x >= X0 - 0.5 && x <= X1 + 0.5 && y >= Y0 - 0.5 && y <= Y1 + 0.5; }
+
+    var cur = null;   // aktuální dráha vybrané částice
+    function recompute(){
+      var ph = phys(state.p), path = buildPath(ph);
+      cur = { ph:ph, path:path, L:cumLen(path.pts) };
+    }
+    function draw(){
+      var ph = cur.ph, path = cur.path, L = cur.L, s = '', i, x, y;
+      s += '<defs><clipPath id="mag-clip"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>';
+      s += '<g clip-path="url(#mag-clip)">';
+      // pole
+      s += '<rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="8" fill="var(--field)" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="6 5"/>';
+      for(x = X0 + 35; x < X1; x += 60){
+        for(y = Y0 + 30; y < Y1; y += 60){
+          s += '<circle cx="' + x + '" cy="' + y + '" r="7" fill="none" stroke="var(--ink-soft)" stroke-width="1" opacity="0.45"/>';
+          s += state.dir === 'in'
+            ? '<path d="M' + (x - 4.5) + ',' + (y - 4.5) + ' L' + (x + 4.5) + ',' + (y + 4.5) + ' M' + (x + 4.5) + ',' + (y - 4.5) + ' L' + (x - 4.5) + ',' + (y + 4.5) + '" stroke="var(--ink-soft)" stroke-width="1" opacity="0.45"/>'
+            : '<circle cx="' + x + '" cy="' + y + '" r="2" fill="var(--ink-soft)" opacity="0.55"/>';
+        }
+      }
+      s += svgText(X1 - 10, Y1 - 12, '<tspan font-weight="700" font-style="italic">B</tspan> = ' + bStr(ph.B) + (state.dir === 'in' ? ', za nákresnu' : ', před nákresnu'), {anchor:'end', size:14, color:'var(--ink-soft)', weight:600});
+      // zdroj
+      s += '<rect x="' + (XS - 40) + '" y="' + (YE - 20) + '" width="58" height="40" rx="6" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.3"/>';
+      s += svgText(XS - 11, YE + 38, 'zdroj', {anchor:'middle', size:12, color:'var(--ink-soft)'});
+      // ostatní částice (čárkovaně)
+      if(state.cmp){
+        ORDER.forEach(function(k){
+          if(k === state.p) return;
+          var p2 = phys(k), pa = buildPath(p2);
+          s += '<polyline points="' + pa.pts.map(function(q){ return f1(q[0]) + ',' + f1(q[1]); }).join(' ') + '" fill="none" stroke="' + P[k].col + '" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.85"/>';
+        });
+      }
+      // předpověď celé trajektorie vybrané částice (slabě) a stopa, kterou už proletěla
+      s += '<polyline points="' + path.pts.map(function(q){ return f1(q[0]) + ',' + f1(q[1]); }).join(' ') + '" fill="none" stroke="' + ph.pp.col + '" stroke-width="2" opacity="0.3"/>';
+      var sNow = Math.min(state.s, L[L.length - 1]);
+      if(sNow > 0) s += '<polyline points="' + polyUpTo(path, L, sNow) + '" fill="none" stroke="' + ph.pp.col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+      var q = at(path, L, sNow);
+      // střed a poloměr kružnice, když je střed v obrázku
+      if(isFinite(path.R) && state.s > 0 && path.R < 2000){
+        var cyy = path.cy;
+        if(cyy > -40 && cyy < H + 40){
+          s += '<circle cx="' + X0 + '" cy="' + f1(cyy) + '" r="3.5" fill="var(--ink-soft)"/>';
+          if(path.R > 30 && inField(q.x, q.y)){
+            s += '<line x1="' + X0 + '" y1="' + f1(cyy) + '" x2="' + f1(q.x) + '" y2="' + f1(q.y) + '" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="4 4"/>';
+          }
+        }
+      }
+      // vektory v a F_m
+      if(state.vec){
+        s += svgArrow(q.x, q.y, q.x + q.ux*58, q.y + q.uy*58, 'var(--ink)', 2.6);
+        s += '<text x="' + f1(q.x + q.ux*62 + 4) + '" y="' + f1(q.y + q.uy*62 - 4) + '" font-size="15" font-weight="700" font-style="italic" fill="var(--ink)">v</text>';
+        if(ph.q > 0 && inField(q.x, q.y) && q.x > X0 + 0.5){
+          // síla míří ke středu kružnice
+          var ddx = X0 - q.x, ddy = path.cy - q.y, dd = Math.sqrt(ddx*ddx + ddy*ddy) || 1, fx = ddx/dd, fy = ddy/dd;
+          s += svgArrow(q.x, q.y, q.x + fx*50, q.y + fy*50, 'var(--accent)', 2.6);
+          s += '<text x="' + f1(q.x + fx*56 + 4) + '" y="' + f1(q.y + fy*56 + 5) + '" font-size="15" fill="var(--accent)"><tspan font-weight="700" font-style="italic">F</tspan><tspan font-size="10" dy="3">m</tspan></text>';
+        }
+      }
+      // částice
+      var sym = ph.pp.z > 0 ? '+' : ph.pp.z < 0 ? '−' : '0';
+      s += '<circle cx="' + f1(q.x) + '" cy="' + f1(q.y) + '" r="9" fill="' + ph.pp.col + '" stroke="var(--surface)" stroke-width="1.5"/>';
+      s += '<text x="' + f1(q.x) + '" y="' + f1(q.y + 4.5) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">' + sym + '</text>';
+      s += '</g>';
+      // měřítko
+      s += '<rect x="14" y="' + (H - 58) + '" width="200" height="46" rx="6" fill="var(--surface)" opacity="0.92" stroke="var(--line)"/>';
+      s += '<line x1="30" y1="' + (H - 26) + '" x2="130" y2="' + (H - 26) + '" stroke="var(--ink)" stroke-width="2.5"/>';
+      s += '<line x1="30" y1="' + (H - 32) + '" x2="30" y2="' + (H - 20) + '" stroke="var(--ink)" stroke-width="2"/><line x1="130" y1="' + (H - 32) + '" x2="130" y2="' + (H - 20) + '" stroke="var(--ink)" stroke-width="2"/>';
+      s += svgText(80, H - 36, lenStr(state.k*100, 1), {anchor:'middle', size:13, weight:700});
+      if(state.scaleNote) s += svgText(222, H - 30, state.scaleNote, {size:13, color:'var(--danger)', weight:700});
+      if(ph.q === 0) s += svgText(X0 + 20, Y0 + 26, 'neutron nemá náboj, pole na něj nepůsobí', {size:14, weight:700, color:'var(--ink-soft)'});
+      svg.innerHTML = s;
+    }
+    function table(){
+      var ph = cur.ph, pp = ph.pp;
+      var qtxt = pp.z === 0 ? '0' : (pp.z > 0 ? '+' : '−') + (Math.abs(pp.z) === 1 ? '' : Math.abs(pp.z)) + '<i>e</i>';
+      document.getElementById('out-b').innerHTML = '<i>B</i> = ' + bStr(ph.B);
+      document.getElementById('out-v').innerHTML = '<i>v</i> = ' + sci(ph.v, 2) + '&nbsp;m·s⁻¹';
+      document.getElementById('q-p').innerHTML = pp.n + ': <i>m</i> = ' + sci(pp.m, 4) + '&nbsp;kg, <i>Q</i> = ' + qtxt;
+      document.getElementById('q-v').innerHTML = sci(ph.v, 2) + '&nbsp;m·s⁻¹ (' + (ph.beta < 0.01 ? cz(ph.beta*100, 2) : cz(ph.beta*100, 1)) + '&nbsp;% rychlosti světla)';
+      document.getElementById('q-ek').innerHTML = evStr(ph.Ek/E) + ' = ' + sci(ph.Ek, 2) + '&nbsp;J';
+      document.getElementById('q-f').innerHTML = ph.q > 0 ? sci(ph.F, 2) + '&nbsp;N' : '0&nbsp;N';
+      document.getElementById('q-r').innerHTML = ph.q > 0 ? lenStr(ph.r, 2) : 'nekonečný (přímka)';
+      document.getElementById('q-t').innerHTML = ph.q > 0 ? timeStr(ph.T) : '—';
+      var c = '', box = document.getElementById('mag-comment');
+      if(ph.q === 0){
+        c = '<p>Neutron nemá elektrický náboj. Magnetická síla na něj nepůsobí a letí polem po přímce bez ohledu na rychlost a indukci.</p>';
+      }else{
+        var side = (cur.path.sgn > 0) ? 'nahoru' : 'dolů';
+        c = '<p>' + (pp.z > 0 ? 'Kladně' : 'Záporně') + ' nabitá částice se v tomto poli stáčí <b>' + side + '</b>. ';
+        if(2*cur.path.R < YE - Y0) c += 'Opíše půlkružnici a vylétne z pole zpět doleva ve vzdálenosti 2<i>r</i> = ' + lenStr(2*ph.r, 2) + ' od místa vstupu.</p>';
+        else c += 'Průměr kružnice (2<i>r</i> = ' + lenStr(2*ph.r, 2) + ') je větší než výška oblasti pole v obrázku, proto částice z pole vylétne dřív, než se otočí o 180°.</p>';
+        if(ph.beta <= 0.1){
+          c += '<p>Dvojnásobná rychlost znamená dvojnásobný poloměr, dvojnásobná indukce poloviční poloměr. Doba oběhu na rychlosti nezávisí.</p>';
+        }else{
+          c += '<p>Rychlost je ' + cz(ph.beta*100, ph.beta > 0.995 ? 1 : 0) + '&nbsp;% rychlosti světla. Podle nerelativistického vztahu <i>r</i> = <i>mv</i>/(|<i>Q</i>|<i>B</i>) by vyšlo <i>r</i> = ' + lenStr(ph.rClass, 2) + '. Skutečný poloměr je ' + sigStr(ph.gamma, 3) + 'krát větší, protože hybnost roste rychleji než <i>mv</i>.</p>';
+        }
+      }
+      box.innerHTML = c;
+      box.classList.toggle('warn', ph.beta > 0.1 && ph.q > 0);
+    }
+    function full(){ recompute(); draw(); table(); }
+
+    function frame(ts){
+      if(!state.running){ state.last = null; return; }
+      if(state.last === null) state.last = ts;
+      var dt = Math.min(0.05, (ts - state.last)/1000); state.last = ts;
+      state.s += SPEED*dt;
+      var q = at(cur.path, cur.L, state.s);
+      if(q.x < -20 || q.x > W + 20 || q.y < -20 || q.y > H + 20 || state.s >= cur.L[cur.L.length - 1]){
+        state.running = false; state.done = true; btn.textContent = 'Vystřelit znovu';
+      }
+      draw();
+      if(state.running) window.requestAnimationFrame(frame);
+    }
+    function rewind(){ state.s = 0; state.done = false; if(!state.running) btn.textContent = 'Vystřelit částici'; }
+    function changed(lo, hi){
+      updateScale(false, lo, hi);
+      var wasRunning = state.running;
+      recompute();
+      // při běžící animaci se částice vrátí na začátek a letí znovu s novými hodnotami
+      state.s = 0; state.done = false;
+      if(!wasRunning) btn.textContent = 'Vystřelit částici';
+      draw(); table();
+    }
+
+    slB.addEventListener('input', function(){ changed(); });
+    slV.addEventListener('input', function(){ changed(); });
+    var pseg = document.getElementById('particle-seg');
+    pseg.addEventListener('click', function(e){
+      var b = e.target.closest('[data-p]'); if(!b) return;
+      state.p = b.getAttribute('data-p'); setChips(pseg, 'p', state.p); changed(40, 1500);
+    });
+    var dseg = document.getElementById('dir-seg');
+    dseg.addEventListener('click', function(e){
+      var b = e.target.closest('[data-dir]'); if(!b) return;
+      state.dir = b.getAttribute('data-dir'); setChips(dseg, 'dir', state.dir); changed();
+    });
+    function toggle(id, key){
+      var b = document.getElementById(id);
+      b.addEventListener('click', function(){
+        state[key] = !state[key];
+        b.classList.toggle('on', state[key]); b.setAttribute('aria-pressed', state[key] ? 'true' : 'false');
+        draw();
+      });
+    }
+    toggle('tg-vec', 'vec');
+    toggle('tg-cmp', 'cmp');
+    btn.addEventListener('click', function(){
+      if(state.running){ state.running = false; btn.textContent = 'Pokračovat'; return; }
+      if(state.done) rewind();
+      state.running = true; btn.textContent = 'Pozastavit';
+      window.requestAnimationFrame(frame);
+    });
+    document.getElementById('btn-reset').addEventListener('click', function(){ state.running = false; rewind(); draw(); });
+    document.getElementById('btn-fit').addEventListener('click', function(){ updateScale(true); state.scaleNote = ''; recompute(); rewind(); draw(); table(); });
+
+    updateScale(true);
+    full();
+  })();
+
+  // ---- vzorce (KaTeX) ----
+  if(window.renderMathInElement){
+    try{
+      renderMathInElement(document.getElementById('theory-section'), {
+        delimiters: [{left:'\\(', right:'\\)', display:false}, {left:'\\[', right:'\\]', display:true}]
+      });
+    }catch(e){}
+  }
+
+  // ---- sbalovací panely v teorii ----
+  try{ makePanelsCollapsible(document.getElementById('theory-section')); }catch(e){}
+
+  // ---- otevření záložky odkazem (…/stranka.html#aplet) ----
+  var hash = location.hash.replace('#', '');
+  if(hash && tabs[hash]) showTab(hash);
+})();
+</script>
+
+</body>
+</html>
