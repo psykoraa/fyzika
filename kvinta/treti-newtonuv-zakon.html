@@ -507,7 +507,6 @@
   function T(x){ return fmt(x, natDec(x), 'tex'); }                // TeX, zadaná hodnota
   function H(x){ return fmt(x, natDec(x), 'html'); }               // HTML, zadaná hodnota
   function TS(x, sig){ var r = roundSig(x, sig || 3); return fmt(r, decimalsForSig(r, sig || 3), 'tex'); }
-  function HS(x, sig){ var r = roundSig(x, sig || 3); return fmt(r, decimalsForSig(r, sig || 3), 'html'); }
   // hodnota s jednotkou v TeXu
   function U(x, unit){ return T(x) + '\\ \\mathrm{' + unit + '}'; }
   function US(x, unit, sig){ return TS(x, sig) + '\\ \\mathrm{' + unit + '}'; }
@@ -517,40 +516,6 @@
     if(!str) return NaN;
     str = str.trim().replace(/[−–]/g, '-').replace(',', '.').replace(/\s+/g, '');
     return /^-?\d*\.?\d+$|^-?\d+\.$/.test(str) ? parseFloat(str) : NaN;
-  }
-  // text do apletů: číslo s desetinnou čárkou na dec desetinných míst
-  function cz(x, dec){ return fmt(x, dec, 'html'); }
-  function kmh(v){ return v/3.6; }
-
-  // ---- kreslení do SVG apletů (šipky bez <marker>, aby se nepletla id) ----
-  function svgArrow(x1, y1, x2, y2, color, w, dash){
-    var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx*dx + dy*dy);
-    if(L < 2) return '';
-    w = w || 3;
-    var hl = Math.min(12, 0.45*L + 4), hw = hl*0.45, ux = dx/L, uy = dy/L;
-    var bx = x2 - ux*hl, by = y2 - uy*hl;
-    return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) +
-      '" stroke="' + color + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' stroke-linecap="round"/>' +
-      '<path d="M' + x2.toFixed(1) + ',' + y2.toFixed(1) + ' L' + (bx - uy*hw).toFixed(1) + ',' + (by + ux*hw).toFixed(1) +
-      ' L' + (bx + uy*hw).toFixed(1) + ',' + (by - ux*hw).toFixed(1) + ' Z" fill="' + color + '"/>';
-  }
-  // popisek síly: F s indexem (kurzíva, tučně), volitelně s čárkou
-  function svgForceLabel(x, y, sub, color, anchor, size){
-    size = size || 14;
-    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'start') + '" font-size="' + size + '" fill="' + color + '">' +
-      '<tspan font-weight="700" font-style="italic">F</tspan><tspan font-size="' + Math.round(size*0.7) + '" dy="3">' + sub + '</tspan></text>';
-  }
-  function svgText(x, y, txt, opt){
-    opt = opt || {};
-    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (opt.anchor || 'start') + '" font-size="' + (opt.size || 12) +
-      '" fill="' + (opt.color || 'var(--ink)') + '"' + (opt.weight ? ' font-weight="' + opt.weight + '"' : '') + '>' + txt + '</text>';
-  }
-  function setChips(seg, attr, val){
-    Array.prototype.forEach.call(seg.querySelectorAll('[data-' + attr + ']'), function(b){
-      var on = b.getAttribute('data-' + attr) === String(val);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
   }
 
   // ---- úloha s výběrem: správná možnost + špatné, náhodné pořadí ----
@@ -562,41 +527,6 @@
   function mkChoice(tag, text, right, wrong, explain, fig){
     var opts = shuffle([right].concat(wrong));
     return { tag:tag, text:text, choices:opts, correct:opts.indexOf(right), explain:explain, fig:fig || '' };
-  }
-
-  // ---- propracovanější grafika apletů: společné kresby (barvy z palety, pár skutečných barev) ----
-  function f1(x){ return (+x).toFixed(1); }
-  // kolo s pneumatikou, ráfkem a paprsky; ang = úhel otočení (rad)
-  function svgWheel(cx, cy, r, ang){
-    var s = '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r) + '" fill="#2b2f33"/>' +
-      '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r*0.62) + '" fill="#c9ced3" stroke="#7d868e" stroke-width="1"/>';
-    for(var k = 0; k < 5; k++){
-      var a = ang + k*2*Math.PI/5;
-      s += '<line x1="' + f1(cx) + '" y1="' + f1(cy) + '" x2="' + f1(cx + r*0.58*Math.cos(a)) + '" y2="' + f1(cy + r*0.58*Math.sin(a)) + '" stroke="#7d868e" stroke-width="' + f1(Math.max(1, r*0.12)) + '"/>';
-    }
-    return s + '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r*0.16) + '" fill="#4a5258"/>';
-  }
-  // stojící postava: chodidla v (x, y), výška h, náklon lean (rad, + = dopředu doprava), barva oblečení col
-  function svgPerson(x, y, h, lean, col){
-    var deg = lean*180/Math.PI, u = h/100;
-    return '<g transform="rotate(' + f1(deg) + ',' + f1(x) + ',' + f1(y) + ')">' +
-      '<path d="M' + f1(x - 7*u) + ',' + f1(y) + ' L' + f1(x - 4*u) + ',' + f1(y - 46*u) + ' M' + f1(x + 7*u) + ',' + f1(y) + ' L' + f1(x + 4*u) + ',' + f1(y - 46*u) + '" stroke="#3d4a5c" stroke-width="' + f1(8*u) + '" stroke-linecap="round"/>' +
-      '<rect x="' + f1(x - 11*u) + '" y="' + f1(y - 82*u) + '" width="' + f1(22*u) + '" height="' + f1(40*u) + '" rx="' + f1(8*u) + '" fill="' + col + '"/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 76*u) + ' L' + f1(x - 13*u) + ',' + f1(y - 48*u) + ' M' + f1(x + 9*u) + ',' + f1(y - 76*u) + ' L' + f1(x + 13*u) + ',' + f1(y - 48*u) + '" stroke="' + col + '" stroke-width="' + f1(6*u) + '" stroke-linecap="round"/>' +
-      '<circle cx="' + f1(x) + '" cy="' + f1(y - 92*u) + '" r="' + f1(9*u) + '" fill="#e9c7a6" stroke="#b98d69" stroke-width="0.8"/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 94*u) + ' Q' + f1(x) + ',' + f1(y - 106*u) + ' ' + f1(x + 9*u) + ',' + f1(y - 94*u) + '" fill="#5a4030"/></g>';
-  }
-  // přechody pro oblohu, zem, kov a dřevo; id s předponou p (jedinečné na stránce)
-  function svgDefs(p){
-    return '<defs>' +
-      '<linearGradient id="' + p + '-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe4f1"/><stop offset="1" stop-color="#f3f1e6"/></linearGradient>' +
-      '<linearGradient id="' + p + '-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b3a3"/><stop offset="1" stop-color="#9c9686"/></linearGradient>' +
-      '<linearGradient id="' + p + '-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="0.5" stop-color="#c3cbd1"/><stop offset="1" stop-color="#8e989f"/></linearGradient>' +
-      '<linearGradient id="' + p + '-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c08f"/><stop offset="1" stop-color="#c49a62"/></linearGradient>' +
-      '<linearGradient id="' + p + '-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9ecf5" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.5"/><stop offset="1" stop-color="#cfe3ee" stop-opacity="0.9"/></linearGradient>' +
-      '<radialGradient id="' + p + '-ball" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffd2b0"/><stop offset="0.45" stop-color="var(--accent)"/><stop offset="1" stop-color="#8a3a12"/></radialGradient>' +
-      '<filter id="' + p + '-sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.25"/></filter>' +
-      '</defs>';
   }
 
   var STATS_KEY = 'fyzika:treti-newtonuv-zakon:stats';
@@ -923,9 +853,6 @@
     c = c || 'ink';
     return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + KV_COL[c] + '" stroke-width="' + (w || 2.6) + '" stroke-linecap="round" marker-end="url(#kv-' + c + ')"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
   }
-  function kvL(x1, y1, x2, y2, c, w, dash){
-    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + KV_COL[c || 'soft'] + '" stroke-width="' + (w || 1.6) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
-  }
   function kvT(x, y, txt, anchor, size, c, italic){
     return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" font-family="' + (italic ? "STIX Two Text, Georgia, serif" : "Work Sans, sans-serif") + '" font-size="' + (size || 13) + '"' + (italic ? ' font-style="italic"' : '') + ' fill="' + KV_COL[c || 'ink'] + '">' + txt + '</text>';
   }
@@ -1065,7 +992,6 @@
       e:'Reakcí k síle stolu na knihu je síla, kterou kniha tlačí na stůl: šipka 3 (působí na stůl, míří dolů). Šipky 1 a 2 působí obě na knihu, takže se vzájemně ruší a nejsou dvojicí akce a reakce.' }
   ];
 // KVIZ_FIGS_MERGED
-
 
   var KVIZ_KEY = 'fyzika:treti-newtonuv-zakon:kviz';
   var section = document.getElementById('kviz-section');
