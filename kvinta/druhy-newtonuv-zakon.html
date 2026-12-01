@@ -89,42 +89,13 @@
   .readout .cell{ min-width:64px; padding:6px 8px; }
 }
 
-/* ---- aplet: karta, řádky ovládání (stejná stavba jako Pohyb po kružnici) ---- */
+/* ---- řádky ovládání a přepínače (stejná stavba jako Pohyb po kružnici) ---- */
 
 .mode-row[hidden]{ display:none; }
 
 .chip{ font-size:0.82rem; gap:7px; }
 .chip:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
 
-.slider-val{
-  flex:0 0 150px; width:150px; font-weight:600; font-size:0.95rem;
-  font-variant-numeric:tabular-nums; white-space:nowrap;
-}
-.slider-val i, .qtable i{ font-family:'STIX Two Text', Georgia, serif; font-size:1.08em; }
-
-.legend > span{ display:inline-flex; align-items:center; gap:7px; }
-.legend .sw{ width:12px; height:12px; border-radius:50%; flex:none; }
-.legend .sw.ar{ width:20px; height:4px; border-radius:2px; }
-.btn-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-.btn-row button.btn{ min-height:44px; }
-.qtable-wrap{ overflow-x:auto; margin-top:16px; }
-.qtable{ border-collapse:collapse; width:100%; font-size:0.9rem; min-width:300px; }
-.qtable th, .qtable td{ border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
-.qtable thead th i{ text-transform:none; }
-.qtable thead th{
-  background:var(--surface-2); color:var(--ink-soft); font-weight:600;
-  font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em;
-}
-.qtable tbody th{ font-weight:600; white-space:nowrap; width:1%; background:rgba(0,0,0,0.02); }
-.qtable td{ font-variant-numeric:tabular-nums; }
-.comment{
-  margin-top:14px; background:var(--surface-2); border-radius:10px; padding:12px 14px;
-  font-size:0.9rem; line-height:1.55;
-}
-.comment p{ margin:0 0 8px; }
-.comment p:last-child{ margin-bottom:0; }
-.comment.warn{ background:var(--danger-bg); }
-.comment.good{ background:var(--success-bg); }
 @media (max-width:720px){
   .mode-row-label{ flex-basis:100%; }
 }
@@ -135,8 +106,6 @@
 .task-fig svg text{ font-family:'Work Sans', sans-serif; }
 
 /* ================= tato stránka ================= */
-/* Nakloněná rovina, Vozík na dráze */
-.applet-card .qtable td{ white-space:nowrap; }
 /* Video (stejné jako u Průměrné a okamžité rychlosti) */
 .video-wrap{
   position:relative;
@@ -212,8 +181,6 @@
   <div class="top-tabs">
     <button class="toptab on" id="top-tab-teorie" data-tab="teorie">Teorie</button>
     <button class="toptab" id="top-tab-kviz" data-tab="kviz">Kvíz</button>
-    <button class="toptab" id="top-tab-aplet" data-tab="aplet">Nakloněná rovina</button>
-    <button class="toptab" id="top-tab-vozik" data-tab="vozik">Vozík na dráze</button>
     <button class="toptab" id="top-tab-trenink" data-tab="trenink">Trénink</button>
     <button class="toptab" id="top-tab-video" data-tab="video">Video</button>
   </div>
@@ -524,157 +491,6 @@
     </div>
   </div>
 
-  <!-- ============ NAKLONĚNÁ ROVINA ============ -->
-  <div id="aplet-section" class="tab-section" hidden>
-    <div class="card applet-card" id="nr-card">
-      <div class="applet-head">
-        <div class="applet-head-text">
-          <span class="cat-tag">Aplet</span>
-          <h2>Nakloněná rovina</h2>
-          <p class="desc">Kvádr leží na nakloněné rovině. Měňte sklon, hmotnost a tření, zobrazte rozklad tíhové síly a zjistěte, kdy se kvádr rozjede. V režimu s kladkou je kvádr spojen lanem se zavěšeným závažím.</p>
-        </div>
-      </div>
-
-      <div class="mode-row">
-        <span class="mode-row-label" id="nr-lbl-mode">Uspořádání</span>
-        <div class="seg" id="nr-mode-seg" role="group" aria-labelledby="nr-lbl-mode">
-          <button class="chip accented on" type="button" data-mode="sam" aria-pressed="true">Jen kvádr</button>
-          <button class="chip accented" type="button" data-mode="kladka" aria-pressed="false">Se závažím přes kladku</button>
-        </div>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="nr-al">Sklon roviny <i>α</i></label>
-        <input type="range" id="nr-al" min="0" max="60" step="1" value="25">
-        <span class="slider-val" id="nr-out-al" aria-live="polite"></span>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="nr-m1">Hmotnost kvádru <i>m</i><sub>1</sub></label>
-        <input type="range" id="nr-m1" min="0.5" max="5" step="0.1" value="1">
-        <span class="slider-val" id="nr-out-m1" aria-live="polite"></span>
-      </div>
-      <div class="mode-row slider-row" id="nr-row-m2" hidden>
-        <label class="mode-row-label" for="nr-m2">Hmotnost závaží <i>m</i><sub>2</sub></label>
-        <input type="range" id="nr-m2" min="0.1" max="5" step="0.1" value="1">
-        <span class="slider-val" id="nr-out-m2" aria-live="polite"></span>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="nr-f">Součinitel tření <i>f</i></label>
-        <input type="range" id="nr-f" min="0" max="0.8" step="0.01" value="0.3">
-        <span class="slider-val" id="nr-out-f" aria-live="polite"></span>
-      </div>
-      <div class="mode-row">
-        <span class="mode-row-label" id="nr-lbl-show">Zobrazit</span>
-        <div class="seg" id="nr-show-seg" role="group" aria-labelledby="nr-lbl-show">
-          <button class="chip accented on" type="button" data-show="rozklad" aria-pressed="true">Rozklad tíhové síly</button>
-          <button class="chip accented" type="button" data-show="bez" aria-pressed="false">Jen síly</button>
-        </div>
-      </div>
-
-      <div class="canvas-wrap">
-        <svg class="scene" id="nr-svg" viewBox="0 0 640 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kvádr na nakloněné rovině se šipkami sil, případně spojený lanem přes kladku se zavěšeným závažím."></svg>
-        <div class="legend">
-          <span><span class="sw ar" style="background:var(--ink)"></span><span>tíhová síla <i>F</i><sub>G</sub></span></span>
-          <span><span class="sw ar" style="background:var(--ink-soft)"></span><span>složky <i>F</i><sub>∥</sub>, <i>F</i><sub>⊥</sub></span></span>
-          <span><span class="sw ar" style="background:var(--focus)"></span><span>tlaková síla <i>F</i><sub>N</sub></span></span>
-          <span><span class="sw ar" style="background:var(--danger)"></span><span>třecí síla <i>F</i><sub>t</sub></span></span>
-          <span><span class="sw ar" style="background:var(--accent)"></span><span>tah lana <i>T</i></span></span>
-        </div>
-      </div>
-
-      <div class="mode-row">
-        <span class="mode-row-label">Pokus</span>
-        <div class="btn-row">
-          <button class="btn primary" id="nr-play" type="button">Pustit</button>
-          <button class="btn ghost" id="nr-reset" type="button">Vrátit na začátek</button>
-        </div>
-      </div>
-      <details class="navod">
-        <summary>Návod</summary>
-        <p class="hint">Vyberte uspořádání a posuvníky nastavte sklon roviny, hmotnosti a součinitel tření, pak stiskněte Pustit. Šipky sil jsou ve stejném měřítku. Tlačítky Zobrazit přepnete, zda se tíhová síla kvádru rozloží na složku podél roviny a kolmou k rovině. Klidové tření je v apletu stejně velké jako smykové; <i>g</i>&nbsp;=&nbsp;9,81&nbsp;m·s⁻². Pokus skončí, když kvádr dojede na konec roviny nebo závaží na podlahu.</p>
-      </details>
-
-      <div class="qtable-wrap">
-        <table class="qtable">
-          <thead><tr><th>Veličina</th><th>Hodnota</th></tr></thead>
-          <tbody id="nr-tbody"></tbody>
-        </table>
-      </div>
-      <div class="comment" id="nr-comment" aria-live="polite"></div>
-    </div>
-  </div>
-
-  <!-- ============ VOZÍK NA DRÁZE ============ -->
-  <div id="vozik-section" class="tab-section" hidden>
-    <div class="card applet-card" id="applet-card">
-      <div class="applet-head">
-        <div class="applet-head-text">
-          <span class="cat-tag">Aplet</span>
-          <h2>Vozík na dráze</h2>
-          <p class="desc">Vozík táhneme stálou vodorovnou silou, proti pohybu působí třecí síla. Nastavte sílu, hmotnost a tření, spusťte pokus a sledujte graf rychlosti. Zkuste tření úplně vypnout a nechat sílu působit jen první dvě sekundy.</p>
-        </div>
-      </div>
-
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="sl-F">Tažná síla <i>F</i></label>
-        <input type="range" id="sl-F" min="0" max="10" step="0.5" value="4">
-        <span class="slider-val" id="out-F" aria-live="polite"></span>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="sl-m">Hmotnost <i>m</i></label>
-        <input type="range" id="sl-m" min="1" max="10" step="0.5" value="2">
-        <span class="slider-val" id="out-m" aria-live="polite"></span>
-      </div>
-      <div class="mode-row slider-row">
-        <label class="mode-row-label" for="sl-f">Součinitel tření <i>f</i></label>
-        <input type="range" id="sl-f" min="0" max="0.3" step="0.01" value="0.05">
-        <span class="slider-val" id="out-f" aria-live="polite"></span>
-      </div>
-      <div class="mode-row">
-        <span class="mode-row-label" id="lbl-mode">Tažná síla působí</span>
-        <div class="seg" id="mode-seg" role="group" aria-labelledby="lbl-mode">
-          <button class="chip accented on" type="button" data-mode="always" aria-pressed="true">Celou dobu</button>
-          <button class="chip accented" type="button" data-mode="2" aria-pressed="false">Jen první 2&nbsp;s</button>
-        </div>
-      </div>
-
-      <div class="canvas-wrap">
-        <svg class="scene" id="cart-svg" viewBox="0 0 640 365" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vozík na vodorovné dráze se šipkami sil a graf závislosti rychlosti vozíku na čase."></svg>
-        <div class="legend">
-          <span><span class="sw ar" style="background:var(--accent)"></span><span>tažná síla <i>F</i></span></span>
-          <span><span class="sw ar" style="background:var(--danger)"></span><span>třecí síla <i>F</i><sub>t</sub></span></span>
-          <span><span class="sw ar" style="background:var(--focus)"></span><span>výslednice <i>F</i><sub>v</sub></span></span>
-        </div>
-      </div>
-
-      <div class="mode-row">
-        <span class="mode-row-label">Pokus</span>
-        <div class="btn-row">
-          <button class="btn primary" id="btn-play" type="button">Spustit</button>
-          <button class="btn ghost" id="btn-reset" type="button">Vynulovat</button>
-        </div>
-      </div>
-      <details class="navod">
-        <summary>Návod</summary>
-        <p class="hint">Posuvníky nastavte tažnou sílu, hmotnost vozíku a součinitel smykového tření, pak stiskněte Spustit. Šipky ukazují síly působící na vozík ve vodorovném směru (tíhová a tlaková síla podložky se ruší, proto nejsou nakresleny). Pod dráhou se kreslí graf rychlosti; pokus skončí po 10&nbsp;s nebo na konci 30&nbsp;m dlouhé dráhy. Změna nastavení během pokusu se projeví okamžitě. V apletu počítáme s&nbsp;<i>g</i>&nbsp;=&nbsp;9,81&nbsp;m·s⁻² a klidové tření bereme stejně velké jako smykové.</p>
-      </details>
-
-      <div class="qtable-wrap">
-        <table class="qtable">
-          <thead><tr><th>Veličina</th><th>Hodnota</th></tr></thead>
-          <tbody>
-            <tr><th>čas <i>t</i></th><td id="q-t"></td></tr>
-            <tr><th>rychlost <i>v</i></th><td id="q-v"></td></tr>
-            <tr><th>dráha <i>s</i></th><td id="q-s"></td></tr>
-            <tr><th>třecí síla <i>F</i><sub>t</sub></th><td id="q-Ft"></td></tr>
-            <tr><th>výslednice <i>F</i><sub>v</sub></th><td id="q-Fv"></td></tr>
-            <tr><th>zrychlení <i>a</i> = <i>F</i><sub>v</sub>/<i>m</i></th><td id="q-a"></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="comment" id="cart-comment"></div>
-    </div>
-  </div>
-
   <!-- ============ TRÉNINK ============ -->
   <div id="trenink-section" class="tab-section" hidden>
 
@@ -920,40 +736,7 @@
     str = str.trim().replace(/[−–]/g, '-').replace(',', '.').replace(/\s+/g, '');
     return /^-?\d*\.?\d+$|^-?\d+\.$/.test(str) ? parseFloat(str) : NaN;
   }
-  // text do apletů: číslo s desetinnou čárkou na dec desetinných míst
-  function cz(x, dec){ return fmt(x, dec, 'html'); }
   function kmh(v){ return v/3.6; }
-
-  // ---- kreslení do SVG apletů (šipky bez <marker>, aby se nepletla id) ----
-  function svgArrow(x1, y1, x2, y2, color, w, dash){
-    var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx*dx + dy*dy);
-    if(L < 2) return '';
-    w = w || 3;
-    var hl = Math.min(12, 0.45*L + 4), hw = hl*0.45, ux = dx/L, uy = dy/L;
-    var bx = x2 - ux*hl, by = y2 - uy*hl;
-    return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) +
-      '" stroke="' + color + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' stroke-linecap="round"/>' +
-      '<path d="M' + x2.toFixed(1) + ',' + y2.toFixed(1) + ' L' + (bx - uy*hw).toFixed(1) + ',' + (by + ux*hw).toFixed(1) +
-      ' L' + (bx + uy*hw).toFixed(1) + ',' + (by - ux*hw).toFixed(1) + ' Z" fill="' + color + '"/>';
-  }
-  // popisek síly: F s indexem (kurzíva, tučně), volitelně s čárkou
-  function svgForceLabel(x, y, sub, color, anchor, size){
-    size = size || 14;
-    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'start') + '" font-size="' + size + '" fill="' + color + '">' +
-      '<tspan font-weight="700" font-style="italic">F</tspan><tspan font-size="' + Math.round(size*0.7) + '" dy="3">' + sub + '</tspan></text>';
-  }
-  function svgText(x, y, txt, opt){
-    opt = opt || {};
-    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (opt.anchor || 'start') + '" font-size="' + (opt.size || 12) +
-      '" fill="' + (opt.color || 'var(--ink)') + '"' + (opt.weight ? ' font-weight="' + opt.weight + '"' : '') + '>' + txt + '</text>';
-  }
-  function setChips(seg, attr, val){
-    Array.prototype.forEach.call(seg.querySelectorAll('[data-' + attr + ']'), function(b){
-      var on = b.getAttribute('data-' + attr) === String(val);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
 
   // ---- úloha s výběrem: správná možnost + špatné, náhodné pořadí ----
   function shuffle(a){
@@ -964,41 +747,6 @@
   function mkChoice(tag, text, right, wrong, explain, fig){
     var opts = shuffle([right].concat(wrong));
     return { tag:tag, text:text, choices:opts, correct:opts.indexOf(right), explain:explain, fig:fig || '' };
-  }
-
-  // ---- propracovanější grafika apletů: společné kresby (barvy z palety, pár skutečných barev) ----
-  function f1(x){ return (+x).toFixed(1); }
-  // kolo s pneumatikou, ráfkem a paprsky; ang = úhel otočení (rad)
-  function svgWheel(cx, cy, r, ang){
-    var s = '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r) + '" fill="#2b2f33"/>' +
-      '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r*0.62) + '" fill="#c9ced3" stroke="#7d868e" stroke-width="1"/>';
-    for(var k = 0; k < 5; k++){
-      var a = ang + k*2*Math.PI/5;
-      s += '<line x1="' + f1(cx) + '" y1="' + f1(cy) + '" x2="' + f1(cx + r*0.58*Math.cos(a)) + '" y2="' + f1(cy + r*0.58*Math.sin(a)) + '" stroke="#7d868e" stroke-width="' + f1(Math.max(1, r*0.12)) + '"/>';
-    }
-    return s + '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r*0.16) + '" fill="#4a5258"/>';
-  }
-  // stojící postava: chodidla v (x, y), výška h, náklon lean (rad, + = dopředu doprava), barva oblečení col
-  function svgPerson(x, y, h, lean, col){
-    var deg = lean*180/Math.PI, u = h/100;
-    return '<g transform="rotate(' + f1(deg) + ',' + f1(x) + ',' + f1(y) + ')">' +
-      '<path d="M' + f1(x - 7*u) + ',' + f1(y) + ' L' + f1(x - 4*u) + ',' + f1(y - 46*u) + ' M' + f1(x + 7*u) + ',' + f1(y) + ' L' + f1(x + 4*u) + ',' + f1(y - 46*u) + '" stroke="#3d4a5c" stroke-width="' + f1(8*u) + '" stroke-linecap="round"/>' +
-      '<rect x="' + f1(x - 11*u) + '" y="' + f1(y - 82*u) + '" width="' + f1(22*u) + '" height="' + f1(40*u) + '" rx="' + f1(8*u) + '" fill="' + col + '"/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 76*u) + ' L' + f1(x - 13*u) + ',' + f1(y - 48*u) + ' M' + f1(x + 9*u) + ',' + f1(y - 76*u) + ' L' + f1(x + 13*u) + ',' + f1(y - 48*u) + '" stroke="' + col + '" stroke-width="' + f1(6*u) + '" stroke-linecap="round"/>' +
-      '<circle cx="' + f1(x) + '" cy="' + f1(y - 92*u) + '" r="' + f1(9*u) + '" fill="#e9c7a6" stroke="#b98d69" stroke-width="0.8"/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 94*u) + ' Q' + f1(x) + ',' + f1(y - 106*u) + ' ' + f1(x + 9*u) + ',' + f1(y - 94*u) + '" fill="#5a4030"/></g>';
-  }
-  // přechody pro oblohu, zem, kov a dřevo; id s předponou p (jedinečné na stránce)
-  function svgDefs(p){
-    return '<defs>' +
-      '<linearGradient id="' + p + '-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe4f1"/><stop offset="1" stop-color="#f3f1e6"/></linearGradient>' +
-      '<linearGradient id="' + p + '-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b3a3"/><stop offset="1" stop-color="#9c9686"/></linearGradient>' +
-      '<linearGradient id="' + p + '-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="0.5" stop-color="#c3cbd1"/><stop offset="1" stop-color="#8e989f"/></linearGradient>' +
-      '<linearGradient id="' + p + '-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c08f"/><stop offset="1" stop-color="#c49a62"/></linearGradient>' +
-      '<linearGradient id="' + p + '-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9ecf5" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.5"/><stop offset="1" stop-color="#cfe3ee" stop-opacity="0.9"/></linearGradient>' +
-      '<radialGradient id="' + p + '-ball" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffd2b0"/><stop offset="0.45" stop-color="var(--accent)"/><stop offset="1" stop-color="#8a3a12"/></radialGradient>' +
-      '<filter id="' + p + '-sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.25"/></filter>' +
-      '</defs>';
   }
 
   var STATS_KEY = 'fyzika:druhy-newtonuv-zakon:stats';
@@ -1119,331 +867,6 @@
     }
     return s + '</svg>';
   }
-
-  // ================= APLET: NAKLONĚNÁ ROVINA (s kladkou) =================
-  (function(){
-    var GA = 9.81, P = 'nr', BX = 40, BY = 250, LEN = 1.5, K = 280, FLOOR = 452, H0 = 40;   // délka roviny 1,5 m; K (px/m) se mění se sklonem
-    var svg = document.getElementById('nr-svg'), btn = document.getElementById('nr-play');
-    var sl = { al:document.getElementById('nr-al'), m1:document.getElementById('nr-m1'), m2:document.getElementById('nr-m2'), f:document.getElementById('nr-f') };
-    var mode = 'sam', show = 'rozklad', st, running = false, last = null;
-
-    function par(){ return { al:+sl.al.value*Math.PI/180, deg:+sl.al.value, m1:+sl.m1.value, m2:mode === 'kladka' ? +sl.m2.value : 0, f:+sl.f.value }; }
-    function geom(p){
-      var c = Math.cos(p.al), s = Math.sin(p.al);
-      var u = { x:c, y:-s }, n = { x:-s, y:-c };
-      var slp = Math.min(430, (BY - 22)/Math.max(s, 1e-6));       // délka roviny v px (vejde se i při 60°)
-      K = slp/LEN;
-      var A = { x:BX + slp*c, y:BY - slp*s };
-      var bw = 48 + 14*Math.cbrt(p.m1), bh = 28 + 10*Math.cbrt(p.m1), r = 12, h = bh/2;
-      var C = { x:A.x + n.x*(h - r) + u.x*(r + 12), y:A.y + n.y*(h - r) + u.y*(r + 12) };
-      return { c:c, s:s, u:u, n:n, A:A, bw:bw, bh:bh, r:r, C:C, hx:C.x + r };
-    }
-    // síly a zrychlení (kladný směr = vzhůru po rovině)
-    function dyn(p, v){
-      var Gp = p.m1*GA*p.s0, N = p.m1*GA*p.c0, Fmax = p.f*N, D = p.m2*GA - Gp, M = p.m1 + p.m2, a, Ft;
-      if(Math.abs(v) < 1e-9){
-        if(Math.abs(D) <= Fmax){ a = 0; Ft = -D; }
-        else { var dir = D > 0 ? 1 : -1; Ft = -dir*Fmax; a = (D + Ft)/M; }
-      } else { var dv = v > 0 ? 1 : -1; Ft = -dv*Fmax; a = (D + Ft)/M; }
-      var T = p.m2 > 0 ? p.m2*(GA - a) : 0;
-      return { G:p.m1*GA, Gp:Gp, N:N, Fmax:Fmax, Ft:Ft, a:a, T:T, D:D };
-    }
-    function reset(){
-      var p = par();
-      geom(p);
-      st = { d:mode === 'kladka' ? 0.55 : 1.2, v:0, t:0, done:false, why:'' };
-      running = false; last = null; btn.textContent = 'Pustit'; draw();
-    }
-    function step(dt){
-      var p = par(); p.s0 = Math.sin(p.al); p.c0 = Math.cos(p.al);
-      var dy = dyn(p, st.v), v2 = st.v + dy.a*dt;
-      if(st.v !== 0 && (v2 > 0) !== (st.v > 0)){ v2 = 0; }        // tření nemůže obrátit směr pohybu
-      st.d += (st.v + v2)/2*dt; st.v = v2; st.t += dt;
-      var g = geom(p);
-      var minD = (g.bw/2)/K;
-      if(st.d <= minD){ st.d = minD; st.v = 0; st.done = true; st.why = 'Kvádr dojel na konec roviny.'; }
-      var maxD = LEN - (g.bw/2 + 24)/K;
-      if(st.d >= maxD){ st.d = maxD; st.v = 0; st.done = true; st.why = 'Kvádr dojel ke kladce.'; }
-      if(mode === 'kladka'){
-        var hy = g.C.y + H0 + (st.d - 0.55)*K + 36;
-        if(hy >= FLOOR - 70){ st.done = true; st.v = 0; st.why = 'Závaží dopadlo na podlahu.'; }
-        if(g.C.y + H0 + (st.d - 0.55)*K < g.C.y + 14){ st.done = true; st.v = 0; st.why = 'Závaží vyjelo ke kladce.'; }
-      }
-      if(st.v === 0 && dy.a === 0){ st.done = true; }
-      if(st.t > 12){ st.done = true; }
-    }
-    function frame(ts){
-      if(!running){ last = null; return; }
-      if(last === null) last = ts;
-      var dt = Math.min(0.05, (ts - last)/1000); last = ts;
-      for(var i = 0; i < 10 && !st.done; i++) step(dt/10);
-      draw();
-      if(st.done){ running = false; btn.textContent = 'Pustit znovu'; return; }
-      window.requestAnimationFrame(frame);
-    }
-    function lab(x, y, main, sub, col, anchor){ return svgText(x, y, '<tspan font-weight="700" font-style="italic">' + main + '</tspan>' + (sub ? '<tspan font-size="10" dy="3">' + sub + '</tspan>' : ''), {size:14, color:col, anchor:anchor || 'start'}); }
-    function draw(){
-      var p = par(); p.s0 = Math.sin(p.al); p.c0 = Math.cos(p.al);
-      var g = geom(p), dy = dyn(p, st.v), s = svgDefs(P);
-      s += '<rect x="0" y="0" width="640" height="460" fill="url(#' + P + '-sky)"/>';
-      s += '<rect x="0" y="' + FLOOR + '" width="640" height="8" fill="#b9b3a3"/>';
-      // stůl
-      var tx2 = Math.max(g.A.x, BX + 60);
-      s += '<rect x="20" y="' + BY + '" width="' + f1(tx2 - 20) + '" height="12" fill="url(#' + P + '-wood)" stroke="var(--ink)" stroke-width="1.4"/>';
-      s += '<rect x="34" y="' + (BY + 12) + '" width="10" height="' + (FLOOR - BY - 12) + '" fill="#a17c4d"/><rect x="' + f1(tx2 - 24) + '" y="' + (BY + 12) + '" width="10" height="' + (FLOOR - BY - 12) + '" fill="#a17c4d"/>';
-      // nakloněná rovina
-      s += '<path d="M' + BX + ',' + BY + ' L' + f1(g.A.x) + ',' + f1(g.A.y) + ' L' + f1(g.A.x) + ',' + BY + ' Z" fill="url(#' + P + '-wood)" stroke="var(--ink)" stroke-width="1.8"/>';
-      if(p.deg > 0){
-        s += '<path d="M' + (BX + 52) + ',' + BY + ' A52,52 0 0 0 ' + f1(BX + 52*g.c) + ',' + f1(BY - 52*g.s) + '" fill="none" stroke="var(--ink)" stroke-width="1.3"/>';
-        s += svgText(BX + 60, BY - 8, '<tspan font-style="italic">α</tspan> = ' + p.deg + '°', {size:13, weight:600});
-      }
-      // kvádr
-      var px = BX + g.u.x*st.d*K + g.n.x*g.bh/2, py = BY + g.u.y*st.d*K + g.n.y*g.bh/2;
-      s += '<g transform="translate(' + f1(px) + ',' + f1(py) + ') rotate(' + f1(-p.deg) + ')" filter="url(#' + P + '-sh)"><rect x="' + f1(-g.bw/2) + '" y="' + f1(-g.bh/2) + '" width="' + f1(g.bw) + '" height="' + f1(g.bh) + '" rx="3" fill="url(#' + P + '-metal)" stroke="var(--ink)" stroke-width="1.6"/>' +
-        '<text x="0" y="4.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">' + cz(p.m1, 1) + '&#160;kg</text></g>';
-      // kladka, lano a závaží
-      if(mode === 'kladka'){
-        var rx = px + g.u.x*g.bw/2, ry = py + g.u.y*g.bw/2;
-        var tpx = g.C.x + g.n.x*g.r, tpy = g.C.y + g.n.y*g.r;
-        s += '<line x1="' + f1(g.A.x) + '" y1="' + f1(g.A.y) + '" x2="' + f1(g.C.x) + '" y2="' + f1(g.C.y) + '" stroke="var(--ink)" stroke-width="3"/>';
-        s += '<line x1="' + f1(rx) + '" y1="' + f1(ry) + '" x2="' + f1(tpx) + '" y2="' + f1(tpy) + '" stroke="#5b4630" stroke-width="2"/>';
-        s += '<circle cx="' + f1(g.C.x) + '" cy="' + f1(g.C.y) + '" r="' + g.r + '" fill="url(#' + P + '-metal)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="' + f1(g.C.x) + '" cy="' + f1(g.C.y) + '" r="2.5" fill="var(--ink)"/>';
-        var hy = g.C.y + H0 + (st.d - 0.55)*K;
-        s += '<line x1="' + f1(g.hx) + '" y1="' + f1(g.C.y) + '" x2="' + f1(g.hx) + '" y2="' + f1(hy) + '" stroke="#5b4630" stroke-width="2"/>';
-        var w2 = 26 + 10*Math.cbrt(p.m2);
-        s += '<rect x="' + f1(g.hx - w2/2) + '" y="' + f1(hy) + '" width="' + f1(w2) + '" height="36" rx="3" fill="#7d868e" stroke="var(--ink)" stroke-width="1.6" filter="url(#' + P + '-sh)"/>';
-        s += svgText(g.hx, hy + 22, cz(p.m2, 1) + '&#160;kg', {anchor:'middle', size:10.5, weight:700, color:'#fff'});
-      }
-      // síly (stejné měřítko pro všechna tělesa)
-      var k = 78/(Math.max(p.m1, p.m2 || 0)*GA);
-      s += svgArrow(px, py, px, py + dy.G*k, 'var(--ink)', 3);
-      s += lab(px + 6, py + dy.G*k, 'F', 'G', 'var(--ink)');
-      if(show === 'rozklad' && p.deg > 0){
-        var ex = px - g.u.x*dy.Gp*k, ey = py - g.u.y*dy.Gp*k, qx = px - g.n.x*dy.N*k, qy = py - g.n.y*dy.N*k;
-        s += svgArrow(px, py, ex, ey, 'var(--ink-soft)', 2.2, '5 3') + svgArrow(px, py, qx, qy, 'var(--ink-soft)', 2.2, '5 3');
-        s += '<path d="M' + f1(ex) + ',' + f1(ey) + ' L' + f1(px) + ',' + f1(py + dy.G*k) + ' L' + f1(qx) + ',' + f1(qy) + '" fill="none" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="3 3"/>';
-        s += lab(ex - 6, ey + 4, 'F', '∥', 'var(--ink-soft)', 'end') + lab(qx + 6, qy + 6, 'F', '⊥', 'var(--ink-soft)');
-      }
-      s += svgArrow(px, py, px + g.n.x*dy.N*k, py + g.n.y*dy.N*k, 'var(--focus)', 3);
-      s += lab(px + g.n.x*dy.N*k - 4, py + g.n.y*dy.N*k - 6, 'F', 'N', 'var(--focus)', 'end');
-      if(Math.abs(dy.Ft) > 0.005){
-        var fx0 = px - g.n.x*(g.bh/2 - 4), fy0 = py - g.n.y*(g.bh/2 - 4);
-        s += svgArrow(fx0, fy0, fx0 + g.u.x*dy.Ft*k, fy0 + g.u.y*dy.Ft*k, 'var(--danger)', 3);
-        s += lab(fx0 + g.u.x*dy.Ft*k + (dy.Ft > 0 ? 6 : -6), fy0 + g.u.y*dy.Ft*k + 14, 'F', 't', 'var(--danger)', dy.Ft > 0 ? 'start' : 'end');
-      }
-      if(mode === 'kladka'){
-        var ax0 = px + g.u.x*g.bw/2, ay0 = py + g.u.y*g.bw/2;
-        s += svgArrow(ax0, ay0, ax0 + g.u.x*dy.T*k, ay0 + g.u.y*dy.T*k, 'var(--accent)', 3);
-        s += lab(ax0 + g.u.x*dy.T*k + 4, ay0 + g.u.y*dy.T*k - 6, 'T', '', 'var(--accent)');
-        var hy2 = g.C.y + H0 + (st.d - 0.55)*K, cx2 = g.hx + 22;
-        s += svgArrow(cx2, hy2 + 18, cx2, hy2 + 18 + p.m2*GA*k, 'var(--ink)', 2.6) + lab(cx2 + 5, hy2 + 18 + p.m2*GA*k, 'F', 'G2', 'var(--ink)');
-        s += svgArrow(cx2, hy2 + 14, cx2, hy2 + 14 - dy.T*k, 'var(--accent)', 2.6) + lab(cx2 + 5, hy2 + 14 - dy.T*k + 10, 'T', '', 'var(--accent)');
-      }
-      // zrychlení
-      if(Math.abs(dy.a) > 0.005){
-        var ox = px + g.n.x*(g.bh/2 + 26), oy = py + g.n.y*(g.bh/2 + 26), L = Math.max(-60, Math.min(60, dy.a*14));
-        s += svgArrow(ox, oy, ox + g.u.x*L, oy + g.u.y*L, 'var(--focus)', 2, '2 2');
-        s += svgText(ox + g.u.x*L + (L > 0 ? 6 : -6), oy + g.u.y*L - 4, '<tspan font-style="italic" font-weight="700">a</tspan>', {size:13, color:'var(--focus)', anchor:L > 0 ? 'start' : 'end'});
-      }
-      svg.innerHTML = s;
-
-      document.getElementById('nr-out-al').innerHTML = '<i>α</i> = ' + p.deg + '°';
-      document.getElementById('nr-out-m1').innerHTML = '<i>m</i><sub>1</sub> = ' + cz(p.m1, 1) + '&nbsp;kg';
-      document.getElementById('nr-out-m2').innerHTML = '<i>m</i><sub>2</sub> = ' + cz(+sl.m2.value, 1) + '&nbsp;kg';
-      document.getElementById('nr-out-f').innerHTML = '<i>f</i> = ' + cz(p.f, 2);
-      var rows = [['tíhová síla <i>F</i><sub>G</sub> = <i>m</i><sub>1</sub><i>g</i>', cz(dy.G, 2) + '&nbsp;N'],
-                  ['složka podél roviny <i>F</i><sub>∥</sub> = <i>m</i><sub>1</sub><i>g</i> sin <i>α</i>', cz(dy.Gp, 2) + '&nbsp;N'],
-                  ['tlaková síla <i>F</i><sub>N</sub> = <i>m</i><sub>1</sub><i>g</i> cos <i>α</i>', cz(dy.N, 2) + '&nbsp;N'],
-                  ['třecí síla <i>F</i><sub>t</sub> (nejvýše <i>f F</i><sub>N</sub> = ' + cz(dy.Fmax, 2) + '&nbsp;N)', cz(Math.abs(dy.Ft), 2) + '&nbsp;N']];
-      if(mode === 'kladka') rows.push(['tah lana <i>T</i>', cz(dy.T, 2) + '&nbsp;N']);
-      rows.push(['zrychlení <i>a</i>', cz(Math.abs(dy.a), 2) + '&nbsp;m·s⁻²'], ['rychlost <i>v</i>', cz(Math.abs(st.v), 2) + '&nbsp;m·s⁻¹']);
-      document.getElementById('nr-tbody').innerHTML = rows.map(function(r){ return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('');
-      var alimit = Math.atan(p.f)*180/Math.PI, c;
-      if(mode === 'sam'){
-        if(dy.a === 0 && st.v === 0) c = '<p><b>Kvádr stojí.</b> Složka tíhové síly podél roviny (' + cz(dy.Gp, 2) + '&nbsp;N) nepřekročí mezní klidovou třecí sílu (' + cz(dy.Fmax, 2) + '&nbsp;N); klidové tření je s ní stejně velké a výslednice je nulová. Kvádr se rozjede až při sklonu větším než <i>α</i> = arctg <i>f</i> ≈ ' + cz(alimit, 1) + '°.</p>';
-        else c = '<p><b>Kvádr klouže dolů</b> se zrychlením <i>a</i> = <i>g</i>(sin <i>α</i> − <i>f</i> cos <i>α</i>) = ' + cz(Math.abs(dy.a), 2) + '&nbsp;m·s⁻². Zkuste změnit hmotnost: síly se změní, zrychlení ne.</p>';
-      } else {
-        if(dy.a === 0 && st.v === 0) c = '<p><b>Soustava stojí.</b> Rozdíl tíhy závaží a složky <i>F</i><sub>∥</sub> (' + cz(Math.abs(dy.D), 2) + '&nbsp;N) vyrovná klidové tření (nejvýše ' + cz(dy.Fmax, 2) + '&nbsp;N).</p>';
-        else if(dy.a > 0 || st.v > 0) c = '<p><b>Závaží klesá a táhne kvádr vzhůru po rovině.</b> Zrychlení <i>a</i> = (<i>m</i><sub>2</sub><i>g</i> − <i>m</i><sub>1</sub><i>g</i> sin <i>α</i> − <i>f m</i><sub>1</sub><i>g</i> cos <i>α</i>)/(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>) = ' + cz(dy.a, 2) + '&nbsp;m·s⁻². Tah lana ' + cz(dy.T, 2) + '&nbsp;N je menší než tíha závaží ' + cz(p.m2*GA, 2) + '&nbsp;N.</p>';
-        else c = '<p><b>Kvádr klouže dolů a táhne závaží vzhůru.</b> Složka <i>F</i><sub>∥</sub> převáží tíhu závaží i tření; zrychlení soustavy je ' + cz(Math.abs(dy.a), 2) + '&nbsp;m·s⁻², tah lana ' + cz(dy.T, 2) + '&nbsp;N je větší než tíha závaží.</p>';
-      }
-      if(st.why) c += '<p>' + st.why + '</p>';
-      document.getElementById('nr-comment').innerHTML = c;
-    }
-    ['al', 'm1', 'm2', 'f'].forEach(function(k){ sl[k].addEventListener('input', function(){ if(!running){ reset(); } else draw(); }); });
-    var modeSeg = document.getElementById('nr-mode-seg'), showSeg = document.getElementById('nr-show-seg');
-    modeSeg.addEventListener('click', function(e){
-      var b = e.target.closest('[data-mode]'); if(!b) return;
-      mode = b.getAttribute('data-mode'); setChips(modeSeg, 'mode', mode);
-      document.getElementById('nr-row-m2').hidden = mode !== 'kladka'; reset();
-    });
-    showSeg.addEventListener('click', function(e){
-      var b = e.target.closest('[data-show]'); if(!b) return;
-      show = b.getAttribute('data-show'); setChips(showSeg, 'show', show); draw();
-    });
-    btn.addEventListener('click', function(){
-      if(st.done) reset();
-      running = !running;
-      btn.textContent = running ? 'Zastavit' : 'Pustit';
-      if(running) window.requestAnimationFrame(frame);
-    });
-    document.getElementById('nr-reset').addEventListener('click', reset);
-    reset();
-  })();
-
-  // ================= APLET: VOZÍK NA DRÁZE =================
-  (function(){
-    var GA = 9.81, TRACK = 30, CART = 2.5, TMAX = 10;   // m·s⁻², m, m (délka vozíku), s
-    var X0 = 40, X1 = 600, K = (X1 - X0)/TRACK;          // px na metr
-    var GX0 = 60, GX1 = 620, GY0 = 340, GY1 = 190, TY = 125;   // graf v(t), výška dráhy         // graf v(t)
-    var svg = document.getElementById('cart-svg');
-    var sl = { F:document.getElementById('sl-F'), m:document.getElementById('sl-m'), f:document.getElementById('sl-f') };
-    var out = { F:document.getElementById('out-F'), m:document.getElementById('out-m'), f:document.getElementById('out-f') };
-    var btnPlay = document.getElementById('btn-play');
-    var sim;
-
-    function reset(){
-      sim = { t:0, x:0, v:0, running:false, done:false, hist:[[0, 0]], mode:sim ? sim.mode : 'always', last:null, vmaxSeen:0 };
-      btnPlay.textContent = 'Spustit';
-      draw();
-    }
-    function params(){ return { F:+sl.F.value, m:+sl.m.value, f:+sl.f.value }; }
-    function forces(p){
-      var Fapp = (sim.mode === 'always' || sim.t < 2) ? p.F : 0;
-      var Ftmax = p.f*p.m*GA;
-      var Ft = sim.v > 1e-9 ? Ftmax : Math.min(Fapp, Ftmax);   // v klidu tření jen vyrovnává tah
-      return { Fapp:Fapp, Ft:Ft, Fv:Fapp - Ft, Ftmax:Ftmax };
-    }
-    function step(dt){
-      var p = params(), fo = forces(p), a = fo.Fv/p.m;
-      var v2 = sim.v + a*dt;
-      if(v2 < 0) v2 = 0;                                   // tření vozík zastaví, ale nerozjede dozadu
-      sim.x += (sim.v + v2)/2*dt;
-      sim.v = v2; sim.t += dt;
-      if(sim.v > sim.vmaxSeen) sim.vmaxSeen = sim.v;
-      if(sim.t >= TMAX || sim.x >= TRACK - CART){
-        if(sim.x > TRACK - CART) sim.x = TRACK - CART;
-        sim.running = false; sim.done = true;
-        btnPlay.textContent = 'Spustit';
-      }
-    }
-    function frame(ts){
-      if(!sim.running){ sim.last = null; return; }
-      if(sim.last === null) sim.last = ts;
-      var dt = Math.min(0.05, (ts - sim.last)/1000);
-      sim.last = ts;
-      var n = Math.max(1, Math.ceil(dt/0.004));
-      for(var i = 0; i < n && sim.running; i++) step(dt/n);
-      var lh = sim.hist[sim.hist.length - 1];
-      if(sim.t - lh[0] >= 0.04 || sim.done) sim.hist.push([sim.t, sim.v]);
-      draw();
-      if(sim.running) window.requestAnimationFrame(frame);
-    }
-
-    function niceMax(v){
-      var c = [2, 5, 10, 20, 30, 50];
-      for(var i = 0; i < c.length; i++){ if(v <= c[i]) return c[i]; }
-      return 100;
-    }
-    function draw(){
-      var p = params(), fo = forces(p), s;
-      // dráha
-      s = svgDefs('vz') + '<rect x="0" y="0" width="640" height="' + (TY + 4) + '" fill="url(#vz-sky)"/>';
-      s += '<rect x="' + (X0 - 10) + '" y="' + TY + '" width="' + (X1 - X0 + 20) + '" height="8" fill="url(#vz-metal)" stroke="var(--ink-soft)" stroke-width="1"/>';
-      for(var m = 0; m <= TRACK; m += 5){
-        var xx = X0 + m*K;
-        s += '<line x1="' + xx + '" y1="' + TY + '" x2="' + xx + '" y2="' + (TY + 8) + '" stroke="var(--ink-soft)" stroke-width="1.2"/>';
-        s += svgText(xx, TY + 24, m + '&#160;m', {anchor:'middle', size:11, color:'var(--ink-soft)'});
-      }
-      // vozík
-      var cx0 = X0 + sim.x*K, w = CART*K;
-      var hgt = 22 + 3*p.m;                                  // těžší vozík = vyšší náklad
-      s += '<g filter="url(#vz-sh)"><rect x="' + cx0.toFixed(1) + '" y="' + (TY - 13 - hgt).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="4" fill="url(#vz-metal)" stroke="var(--ink)" stroke-width="1.6"/></g>';
-      s += '<rect x="' + (cx0 + 4).toFixed(1) + '" y="' + (TY - 13 - hgt + 4).toFixed(1) + '" width="' + (w - 8).toFixed(1) + '" height="5" rx="2" fill="var(--accent)" opacity="0.8"/>';
-      s += svgWheel(cx0 + w*0.25, TY - 8, 8, sim.x/0.04) + svgWheel(cx0 + w*0.75, TY - 8, 8, sim.x/0.04);
-      s += svgText(cx0 + w/2, TY - 18 - hgt, cz(p.m, 1) + '&#160;kg', {anchor:'middle', size:11, weight:700});
-      // síly (9 px na newton) z těžiště
-      var px = cx0 + w/2, py = TY - 30, kF = 12;
-      if(fo.Fapp > 0){
-        s += svgArrow(px, py, px + fo.Fapp*kF, py, 'var(--accent)', 3.2);
-        s += svgForceLabel(px + fo.Fapp*kF + 4, py + 18, '', 'var(--accent)');
-      }
-      if(fo.Ft > 0.01){
-        s += svgArrow(px, py + 6, px - fo.Ft*kF, py + 6, 'var(--danger)', 3.2);
-        s += svgForceLabel(px - fo.Ft*kF - 4, py + 24, 't', 'var(--danger)', 'end');
-      }
-      if(Math.abs(fo.Fv) > 0.01){
-        s += svgArrow(px, TY - 80, px + fo.Fv*kF, TY - 80, 'var(--focus)', 3.2);
-        s += svgForceLabel(px + fo.Fv*kF + (fo.Fv > 0 ? 4 : -4), TY - 86, 'v', 'var(--focus)', fo.Fv > 0 ? 'start' : 'end');
-      }
-      // graf v(t)
-      var vmax = niceMax(Math.max(sim.vmaxSeen, 1.5));
-      var gx = function(t){ return GX0 + t/TMAX*(GX1 - GX0); };
-      var gy = function(v){ return GY0 - v/vmax*(GY0 - GY1); };
-      s += '<line x1="' + GX0 + '" y1="' + GY0 + '" x2="' + (GX1 + 8) + '" y2="' + GY0 + '" stroke="var(--ink)" stroke-width="1.3"/>';
-      s += '<line x1="' + GX0 + '" y1="' + GY0 + '" x2="' + GX0 + '" y2="' + (GY1 - 10) + '" stroke="var(--ink)" stroke-width="1.3"/>';
-      for(var t = 0; t <= TMAX; t += 2){
-        s += '<line x1="' + gx(t) + '" y1="' + GY0 + '" x2="' + gx(t) + '" y2="' + (GY0 + 5) + '" stroke="var(--ink)" stroke-width="1"/>';
-        s += svgText(gx(t), GY0 + 18, String(t), {anchor:'middle', size:11, color:'var(--ink-soft)'});
-      }
-      var vstep = {2:0.5, 5:1, 10:2, 20:5, 30:10, 50:10, 100:20}[vmax];
-      for(var vv = 0; vv <= vmax + 1e-9; vv += vstep){
-        var yy = gy(vv);
-        if(vv > 0) s += '<line x1="' + GX0 + '" y1="' + yy.toFixed(1) + '" x2="' + GX1 + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>';
-        s += svgText(GX0 - 6, yy + 4, cz(vv, vv % 1 ? 1 : 0), {anchor:'end', size:11, color:'var(--ink-soft)'});
-      }
-      s += svgText(GX1 + 10, GY0 - 8, '<tspan font-style="italic">t</tspan> (s)', {anchor:'end', size:12});
-      s += svgText(GX0 + 6, GY1 - 2, '<tspan font-style="italic">v</tspan> (m·s⁻¹)', {size:12});
-      if(sim.mode !== 'always'){
-        s += '<line x1="' + gx(2) + '" y1="' + GY0 + '" x2="' + gx(2) + '" y2="' + GY1 + '" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 4"/>';
-        s += svgText(gx(2) + 4, GY1 + 12, 'tah vypnut', {size:11, color:'var(--accent)'});
-      }
-      var pts = sim.hist.map(function(h){ return gx(h[0]).toFixed(1) + ',' + gy(h[1]).toFixed(1); });
-      pts.push(gx(sim.t).toFixed(1) + ',' + gy(sim.v).toFixed(1));
-      s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--focus)" stroke-width="2.4" stroke-linejoin="round"/>';
-      s += '<circle cx="' + gx(sim.t).toFixed(1) + '" cy="' + gy(sim.v).toFixed(1) + '" r="4" fill="var(--focus)"/>';
-      svg.innerHTML = s;
-
-      // hodnoty
-      out.F.innerHTML = '<i>F</i> = ' + cz(p.F, 1) + '&nbsp;N';
-      out.m.innerHTML = '<i>m</i> = ' + cz(p.m, 1) + '&nbsp;kg';
-      out.f.innerHTML = '<i>f</i> = ' + cz(p.f, 2);
-      document.getElementById('q-t').innerHTML = cz(sim.t, 2) + '&nbsp;s';
-      document.getElementById('q-v').innerHTML = cz(sim.v, 2) + '&nbsp;m·s⁻¹';
-      document.getElementById('q-s').innerHTML = cz(sim.x, 2) + '&nbsp;m';
-      document.getElementById('q-Ft').innerHTML = cz(fo.Ft, 2) + '&nbsp;N';
-      document.getElementById('q-Fv').innerHTML = cz(fo.Fv, 2) + '&nbsp;N';
-      document.getElementById('q-a').innerHTML = cz(fo.Fv/p.m, 2) + '&nbsp;m·s⁻²';
-      document.getElementById('cart-comment').innerHTML = comment(p, fo);
-    }
-    function comment(p, fo){
-      if(sim.done && sim.x >= TRACK - CART - 1e-6) return '<p>Vozík dojel na konec dráhy. Stiskněte Vynulovat a zkuste jiné nastavení.</p>';
-      if(sim.done) return '<p>Pokus skončil po 10&nbsp;s. Stiskněte Vynulovat a zkuste jiné nastavení.</p>';
-      if(sim.v < 1e-9 && fo.Fapp > 0 && fo.Fv <= 1e-9) return '<p>Tažná síla nepřekoná tření: klidová třecí síla je stejně velká jako tah, výslednice je nulová a vozík stojí.</p>';
-      if(sim.v < 1e-9 && fo.Fapp === 0) return sim.t > 0 ? '<p>Tah nepůsobí a tření vozík zastavilo. Na vozík působí nulová výslednice, zůstává v klidu.</p>' : '<p>Nastavte tažnou sílu a stiskněte Spustit.</p>';
-      if(fo.Fapp === 0 && fo.Ft > 1e-9) return '<p>Tah už nepůsobí, výslednicí je třecí síla proti pohybu. Vozík rovnoměrně zpomaluje se zrychlením o velikosti <i>f g</i> = ' + cz(fo.Ftmax/p.m, 2) + '&nbsp;m·s⁻².</p>';
-      if(Math.abs(fo.Fv) < 1e-9 && sim.v > 1e-9) return '<p><b>1. Newtonův zákon:</b> výslednice sil je nulová, vozík se pohybuje rovnoměrně přímočaře stálou rychlostí ' + cz(sim.v, 2) + '&nbsp;m·s⁻¹. Graf rychlosti je vodorovná přímka.</p>';
-      return '<p><b>2. Newtonův zákon:</b> výslednice ' + cz(fo.Fv, 2) + '&nbsp;N uděluje vozíku zrychlení <i>a</i> = <i>F</i><sub>v</sub>/<i>m</i> = ' + cz(fo.Fv/p.m, 2) + '&nbsp;m·s⁻². Rychlost roste rovnoměrně, graf je stoupající přímka.</p>';
-    }
-
-    ['F', 'm', 'f'].forEach(function(k){ sl[k].addEventListener('input', draw); });
-    var modeSeg = document.getElementById('mode-seg');
-    modeSeg.addEventListener('click', function(e){
-      var b = e.target.closest('[data-mode]');
-      if(!b) return;
-      sim.mode = b.getAttribute('data-mode');
-      setChips(modeSeg, 'mode', sim.mode);
-      draw();
-    });
-    btnPlay.addEventListener('click', function(){
-      if(sim.done) reset();
-      sim.running = !sim.running;
-      btnPlay.textContent = sim.running ? 'Pozastavit' : 'Spustit';
-      if(sim.running) window.requestAnimationFrame(frame);
-    });
-    document.getElementById('btn-reset').addEventListener('click', reset);
-    reset();
-  })();
 
   // ================= TRÉNINK: TYPY ÚLOH =================
   var TASKS = [
@@ -1796,7 +1219,7 @@
 
   // ---- vzorce (KaTeX) ----
   if(window.renderMathInElement){
-    ['theory-section', 'aplet-section'].forEach(function(id){
+    ['theory-section'].forEach(function(id){
       try{
         renderMathInElement(document.getElementById(id), {
           delimiters: [{left:'\\(', right:'\\)', display:false}, {left:'\\[', right:'\\]', display:true}]
