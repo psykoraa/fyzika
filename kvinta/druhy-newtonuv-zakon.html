@@ -118,6 +118,11 @@
   overflow:hidden;
 }
 #video-section [hidden]{ display:none; }
+/* tlačítko 20 sekund v řádku pod volbou videa, zarovnané pod Start */
+#video-skok-row{ margin-top:8px; padding-top:0; border-top:0; }
+@media (max-width:720px){
+  #video-skok-row .mode-row-label{ display:none; }
+}
 .video-wrap iframe{
   position:absolute;
   top:0; left:0;
@@ -546,6 +551,9 @@
           <button class="chip accented on" type="button" data-mode="LgHNvKr7WmA" aria-pressed="true">Start</button>
           <button class="chip accented" type="button" data-mode="mNE7Pq0f0mk" aria-pressed="false">Zachycení</button>
         </div>
+      </div>
+      <div class="mode-row" id="video-skok-row">
+        <span class="mode-row-label" aria-hidden="true"></span>
         <button class="chip" type="button" id="video-skok">20&nbsp;sekund</button>
       </div>
       <div class="video-wrap">
@@ -553,7 +561,7 @@
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Tlačítky Start a Zachycení vyberete video. U videa Start skočí tlačítko 20&nbsp;sekund na čas 20&nbsp;s od startu rakety. Video spustíte tlačítkem přehrávání uprostřed obrázku, na celou obrazovku ho zvětšíte ikonou vpravo dole v&nbsp;přehrávači. Při přepnutí na jinou záložku se video pozastaví.</p>
+        <p class="hint">Tlačítky Start a Zachycení vyberete video. U videa Start přeskočí tlačítko 20&nbsp;sekund na okamžik 20&nbsp;s po startu rakety a video tam zastaví; dál ho pustíte v&nbsp;přehrávači. Video spustíte tlačítkem přehrávání uprostřed obrázku, na celou obrazovku ho zvětšíte ikonou vpravo dole v&nbsp;přehrávači. Při přepnutí na jinou záložku se video pozastaví.</p>
       </details>
     </div>
   </div>
@@ -595,6 +603,8 @@
       playerVars: { rel: 0 },
       events: {
         onStateChange: function(e){
+          // po tlačítku 20 sekund: video, které se skokem samo rozběhlo, hned zastavit
+          if(pausePending && e.data === YT.PlayerState.PLAYING){ pausePending = false; e.target.pauseVideo(); }
           // Statistiky provozu: spuštění videa jako událost; během přehrávání se čas počítá jako aktivní.
           if(window.FyzikaStats){
             var playing = e.data === YT.PlayerState.PLAYING;
@@ -614,19 +624,26 @@
         b.classList.toggle('on', b === btn);
         b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
       });
-      videoSkok.hidden = id !== VIDEO_START_ID;
+      videoSkokRow.hidden = id !== VIDEO_START_ID;
       if(id === videoId) return;
       videoId = id;
       if(player && typeof player.cueVideoById === 'function') player.cueVideoById(videoId);
     });
   });
-  // tlačítko 20 sekund (jen u videa Start): 20 s od startu rakety = 27. sekunda videa
-  var VIDEO_START_ID = 'LgHNvKr7WmA', SKOK_CAS = 27;
-  var videoSkok = document.getElementById('video-skok');
-  videoSkok.addEventListener('click', function(){
+  // tlačítko 20 sekund (jen u videa Start): 20 s od startu rakety = 27. sekunda videa, video tam stojí
+  var VIDEO_START_ID = 'LgHNvKr7WmA', SKOK_CAS = 27, pausePending = false;
+  var videoSkokRow = document.getElementById('video-skok-row');
+  document.getElementById('video-skok').addEventListener('click', function(){
     if(!player || typeof player.seekTo !== 'function') return;
+    var st = player.getPlayerState();
     player.seekTo(SKOK_CAS, true);
-    player.playVideo();
+    if(st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING){
+      player.pauseVideo();
+    }else if(st !== YT.PlayerState.PAUSED){
+      // nespuštěné nebo dohrané video se skokem samo rozběhne: zastaví se v onStateChange
+      pausePending = true;
+      setTimeout(function(){ pausePending = false; }, 5000);
+    }
   });
   function videoTab(open){
     if(open && !ytLoaded){
