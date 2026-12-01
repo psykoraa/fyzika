@@ -138,8 +138,8 @@
 .applet-card.is-full .btn-row button.btn{ min-height:38px; }
 .applet-card.is-full svg.scene{ flex:1 1 auto; min-height:0; width:100%; height:100%; }
 /* tlačítko Skrýt/Zobrazit nastavení jen na celé obrazovce; skryté nastavení nechá jen řádek Pohyb */
-#ctrl-btn{ display:none; }
-.applet-card.is-full #ctrl-btn{ display:inline-flex; }
+.ctrl-btn{ display:none; }
+.applet-card.is-full .ctrl-btn{ display:inline-flex; }
 .applet-card.is-full.ctrl-hidden .applet-controls .mode-row:not(.row-pohyb){ display:none; }
 @media (max-height:600px){
   .applet-card.is-full .chip{ padding:6px 10px; min-height:34px; }
@@ -186,6 +186,7 @@
   <div class="top-tabs">
     <button class="toptab on" id="top-tab-teorie" data-tab="teorie">Teorie</button>
     <button class="toptab" id="top-tab-aplet" data-tab="aplet">Trajektorie částice</button>
+    <button class="toptab" id="top-tab-spektrometr" data-tab="spektrometr">Hmotnostní spektrometr</button>
   </div>
 
   <!-- ============ TEORIE ============ -->
@@ -397,6 +398,7 @@
         </svg>
         <figcaption>Rychlostní filtr je také v magnetickém poli (⊗), kolmém k elektrickému poli mezi deskami: elektrická síla míří dolů, magnetická nahoru. Za štěrbinou filtru mají všechny ionty stejnou rychlost. Těžší ionty opisují větší půlkružnici a dopadají dál od štěrbiny.</figcaption>
       </figure>
+      <p>Jak se ionty ve filtru a ve spektrometru pohybují, si můžete vyzkoušet v záložce Hmotnostní spektrometr.</p>
     </div>
 
     <div class="panel">
@@ -606,7 +608,7 @@
             <button class="btn primary" id="btn-play" type="button">Vystřelit částici</button>
             <button class="btn ghost" id="btn-reset" type="button">Smazat stopy</button>
             <button class="btn ghost" id="btn-fit" type="button">Přizpůsobit měřítko</button>
-            <button class="btn ghost" id="ctrl-btn" type="button" aria-expanded="true">Skrýt nastavení</button>
+            <button class="btn ghost ctrl-btn" id="ctrl-btn" type="button" aria-expanded="true">Skrýt nastavení</button>
           </div>
         </div>
       </div>
@@ -645,6 +647,104 @@
         </table>
       </div>
       <div class="comment" id="mag-comment"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ HMOTNOSTNÍ SPEKTROMETR ============ -->
+  <div id="spektrometr-section" class="tab-section" hidden>
+    <div class="card applet-card" id="spek-card">
+      <div class="applet-head">
+        <div class="applet-head-text">
+          <span class="cat-tag">Aplet</span>
+          <h2>Hmotnostní spektrometr</h2>
+          <p class="desc">Zdroj vysílá kladné ionty jednoho prvku s různými rychlostmi. Rychlostní filtr propustí jen ionty s rychlostí <i>v</i> = <i>E</i>/<i>B</i><sub>1</sub>. V magnetickém poli spektrometru pak každý izotop opíše půlkružnici jiného poloměru a dopadne na detektor na jiné místo.</p>
+        </div>
+        <button class="btn ghost fs-btn" id="spek-fs-btn" type="button" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path id="spek-fs-icon" d="M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="spek-fs-label">Celá obrazovka</span>
+        </button>
+      </div>
+
+      <div class="applet-controls">
+        <div class="mode-row">
+          <span class="mode-row-label" id="lbl-sample">Vzorek</span>
+          <div class="seg" id="sample-seg" role="group" aria-labelledby="lbl-sample">
+            <button class="chip accented on" type="button" data-s="neon" aria-pressed="true">neon</button>
+            <button class="chip accented" type="button" data-s="chlor" aria-pressed="false">chlor</button>
+            <button class="chip accented" type="button" data-s="bor" aria-pressed="false">bor</button>
+            <button class="chip accented" type="button" data-s="uhlik" aria-pressed="false">uhlík</button>
+          </div>
+        </div>
+        <div class="mode-row">
+          <span class="mode-row-label" id="lbl-ab">Zastoupení izotopů</span>
+          <div class="seg" id="ab-seg" role="group" aria-labelledby="lbl-ab">
+            <button class="chip accented on" type="button" data-ab="nat" aria-pressed="true">přirozené</button>
+            <button class="chip accented" type="button" data-ab="eq" aria-pressed="false">všechny izotopy stejně často</button>
+          </div>
+        </div>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sp-v">Rychlost iontů ze zdroje</label>
+          <input type="range" id="sp-v" min="0" max="45" step="1" value="15">
+          <span class="slider-val" id="out-sp-v" aria-live="polite"></span>
+        </div>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sp-dv">Rozptyl rychlostí</label>
+          <input type="range" id="sp-dv" min="0" max="10" step="1" value="1">
+          <span class="slider-val" id="out-sp-dv" aria-live="polite"></span>
+        </div>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sp-e">Intenzita ve filtru <i>E</i></label>
+          <input type="range" id="sp-e" min="10" max="200" step="1" value="80">
+          <span class="slider-val" id="out-sp-e" aria-live="polite"></span>
+        </div>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sp-b1">Indukce ve filtru <i>B</i><sub>1</sub></label>
+          <input type="range" id="sp-b1" min="5" max="100" step="1" value="40">
+          <span class="slider-val" id="out-sp-b1" aria-live="polite"></span>
+        </div>
+        <div class="mode-row slider-row">
+          <label class="mode-row-label" for="sp-b2">Indukce ve spektrometru <i>B</i><sub>2</sub></label>
+          <input type="range" id="sp-b2" min="5" max="100" step="1" value="40">
+          <span class="slider-val" id="out-sp-b2" aria-live="polite"></span>
+        </div>
+        <div class="mode-row">
+          <span class="mode-row-label" id="lbl-spshow">Zobrazit</span>
+          <div class="seg" id="spshow-seg" role="group" aria-labelledby="lbl-spshow">
+            <button class="chip accented on" type="button" id="tg-forces" aria-pressed="true">síly ve filtru</button>
+            <button class="chip accented on" type="button" id="tg-marks" aria-pressed="true">vypočtená místa dopadu</button>
+          </div>
+        </div>
+
+        <div class="mode-row row-pohyb">
+          <span class="mode-row-label">Pohyb</span>
+          <div class="btn-row">
+            <button class="btn primary" id="spek-play" type="button">Spustit zdroj</button>
+            <button class="btn ghost" id="spek-reset" type="button">Vynulovat detektor</button>
+            <button class="btn ghost" id="spek-fit" type="button">Přizpůsobit měřítko</button>
+            <button class="btn ghost ctrl-btn" id="spek-ctrl-btn" type="button" aria-expanded="true">Skrýt nastavení</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="applet-stage">
+        <div class="canvas-wrap">
+          <svg class="scene" id="spek-svg" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vlevo dole zdroj iontů, za ním rychlostní filtr mezi kladnou a zápornou deskou, štěrbina a nad ní svislý detektor. Napravo je oblast magnetického pole spektrometru, v níž ionty opisují půlkružnice a dopadají na detektor. Vlevo od detektoru proužky ukazují počet dopadů, vpravo je stupnice vzdálenosti od štěrbiny."><g id="spek-static"></g><g id="spek-hist"></g><g id="spek-dyn"></g></svg>
+          <div class="legend" id="spek-legend"></div>
+        </div>
+      </div>
+      <details class="navod">
+        <summary>Návod</summary>
+        <p class="hint">Tlačítky vyberte vzorek (prvek, jehož izotopy se mají oddělit) a zda zdroj vysílá izotopy v přirozeném zastoupení, nebo všechny stejně často. Posuvníky nastavte střední rychlost iontů ze zdroje <i>v</i><sub>0</sub> a rozptyl jejich rychlostí (zdroj vysílá ionty s rychlostmi rovnoměrně rozloženými v rozmezí <i>v</i><sub>0</sub>&nbsp;±&nbsp;rozptyl), dále intenzitu elektrického pole <i>E</i> a magnetickou indukci <i>B</i><sub>1</sub> v rychlostním filtru a magnetickou indukci <i>B</i><sub>2</sub> ve spektrometru. Tlačítkem Spustit zdroj začne zdroj vysílat ionty, tlačítkem Pozastavit animaci zastavíte. Dopady na detektor se sčítají: délka proužku vlevo od detektoru udává, kolik iontů dopadlo na dané místo, stupnice vpravo od detektoru ukazuje vzdálenost od štěrbiny (ta je rovna průměru půlkružnice 2<i>r</i>). Při každé změně nastavení se ionty v letu i záznam detektoru smažou; záznam smažete i tlačítkem Vynulovat detektor. Tlačítko Přizpůsobit měřítko nastaví měřítko spektrometru tak, aby se do obrázku vešly všechny izotopy (mění se samo i při změně vzorku). Volba síly ve filtru ukáže u iontů ve filtru elektrickou sílu <i>F</i><sub>e</sub>, která míří vždy dolů a je pro všechny ionty stejná, a magnetickou sílu <i>F</i><sub>m</sub>, která je úměrná rychlosti. Volba vypočtená místa dopadu vyznačí, kam podle vztahu <i>r</i> = <i>mv</i>/(<i>eB</i><sub>2</sub>) dopadají ionty s rychlostí <i>E</i>/<i>B</i><sub>1</sub>. Rychlostní filtr je nakreslen v jiném měřítku než spektrometr: jeho desky jsou dlouhé 8&nbsp;cm a vzdálené od sebe 1&nbsp;cm, štěrbina je 2&nbsp;cm za filtrem a je široká 1&nbsp;mm. Tlačítkem Celá obrazovka roztáhnete aplet přes celou obrazovku. Animace je velmi zpomalená, všechny ionty mají náboj +<i>e</i> a za jejich hmotnost jsou vzaty hmotnosti atomů (chybějící elektron je zanedbatelný).</p>
+      </details>
+
+      <div class="applet-results">
+      <div class="qtable-wrap">
+        <table class="qtable">
+          <tbody id="spek-tbody"></tbody>
+        </table>
+      </div>
+      <div class="comment" id="spek-comment"></div>
       </div>
     </div>
   </div>
@@ -772,7 +872,33 @@
     });
   }
 
-  var redrawApplet = function(){};
+
+  // ---- dráha jako lomená čára: délky úseků, bod ve vzdálenosti s, proletěná část ----
+  function cumLen(pts){
+    var L = [0];
+    for(var i = 1; i < pts.length; i++){
+      var dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1];
+      L.push(L[i-1] + Math.sqrt(dx*dx + dy*dy));
+    }
+    return L;
+  }
+  // bod a směr pohybu ve vzdálenosti s od začátku dráhy
+  function at(path, L, s){
+    var pts = path.pts, i = 1;
+    while(i < pts.length - 1 && L[i] < s) i++;
+    var seg = L[i] - L[i-1] || 1, t = Math.max(0, Math.min(1, (s - L[i-1])/seg));
+    var x = pts[i-1][0] + (pts[i][0] - pts[i-1][0])*t, y = pts[i-1][1] + (pts[i][1] - pts[i-1][1])*t;
+    var dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1], d = Math.sqrt(dx*dx + dy*dy) || 1;
+    return { x:x, y:y, ux:dx/d, uy:dy/d, idx:i };
+  }
+  function polyUpTo(path, L, s){
+    var pts = path.pts, out = [], i;
+    for(i = 0; i < pts.length && L[i] <= s; i++) out.push(f1(pts[i][0]) + ',' + f1(pts[i][1]));
+    var q = at(path, L, s); out.push(f1(q.x) + ',' + f1(q.y));
+    return out.join(' ');
+  }
+
+  var redrawApplet = function(){}, redrawSpek = function(){};
 
   // ================= APLET: TRAJEKTORIE ČÁSTICE =================
   (function(){
@@ -844,29 +970,6 @@
       dx = Math.cos(exitPhi); dy = -sgn*Math.sin(exitPhi);
       pts.push([x + dx*1400, y + dy*1400]);
       return { pts:pts, R:R, sgn:sgn, cy:YE - sgn*R, exitPhi:exitPhi };
-    }
-    function cumLen(pts){
-      var L = [0];
-      for(var i = 1; i < pts.length; i++){
-        var dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1];
-        L.push(L[i-1] + Math.sqrt(dx*dx + dy*dy));
-      }
-      return L;
-    }
-    // bod a směr pohybu ve vzdálenosti s od začátku dráhy
-    function at(path, L, s){
-      var pts = path.pts, i = 1;
-      while(i < pts.length - 1 && L[i] < s) i++;
-      var seg = L[i] - L[i-1] || 1, t = Math.max(0, Math.min(1, (s - L[i-1])/seg));
-      var x = pts[i-1][0] + (pts[i][0] - pts[i-1][0])*t, y = pts[i-1][1] + (pts[i][1] - pts[i-1][1])*t;
-      var dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1], d = Math.sqrt(dx*dx + dy*dy) || 1;
-      return { x:x, y:y, ux:dx/d, uy:dy/d, idx:i };
-    }
-    function polyUpTo(path, L, s){
-      var pts = path.pts, out = [], i;
-      for(i = 0; i < pts.length && L[i] <= s; i++) out.push(f1(pts[i][0]) + ',' + f1(pts[i][1]));
-      var q = at(path, L, s); out.push(f1(q.x) + ',' + f1(q.y));
-      return out.join(' ');
     }
     function inField(x, y){ return x >= X0 - 0.5 && x <= X1 + 0.5 && y >= Y0 - 0.5 && y <= Y1 + 0.5; }
 
@@ -1045,12 +1148,350 @@
     redrawApplet = draw;
   })();
 
+  // ================= APLET: HMOTNOSTNÍ SPEKTROMETR =================
+  (function(){
+    var QE = 1.602e-19, MU = 1.6605e-27;
+    // izotopy vzorků: relativní atomová hmotnost a přirozené zastoupení (%), od nejlehčího
+    var SAMPLES = {
+      neon:  [ {lab:'²⁰Ne⁺', m:19.992, ab:90.48}, {lab:'²¹Ne⁺', m:20.994, ab:0.27}, {lab:'²²Ne⁺', m:21.991, ab:9.25} ],
+      chlor: [ {lab:'³⁵Cl⁺', m:34.969, ab:75.76}, {lab:'³⁷Cl⁺', m:36.966, ab:24.24} ],
+      bor:   [ {lab:'¹⁰B⁺',  m:10.013, ab:19.9},  {lab:'¹¹B⁺',  m:11.009, ab:80.1} ],
+      uhlik: [ {lab:'¹²C⁺',  m:12.000, ab:98.93}, {lab:'¹³C⁺',  m:13.003, ab:1.07} ]
+    };
+    var COLS2 = ['var(--p-alfa)', 'var(--p-pozitron)'], COLS3 = ['var(--p-alfa)', 'var(--p-mion)', 'var(--p-pozitron)'];
+    var COL_FE = 'var(--p-elektron)', COL_FM = 'var(--accent)';
+    // obrázek (px): zdroj, desky filtru, štěrbina s detektorem, oblast pole spektrometru
+    var W = 960, H = 560, YE = 470, XS = 70, XF0 = 130, XF1 = 390, XSL = 455, X1 = 940, Y0 = 20, Y1 = 530;
+    // skutečné rozměry filtru (m): délka desek, jejich vzdálenost, mezera k štěrbině, polovina šířky štěrbiny
+    var LF = 0.08, D = 0.01, LD = 0.02, SLIT = 0.5e-3;
+    var SX = LF/(XF1 - XF0), SY = D/80;   // m na px ve filtru (filtr má jiné měřítko než spektrometr)
+    var RATE = 12, SPEED = 240, MAX_IONS = 150;   // iontů za sekundu, px/s pro iont s rychlostí v0
+    var section = document.getElementById('spektrometr-section');
+    var gStat = document.getElementById('spek-static'), gHist = document.getElementById('spek-hist'), gDyn = document.getElementById('spek-dyn');
+    var btn = document.getElementById('spek-play');
+    var slV = document.getElementById('sp-v'), slDv = document.getElementById('sp-dv'), slE = document.getElementById('sp-e'),
+        slB1 = document.getElementById('sp-b1'), slB2 = document.getElementById('sp-b2');
+    var st = { s:'neon', ab:'nat', forces:true, marks:true, running:false, last:null, acc:0, k:null,
+               ions:[], flashes:[], bins:{}, hits:[], passed:0, blocked:0 };
+    var cur = null;   // aktuální nastavení
+
+    function par(){
+      return { v0:(5 + (+slV.value))*1e4, dv:0.05*(+slDv.value), E:1e3*(+slE.value), B1:0.01*(+slB1.value), B2:0.01*(+slB2.value) };
+    }
+    function isos(){ return SAMPLES[st.s]; }
+    function colOf(i){ return (isos().length === 3 ? COLS3 : COLS2)[i]; }
+    function mass(i){ return isos()[i].m*MU; }
+    function vPass(p){ return p.E/p.B1; }
+    // poloměr v metrech pro iont i s rychlostí v
+    function radius(i, v, p){ return mass(i)*v/(QE*p.B2); }
+    // číslo s mocninou deseti do SVG
+    function svgSci(x){
+      var t = sci(x, 2);
+      return t.indexOf('<sup>') < 0 ? t + '&nbsp;' : t.replace('<sup>', '<tspan dy="-6" font-size="10">').replace('</sup>', '</tspan><tspan dy="6"> </tspan>');
+    }
+    function cm(x){   // délka v cm pro popisky stupnice (jen potřebná desetinná místa)
+      var c = x*100, dec = 0;
+      while(dec < 4 && Math.abs(roundTo(c, dec) - c) > 1e-9) dec++;
+      return cz(c, dec) + '&nbsp;cm';
+    }
+
+    // měřítko spektrometru: dílek stupnice (80 px) je 1, 2, 2,5 nebo 5·10ⁿ m; nejtěžší izotop má mít 2r kolem 380 px
+    function fitScale(){
+      var p = par(), list = isos(), d = 2*radius(list.length - 1, vPass(p), p), best = null, bd = 1e9;
+      var ex = Math.floor(Math.log(d/360*80)/Math.LN10);
+      [ex - 1, ex, ex + 1].forEach(function(e){
+        [1, 2, 2.5, 5].forEach(function(mm){
+          var T = mm*Math.pow(10, e), px = d/(T/80);
+          if(px <= 430 && Math.abs(Math.log(px/380)) < bd){ bd = Math.abs(Math.log(px/380)); best = T; }
+        });
+      });
+      st.k = best/80;
+    }
+
+    // dráha iontu i s počáteční rychlostí v: zdroj → filtr (numericky, RK4) → štěrbina → půlkružnice ve spektrometru
+    function ionPath(i, v, p){
+      var qm = QE/mass(i), pts = [[XS + 28, YE], [XF0, YE]];
+      var x = 0, y = 0, vx = v, vy = 0, h = LF/v/300, n = 0, end = null, ys, y0, R, r, vv, phi, j, nn, exitPhi;
+      // zrychlení v překřížených polích: E míří dolů (horní deska +), B₁ za nákresnu; osa y nahoru
+      function acc(ux, uy){ return [-qm*p.B1*uy, qm*(p.B1*ux - p.E)]; }
+      while(x < LF && n < 3000){
+        var a1 = acc(vx, vy), a2 = acc(vx + 0.5*h*a1[0], vy + 0.5*h*a1[1]),
+            a3 = acc(vx + 0.5*h*a2[0], vy + 0.5*h*a2[1]), a4 = acc(vx + h*a3[0], vy + h*a3[1]);
+        x += h*vx + h*h/6*(a1[0] + a2[0] + a3[0]);
+        y += h*vy + h*h/6*(a1[1] + a2[1] + a3[1]);
+        vx += h/6*(a1[0] + 2*a2[0] + 2*a3[0] + a4[0]);
+        vy += h/6*(a1[1] + 2*a2[1] + 2*a3[1] + a4[1]);
+        n++;
+        if(Math.abs(y) >= D/2 || vx <= 0){
+          y = Math.max(-D/2, Math.min(D/2, y));
+          pts.push([XF0 + Math.min(x, LF)/SX, YE - y/SY]);
+          end = 'plate'; break;
+        }
+        if(n % 5 === 0) pts.push([XF0 + Math.min(x, LF)/SX, YE - y/SY]);
+      }
+      if(!end){
+        pts.push([XF1, YE - y/SY]);
+        ys = y + vy*LD/vx;               // výška v rovině štěrbiny
+        if(Math.abs(ys) > SLIT){
+          pts.push([XSL - 6, YE - ys/SY]);
+          end = 'wall';
+        }else{
+          y0 = YE - ys/SY;
+          pts.push([XSL, y0]);
+          vv = Math.sqrt(vx*vx + vy*vy); r = mass(i)*vv/(QE*p.B2); R = r/st.k;
+          exitPhi = Math.PI;
+          if(R >= X1 - XSL) exitPhi = Math.min(exitPhi, Math.asin((X1 - XSL)/R));
+          if(2*R >= y0 - Y0) exitPhi = Math.min(exitPhi, Math.acos(1 - (y0 - Y0)/R));
+          nn = Math.max(8, Math.min(400, Math.ceil(exitPhi*R/4)));
+          for(j = 1; j <= nn; j++){
+            phi = exitPhi*j/nn;
+            pts.push([XSL + R*Math.sin(phi), y0 - R*(1 - Math.cos(phi))]);
+          }
+          if(exitPhi < Math.PI - 1e-9){
+            var lx = pts[pts.length - 1][0], ly = pts[pts.length - 1][1];
+            pts.push([lx + Math.cos(exitPhi)*1400, ly - Math.sin(exitPhi)*1400]);
+            end = 'exit';
+          }else{
+            end = 'det';
+          }
+        }
+      }
+      return { pts:pts, L:cumLen(pts), end:end, landY:end === 'det' ? pts[pts.length - 1][1] : null };
+    }
+
+    function clearHits(){
+      st.bins = {}; st.hits = isos().map(function(){ return 0; }); st.passed = 0; st.blocked = 0;
+    }
+    function emit(){
+      var list = isos(), w = list.map(function(o){ return st.ab === 'nat' ? o.ab : 1; }), tot = 0, i, u;
+      w.forEach(function(x){ tot += x; });
+      u = Math.random()*tot;
+      for(i = 0; i < list.length - 1; i++){ if(u < w[i]) break; u -= w[i]; }
+      var v = cur.v0*(1 + cur.dv*(2*Math.random() - 1));
+      var path = ionPath(i, v, cur);
+      st.ions.push({ path:path, s:0, i:i, v:v, q:null });
+    }
+
+    // ---- kreslení: pevná část, záznam detektoru, ionty ----
+    function marksX(x, y, r){
+      return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="var(--ink-soft)" stroke-width="1" opacity="0.45"/>' +
+        '<path d="M' + (x - r*0.64) + ',' + (y - r*0.64) + ' L' + (x + r*0.64) + ',' + (y + r*0.64) + ' M' + (x + r*0.64) + ',' + (y - r*0.64) + ' L' + (x - r*0.64) + ',' + (y + r*0.64) + '" stroke="var(--ink-soft)" stroke-width="1" opacity="0.45"/>';
+    }
+    function drawStatic(){
+      var p = cur, s = '', x, y, j, T = st.k*80;
+      // pole spektrometru
+      s += '<rect x="' + XSL + '" y="' + Y0 + '" width="' + (X1 - XSL) + '" height="' + (Y1 - Y0) + '" rx="8" fill="var(--field)" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="6 5"/>';
+      for(x = XSL + 95; x < X1; x += 60){ for(y = Y0 + 50; y < Y1; y += 60) s += marksX(x, y, 7); }
+      s += svgText(X1 - 10, Y0 + 24, '<tspan font-weight="700" font-style="italic">B</tspan><tspan font-size="10" dy="3">2</tspan><tspan dy="-3"> = ' + cz(p.B2, 2) + '&nbsp;T, za nákresnu</tspan>', {anchor:'end', size:14, color:'var(--ink-soft)', weight:600});
+      // rychlostní filtr: magnetické pole B₁ a desky
+      s += '<rect x="' + (XF0 - 12) + '" y="' + (YE - 68) + '" width="' + (XF1 - XF0 + 24) + '" height="136" rx="6" fill="var(--field)" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="5 4"/>';
+      for(x = XF0 + 20; x < XF1; x += 55){ s += marksX(x, YE - 56, 6) + marksX(x, YE + 56, 6); }
+      s += '<rect x="' + XF0 + '" y="' + (YE - 46) + '" width="' + (XF1 - XF0) + '" height="6" fill="var(--danger)"/>';
+      s += '<rect x="' + XF0 + '" y="' + (YE + 40) + '" width="' + (XF1 - XF0) + '" height="6" fill="var(--p-elektron)"/>';
+      s += svgText(XF1 + 16, YE - 36, '+', {size:16, weight:700, color:'var(--danger)'});
+      s += svgText(XF1 + 16, YE + 52, '−', {size:17, weight:700, color:'var(--p-elektron)'});
+      s += svgArrow(XF0 + 7, YE - 34, XF0 + 7, YE + 34, 'var(--ink-soft)', 1.6);
+      s += svgText(XF0 - 1, YE - 12, 'E', {anchor:'end', size:14, weight:700, color:'var(--ink-soft)'}).replace('<text', '<text font-style="italic"');
+      s += svgText((XF0 + XF1)/2, YE - 78, 'rychlostní filtr: <tspan font-style="italic">E</tspan> = ' + svgSci(p.E) + 'V·m⁻¹, <tspan font-style="italic">B</tspan><tspan font-size="9" dy="3">1</tspan><tspan dy="-3"> = ' + cz(p.B1, 2) + '&nbsp;T</tspan>', {anchor:'middle', size:13, color:'var(--ink-soft)', weight:600});
+      // zdroj
+      s += '<rect x="' + (XS - 40) + '" y="' + (YE - 20) + '" width="58" height="40" rx="6" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.3"/>';
+      s += svgText(XS - 11, YE + 38, 'zdroj', {anchor:'middle', size:12, color:'var(--ink-soft)'});
+      // stěna se štěrbinou a detektor
+      s += '<rect x="' + (XSL - 6) + '" y="' + (YE + 5) + '" width="6" height="' + (Y1 - YE - 5) + '" fill="var(--ink)"/>';
+      s += '<rect x="' + (XSL - 6) + '" y="' + Y0 + '" width="6" height="' + (YE - 5 - Y0) + '" fill="var(--ink)"/>';
+      s += svgText(XSL - 12, Y0 + 12, 'detektor', {anchor:'end', size:12, color:'var(--ink-soft)'});
+      s += svgText(XSL + 10, YE + 28, 'štěrbina', {size:12, color:'var(--ink-soft)'});
+      // stupnice: vzdálenost od štěrbiny
+      for(j = 1; YE - j*40 >= Y0 + 4; j++){
+        y = YE - j*40;
+        s += '<line x1="' + XSL + '" y1="' + y + '" x2="' + (XSL + (j % 2 ? 5 : 10)) + '" y2="' + y + '" stroke="var(--ink)" stroke-width="1.3"/>';
+        if(j % 2 === 0) s += svgText(XSL + 14, y + 4, cm(j/2*T), {size:11, color:'var(--ink)'});
+      }
+      // vypočtená místa dopadu pro v = E/B₁
+      if(st.marks){
+        // popisky blízkých značek se rozestoupí (nejméně 15 px), čára vede ke skutečnému místu dopadu
+        var mk = [];
+        isos().forEach(function(o, i){
+          var yy = YE - 2*radius(i, vPass(p), p)/st.k;
+          if(yy >= Y0 && yy <= YE - 6) mk.push({ i:i, y:yy, ly:yy });
+        });
+        mk.sort(function(a, b){ return a.y - b.y; });
+        for(j = 1; j < mk.length; j++){ if(mk[j].ly < mk[j - 1].ly + 15) mk[j].ly = mk[j - 1].ly + 15; }
+        mk.forEach(function(m){
+          s += '<polyline points="' + XSL + ',' + f1(m.y) + ' ' + (XSL + 56) + ',' + f1(m.y) + ' ' + (XSL + 66) + ',' + f1(m.ly) + '" fill="none" stroke="' + colOf(m.i) + '" stroke-width="1.4" stroke-dasharray="4 3"/>';
+          s += svgText(XSL + 70, m.ly + 4.5, isos()[m.i].lab, {size:13, weight:700, color:colOf(m.i)});
+        });
+      }
+      // údaje vlevo nahoře
+      s += svgText(20, 34, 'filtr propouští <tspan font-style="italic">v</tspan> = <tspan font-style="italic">E</tspan>/<tspan font-style="italic">B</tspan><tspan font-size="9" dy="3">1</tspan><tspan dy="-3"> = </tspan>' + svgSci(vPass(p)) + 'm·s⁻¹', {size:14, weight:700, color:'var(--ink)'});
+      s += svgText(20, 56, 'ionty ze zdroje: <tspan font-style="italic">v</tspan><tspan font-size="9" dy="3">0</tspan><tspan dy="-3"> = </tspan>' + svgSci(p.v0) + 'm·s⁻¹' + (p.dv > 0 ? ' ± ' + Math.round(p.dv*100) + '&nbsp;%' : ''), {size:13, weight:600, color:'var(--ink-soft)'});
+      gStat.innerHTML = s;
+    }
+    function drawHist(){
+      var s = '', max = 0, b, c, i, best;
+      for(b in st.bins){ c = st.bins[b]; max = Math.max(max, c[0] + c[1] + (c[2] || 0)); }
+      for(b in st.bins){
+        c = st.bins[b]; var tot = c[0] + c[1] + (c[2] || 0), len = Math.max(2, 110*tot/max);
+        best = 0; for(i = 1; i < c.length; i++) if(c[i] > c[best]) best = i;
+        s += '<rect x="' + f1(XSL - 9 - len) + '" y="' + (b*2 - 1) + '" width="' + f1(len) + '" height="2" fill="' + colOf(best) + '"/>';
+      }
+      gHist.innerHTML = s;
+    }
+    function drawDyn(){
+      var s = '', p = cur, fref = Math.max(p.E, p.v0*p.B1);
+      st.ions.forEach(function(o){
+        var col = colOf(o.i), q = o.q || at(o.path, o.path.L, o.s);
+        if(o.s > 0) s += '<polyline points="' + polyUpTo(o.path, o.path.L, o.s) + '" fill="none" stroke="' + col + '" stroke-width="1.5" opacity="0.5" stroke-linejoin="round"/>';
+        if(st.forces && q.x > XF0 + 1 && q.x < XF1 - 1){
+          // F_e míří dolů, F_m kolmo na rychlost (pro kladný iont a B₁ za nákresnu doleva od směru pohybu)
+          var le = Math.min(50, 24*p.E/fref), lm = Math.min(50, 24*o.v*p.B1/fref);
+          s += svgArrow(q.x, q.y, q.x, q.y + le, COL_FE, 2);
+          s += svgArrow(q.x, q.y, q.x + q.uy*lm, q.y - q.ux*lm, COL_FM, 2);
+        }
+        s += '<circle cx="' + f1(q.x) + '" cy="' + f1(q.y) + '" r="5" fill="' + col + '" stroke="var(--surface)" stroke-width="1"/>';
+      });
+      st.flashes.forEach(function(fl){
+        s += '<circle cx="' + f1(fl.x) + '" cy="' + f1(fl.y) + '" r="' + f1(5 + (0.6 - fl.t)*12) + '" fill="none" stroke="' + fl.col + '" stroke-width="1.6" opacity="' + (fl.t/0.6).toFixed(2) + '"/>';
+      });
+      gDyn.innerHTML = s;
+    }
+    function drawAll(){ drawStatic(); drawHist(); drawDyn(); }
+
+    function legend(){
+      var s = '';
+      isos().forEach(function(o, i){ s += '<span><span class="sw" style="background:' + colOf(i) + '"></span>' + o.lab + '</span>'; });
+      s += '<span><span class="sw ar" style="background:' + COL_FE + '"></span>elektrická síla <i>F</i><sub>e</sub></span>';
+      s += '<span><span class="sw ar" style="background:' + COL_FM + '"></span>magnetická síla <i>F</i><sub>m</sub></span>';
+      document.getElementById('spek-legend').innerHTML = s;
+    }
+    function table(){
+      var p = cur, vp = vPass(p), list = isos(), s = '', c = '', warn = false;
+      document.getElementById('out-sp-v').innerHTML = '<i>v</i><sub>0</sub> = ' + sci(p.v0, 2) + '&nbsp;m·s⁻¹';
+      document.getElementById('out-sp-dv').innerHTML = p.dv > 0 ? '±&nbsp;' + Math.round(p.dv*100) + '&nbsp;%' : '0&nbsp;% (všechny stejně rychlé)';
+      document.getElementById('out-sp-e').innerHTML = '<i>E</i> = ' + sci(p.E, 2) + '&nbsp;V·m⁻¹';
+      document.getElementById('out-sp-b1').innerHTML = '<i>B</i><sub>1</sub> = ' + cz(p.B1, 2) + '&nbsp;T';
+      document.getElementById('out-sp-b2').innerHTML = '<i>B</i><sub>2</sub> = ' + cz(p.B2, 2) + '&nbsp;T';
+      s += '<tr><th>rychlost propouštěná filtrem <i>v</i> = <i>E</i>/<i>B</i><sub>1</sub></th><td>' + sci(vp, 2) + '&nbsp;m·s⁻¹</td></tr>';
+      s += '<tr><th>rychlosti iontů ze zdroje</th><td>' + (p.dv > 0 ? sci(p.v0*(1 - p.dv), 2) + ' až ' + sci(p.v0*(1 + p.dv), 2) : sci(p.v0, 2)) + '&nbsp;m·s⁻¹</td></tr>';
+      list.forEach(function(o, i){
+        var r = radius(i, vp, p);
+        s += '<tr><th><span style="color:' + colOf(i) + '">' + o.lab + '</span> (<i>m</i> = ' + cz(o.m, 3) + '&nbsp;u, zastoupení ' + String(o.ab).replace('.', ',') + '&nbsp;%)</th><td><i>r</i> = ' + lenStr(r, 3) + ', 2<i>r</i> = ' + lenStr(2*r, 3) + '; na detektor dopadlo <b id="spek-cnt-' + i + '">0</b></td></tr>';
+      });
+      s += '<tr><th>ionty zachycené ve filtru a na stěně / prošlé štěrbinou</th><td><b id="spek-cnt-b">0</b> / <b id="spek-cnt-p">0</b></td></tr>';
+      document.getElementById('spek-tbody').innerHTML = s;
+      counts();
+      // komentář
+      var vmin = p.v0*(1 - p.dv), vmax = p.v0*(1 + p.dv);
+      if(vp < vmin*0.985 || vp > vmax*1.015){
+        warn = true;
+        c += '<p>Filtr propouští rychlost <i>v</i> = <i>E</i>/<i>B</i><sub>1</sub> = ' + sci(vp, 2) + '&nbsp;m·s⁻¹, ale ionty ze zdroje mají rychlosti ' + (vp < vmin ? 'větší' : 'menší') + '. ' +
+          (vp < vmin ? 'U všech převládne magnetická síla a stočí je nahoru.' : 'U všech převládne elektrická síla a stočí je dolů.') +
+          ' Štěrbinou neprojde žádný iont. Změňte <i>E</i>, <i>B</i><sub>1</sub> nebo rychlost iontů.</p>';
+      }else{
+        c += '<p>Štěrbinou za filtrem projdou jen ionty s rychlostí velmi blízkou <i>v</i> = <i>E</i>/<i>B</i><sub>1</sub> = ' + sci(vp, 2) + '&nbsp;m·s⁻¹, u nich se elektrická a magnetická síla vyruší. Rychlejší ionty stočí převládající magnetická síla nahoru, pomalejší převládající elektrická síla dolů.</p>';
+        var r0 = radius(0, vp, p), r1 = radius(list.length - 1, vp, p);
+        c += '<p>Ve spektrometru opíše každý iont půlkružnici o poloměru <i>r</i> = <i>mv</i>/(<i>eB</i><sub>2</sub>), těžší izotop proto dopadne dál od štěrbiny. Stopy ' + list[0].lab + ' a ' + list[list.length - 1].lab + ' jsou od sebe vzdáleny 2<i>r</i><sub>2</sub> − 2<i>r</i><sub>1</sub> = ' + lenStr(2*(r1 - r0), 2) + '.</p>';
+      }
+      var hpx = 2*radius(list.length - 1, vp, p)/st.k;
+      if(hpx > YE - Y0){ warn = true; c += '<p>Půlkružnice nejtěžších iontů se v nastaveném měřítku nevejde do obrázku. Stiskněte Přizpůsobit měřítko.</p>'; }
+      else if(hpx < 80) c += '<p>V nastaveném měřítku dopadají ionty velmi blízko štěrbiny. Stiskněte Přizpůsobit měřítko.</p>';
+      var box = document.getElementById('spek-comment');
+      box.innerHTML = c; box.classList.toggle('warn', warn);
+    }
+    function counts(){
+      st.hits.forEach(function(n, i){ var e = document.getElementById('spek-cnt-' + i); if(e) e.textContent = n; });
+      document.getElementById('spek-cnt-b').textContent = st.blocked;
+      document.getElementById('spek-cnt-p').textContent = st.passed;
+    }
+
+    function finish(o){
+      var e = o.path.end, last = o.path.pts[o.path.pts.length - 1];
+      if(e === 'det'){
+        var b = Math.round(o.path.landY/2);
+        if(!st.bins[b]) st.bins[b] = isos().map(function(){ return 0; });
+        st.bins[b][o.i]++; st.hits[o.i]++; st.passed++;
+        st.flashes.push({ x:last[0], y:last[1], t:0.6, col:colOf(o.i) });
+        return true;
+      }
+      if(e === 'exit'){ st.passed++; return false; }
+      st.blocked++;
+      st.flashes.push({ x:last[0], y:last[1], t:0.6, col:colOf(o.i) });
+      return false;
+    }
+    function pause(){ st.running = false; st.last = null; btn.textContent = 'Pokračovat'; }
+    function frame(ts){
+      if(!st.running){ st.last = null; return; }
+      if(section.hidden){ pause(); return; }
+      if(st.last === null) st.last = ts;
+      var dt = Math.min(0.05, (ts - st.last)/1000), hist = false, cnt = false, keep = [];
+      st.last = ts;
+      st.acc += RATE*dt;
+      while(st.acc >= 1){ st.acc -= 1; if(st.ions.length < MAX_IONS) emit(); }
+      st.ions.forEach(function(o){
+        o.s += SPEED*o.v/cur.v0*dt;
+        var Lend = o.path.L[o.path.L.length - 1];
+        o.q = at(o.path, o.path.L, Math.min(o.s, Lend));
+        var out = o.q.x < -10 || o.q.x > W + 10 || o.q.y < -10 || o.q.y > H + 10;
+        if(o.s >= Lend || out){ if(finish(o)) hist = true; cnt = true; }
+        else keep.push(o);
+      });
+      st.ions = keep;
+      st.flashes = st.flashes.filter(function(fl){ fl.t -= dt; return fl.t > 0; });
+      if(hist) drawHist();
+      if(cnt) counts();
+      drawDyn();
+      window.requestAnimationFrame(frame);
+    }
+
+    function changed(refit){
+      if(refit) fitScale();
+      cur = par();
+      st.ions = []; st.flashes = []; st.acc = 0;
+      clearHits();
+      drawAll(); table();
+    }
+    [slV, slDv, slE, slB1, slB2].forEach(function(sl){ sl.addEventListener('input', function(){ changed(false); }); });
+    var sseg = document.getElementById('sample-seg');
+    sseg.addEventListener('click', function(e){
+      var b = e.target.closest('[data-s]'); if(!b) return;
+      st.s = b.getAttribute('data-s'); setChips(sseg, 's', st.s); legend(); changed(true);
+    });
+    var aseg = document.getElementById('ab-seg');
+    aseg.addEventListener('click', function(e){
+      var b = e.target.closest('[data-ab]'); if(!b) return;
+      st.ab = b.getAttribute('data-ab'); setChips(aseg, 'ab', st.ab); changed(false);
+    });
+    function toggle(id, key, redraw){
+      var b = document.getElementById(id);
+      b.addEventListener('click', function(){
+        st[key] = !st[key];
+        b.classList.toggle('on', st[key]); b.setAttribute('aria-pressed', st[key] ? 'true' : 'false');
+        redraw();
+      });
+    }
+    toggle('tg-forces', 'forces', drawDyn);
+    toggle('tg-marks', 'marks', drawStatic);
+    btn.addEventListener('click', function(){
+      if(st.running){ pause(); return; }
+      st.running = true; btn.textContent = 'Pozastavit';
+      window.requestAnimationFrame(frame);
+    });
+    document.getElementById('spek-reset').addEventListener('click', function(){ clearHits(); drawHist(); counts(); });
+    document.getElementById('spek-fit').addEventListener('click', function(){ changed(true); });
+
+    legend();
+    changed(true);
+    redrawSpek = drawAll;
+    tabHooks.spektrometr = drawAll;
+  })();
+
   // ---- celá obrazovka (stejně jako Kulová zrcadla) ----
   // Použije se Fullscreen API; kde chybí (např. Safari na iPhonu), aspoň se karta s apletem
   // roztáhne přes celé okno. Styl obou případů řídí třída .is-full.
-  (function(){
-    var card = document.getElementById('applet-card');
-    var fsBtn = document.getElementById('fs-btn'), fsLabel = document.getElementById('fs-label'), fsIcon = document.getElementById('fs-icon');
+  // Stejná obsluha pro oba aplety: id karty, tlačítek a funkce pro překreslení.
+  function setupFullscreen(cardId, btnId, labelId, iconId, ctrlId, redraw){
+    var card = document.getElementById(cardId);
+    var fsBtn = document.getElementById(btnId), fsLabel = document.getElementById(labelId), fsIcon = document.getElementById(iconId);
     var ICON_ENTER = 'M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5';
     var ICON_EXIT = 'M5.5 1.5V5.5H1.5M14.5 5.5H10.5V1.5M10.5 14.5V10.5H14.5M1.5 10.5H5.5V14.5';
     // Na mobilu se celá obrazovka zobrazí na šířku: zamkne se orientace, a kde to nejde,
@@ -1063,7 +1504,7 @@
       var on = card.classList.contains('is-full') && isPhone && !orientLocked && !!portraitMq && portraitMq.matches;
       if(on === card.classList.contains('rotated')) return;
       card.classList.toggle('rotated', on);
-      redrawApplet();
+      redraw();
     }
     if(portraitMq){
       if(portraitMq.addEventListener) portraitMq.addEventListener('change', updateRotated);
@@ -1084,7 +1525,7 @@
         so.lock('landscape').then(function(){ orientLocked = true; updateRotated(); }, lockFailed);
       }catch(e){ lockFailed(); }
     }
-    var ctrlBtn = document.getElementById('ctrl-btn');
+    var ctrlBtn = document.getElementById(ctrlId);
     function setCtrlHidden(h){
       card.classList.toggle('ctrl-hidden', h);
       ctrlBtn.textContent = h ? 'Zobrazit nastavení' : 'Skrýt nastavení';
@@ -1131,7 +1572,9 @@
     document.addEventListener('keydown', function(e){
       if(e.key === 'Escape' && card.classList.contains('is-full') && !fsElement()) setFullClass(false);
     });
-  })();
+  }
+  setupFullscreen('applet-card', 'fs-btn', 'fs-label', 'fs-icon', 'ctrl-btn', function(){ redrawApplet(); });
+  setupFullscreen('spek-card', 'spek-fs-btn', 'spek-fs-label', 'spek-fs-icon', 'spek-ctrl-btn', function(){ redrawSpek(); });
 
   // ---- vzorce (KaTeX) ----
   if(window.renderMathInElement){
