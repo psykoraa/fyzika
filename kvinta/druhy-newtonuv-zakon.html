@@ -118,10 +118,10 @@
   overflow:hidden;
 }
 #video-section [hidden]{ display:none; }
-/* tlačítko 20 sekund v řádku pod volbou videa, zarovnané pod Start */
-#video-skok-row{ margin-top:8px; padding-top:0; border-top:0; }
+/* další řádky volby videa (Start / Zachycení, 20 sekund) bez čáry, zarovnané pod první tlačítko */
+#video-raketa-row, #video-skok-row{ margin-top:8px; padding-top:0; border-top:0; }
 @media (max-width:720px){
-  #video-skok-row .mode-row-label{ display:none; }
+  #video-raketa-row .mode-row-label, #video-skok-row .mode-row-label{ display:none; }
 }
 .video-wrap iframe{
   position:absolute;
@@ -547,7 +547,14 @@
       <h2>2. Newtonův zákon</h2>
       <div class="mode-row">
         <span class="mode-row-label" id="video-lbl">Video</span>
-        <div class="seg" id="video-seg" role="group" aria-labelledby="video-lbl">
+        <div class="seg" id="video-tema-seg" role="group" aria-labelledby="video-lbl">
+          <button class="chip accented on" type="button" data-mode="raketa" aria-pressed="true">Raketa</button>
+          <button class="chip accented" type="button" data-mode="crash" aria-pressed="false">Crash test</button>
+        </div>
+      </div>
+      <div class="mode-row" id="video-raketa-row">
+        <span class="mode-row-label" aria-hidden="true"></span>
+        <div class="seg" id="video-seg" role="group" aria-label="Video rakety">
           <button class="chip accented on" type="button" data-mode="LgHNvKr7WmA" aria-pressed="true">Start</button>
           <button class="chip accented" type="button" data-mode="mNE7Pq0f0mk" aria-pressed="false">Zachycení</button>
         </div>
@@ -561,7 +568,7 @@
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Tlačítky Start a Zachycení vyberete video. U videa Start přeskočí tlačítko 20&nbsp;sekund na okamžik 20&nbsp;s po startu rakety a video tam zastaví; dál ho pustíte v&nbsp;přehrávači. Video spustíte tlačítkem přehrávání uprostřed obrázku, na celou obrazovku ho zvětšíte ikonou vpravo dole v&nbsp;přehrávači. Při přepnutí na jinou záložku se video pozastaví.</p>
+        <p class="hint">Tlačítky Raketa a Crash test vyberete video; u Rakety ještě zvolíte Start nebo Zachycení. U videa Start přeskočí tlačítko 20&nbsp;sekund na okamžik 20&nbsp;s po startu rakety a video tam zastaví; dál ho pustíte v&nbsp;přehrávači. Video spustíte tlačítkem přehrávání uprostřed obrázku, na celou obrazovku ho zvětšíte ikonou vpravo dole v&nbsp;přehrávači. Při přepnutí na jinou záložku se video pozastaví.</p>
       </details>
     </div>
   </div>
@@ -615,19 +622,30 @@
       }
     });
   };
-  // tlačítka Start / Zachycení přepnou video (nové se nespustí samo)
-  var videoSeg = document.getElementById('video-seg');
-  Array.prototype.forEach.call(videoSeg.querySelectorAll('button[data-mode]'), function(btn){
-    btn.addEventListener('click', function(){
-      var id = btn.getAttribute('data-mode');
-      Array.prototype.forEach.call(videoSeg.querySelectorAll('button[data-mode]'), function(b){
-        b.classList.toggle('on', b === btn);
-        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+  // volba videa: Raketa (pod ní Start / Zachycení) nebo Crash test; nové video se nespustí samo
+  var VIDEO_CRASH_ID = 'ygX-NpLLPsU', videoTema = 'raketa', raketaVideo = 'LgHNvKr7WmA';
+  function videoChips(seg, btn){
+    Array.prototype.forEach.call(seg.querySelectorAll('button[data-mode]'), function(b){
+      b.classList.toggle('on', b === btn);
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    });
+  }
+  function videoUpdate(){
+    var id = videoTema === 'crash' ? VIDEO_CRASH_ID : raketaVideo;
+    document.getElementById('video-raketa-row').hidden = videoTema !== 'raketa';
+    videoSkokRow.hidden = id !== VIDEO_START_ID;
+    if(id === videoId) return;
+    videoId = id;
+    if(player && typeof player.cueVideoById === 'function') player.cueVideoById(videoId);
+  }
+  [['video-tema-seg', function(v){ videoTema = v; }], ['video-seg', function(v){ raketaVideo = v; }]].forEach(function(d){
+    var seg = document.getElementById(d[0]);
+    Array.prototype.forEach.call(seg.querySelectorAll('button[data-mode]'), function(btn){
+      btn.addEventListener('click', function(){
+        videoChips(seg, btn);
+        d[1](btn.getAttribute('data-mode'));
+        videoUpdate();
       });
-      videoSkokRow.hidden = id !== VIDEO_START_ID;
-      if(id === videoId) return;
-      videoId = id;
-      if(player && typeof player.cueVideoById === 'function') player.cueVideoById(videoId);
     });
   });
   // tlačítko 20 sekund (jen u videa Start): 20 s od startu rakety = 27. sekunda videa, video tam stojí
