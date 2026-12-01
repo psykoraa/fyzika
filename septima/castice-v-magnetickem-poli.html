@@ -722,6 +722,7 @@
             <button class="btn primary" id="spek-play" type="button">Spustit zdroj</button>
             <button class="btn ghost" id="spek-reset" type="button">Vynulovat detektor</button>
             <button class="btn ghost" id="spek-fit" type="button">Přizpůsobit měřítko</button>
+            <button class="btn ghost" id="spek-default" type="button">Původní hodnoty</button>
             <button class="btn ghost ctrl-btn" id="spek-ctrl-btn" type="button" aria-expanded="true">Skrýt nastavení</button>
           </div>
         </div>
@@ -735,7 +736,7 @@
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Tlačítky vyberte vzorek (prvek, jehož izotopy se mají oddělit) a zda zdroj vysílá izotopy v přirozeném zastoupení, nebo všechny stejně často. Posuvníky nastavte střední rychlost iontů ze zdroje <i>v</i><sub>0</sub> a rozptyl jejich rychlostí (zdroj vysílá ionty s rychlostmi rovnoměrně rozloženými v rozmezí <i>v</i><sub>0</sub>&nbsp;±&nbsp;rozptyl), dále intenzitu elektrického pole <i>E</i> a magnetickou indukci <i>B</i><sub>1</sub> v rychlostním filtru a magnetickou indukci <i>B</i><sub>2</sub> ve spektrometru. Tlačítkem Spustit zdroj začne zdroj vysílat ionty, tlačítkem Pozastavit animaci zastavíte. Dopady na detektor se sčítají: délka proužku vlevo od detektoru udává, kolik iontů dopadlo na dané místo, stupnice vpravo od detektoru ukazuje vzdálenost od štěrbiny (ta je rovna průměru půlkružnice 2<i>r</i>). Při každé změně nastavení se ionty v letu i záznam detektoru smažou; záznam smažete i tlačítkem Vynulovat detektor. Tlačítko Přizpůsobit měřítko nastaví měřítko spektrometru tak, aby se do obrázku vešly všechny izotopy (mění se samo i při změně vzorku). Volba síly ve filtru ukáže u iontů ve filtru elektrickou sílu <i>F</i><sub>e</sub>, která míří vždy dolů a je pro všechny ionty stejná, a magnetickou sílu <i>F</i><sub>m</sub>, která je úměrná rychlosti. Volba vypočtená místa dopadu vyznačí, kam podle vztahu <i>r</i> = <i>mv</i>/(<i>eB</i><sub>2</sub>) dopadají ionty s rychlostí <i>E</i>/<i>B</i><sub>1</sub>. Rychlostní filtr je nakreslen v jiném měřítku než spektrometr: jeho desky jsou dlouhé 8&nbsp;cm a vzdálené od sebe 1&nbsp;cm, štěrbina je 2&nbsp;cm za filtrem a je široká 1&nbsp;mm. Tlačítkem Celá obrazovka roztáhnete aplet přes celou obrazovku. Animace je velmi zpomalená, všechny ionty mají náboj +<i>e</i> a za jejich hmotnost jsou vzaty hmotnosti atomů (chybějící elektron je zanedbatelný).</p>
+        <p class="hint">Tlačítky vyberte vzorek (prvek, jehož izotopy se mají oddělit) a zda zdroj vysílá izotopy v přirozeném zastoupení, nebo všechny stejně často. Posuvníky nastavte střední rychlost iontů ze zdroje <i>v</i><sub>0</sub> a rozptyl jejich rychlostí (zdroj vysílá ionty s rychlostmi rovnoměrně rozloženými v rozmezí <i>v</i><sub>0</sub>&nbsp;±&nbsp;rozptyl), dále intenzitu elektrického pole <i>E</i> a magnetickou indukci <i>B</i><sub>1</sub> v rychlostním filtru a magnetickou indukci <i>B</i><sub>2</sub> ve spektrometru. Tlačítkem Spustit zdroj začne zdroj vysílat ionty, tlačítkem Pozastavit animaci zastavíte. Tlačítkem Původní hodnoty vrátíte všechna nastavení do výchozího stavu. Dopady na detektor se sčítají: délka proužku vlevo od detektoru udává, kolik iontů dopadlo na dané místo, stupnice vpravo od detektoru ukazuje vzdálenost od štěrbiny (ta je rovna průměru půlkružnice 2<i>r</i>). Při každé změně nastavení se ionty v letu i záznam detektoru smažou; záznam smažete i tlačítkem Vynulovat detektor. Tlačítko Přizpůsobit měřítko nastaví měřítko spektrometru tak, aby se do obrázku vešly všechny izotopy (mění se samo i při změně vzorku). Volba síly ve filtru ukáže u iontů ve filtru elektrickou sílu <i>F</i><sub>e</sub>, která míří vždy dolů a je pro všechny ionty stejná, a magnetickou sílu <i>F</i><sub>m</sub>, která je úměrná rychlosti. Volba vypočtená místa dopadu vyznačí, kam podle vztahu <i>r</i> = <i>mv</i>/(<i>eB</i><sub>2</sub>) dopadají ionty s rychlostí <i>E</i>/<i>B</i><sub>1</sub>. Rychlostní filtr je nakreslen v jiném měřítku než spektrometr: jeho desky jsou dlouhé 8&nbsp;cm a vzdálené od sebe 1&nbsp;cm, štěrbina je 2&nbsp;cm za filtrem a je široká 1&nbsp;mm. Tlačítkem Celá obrazovka roztáhnete aplet přes celou obrazovku. Animace je velmi zpomalená, všechny ionty mají náboj +<i>e</i> a za jejich hmotnost jsou vzaty hmotnosti atomů (chybějící elektron je zanedbatelný).</p>
       </details>
 
       <div class="applet-results">
@@ -1478,6 +1479,17 @@
     });
     document.getElementById('spek-reset').addEventListener('click', function(){ clearHits(); drawHist(); counts(); });
     document.getElementById('spek-fit').addEventListener('click', function(){ changed(true); });
+    // původní hodnoty: posuvníky na hodnoty z HTML (atribut value), neon, přirozené zastoupení, obě volby zobrazení zapnuté
+    document.getElementById('spek-default').addEventListener('click', function(){
+      [slV, slDv, slE, slB1, slB2].forEach(function(sl){ sl.value = sl.defaultValue; });
+      st.s = 'neon'; setChips(sseg, 's', st.s);
+      st.ab = 'nat'; setChips(aseg, 'ab', st.ab);
+      [['tg-forces', 'forces'], ['tg-marks', 'marks']].forEach(function(t){
+        var b = document.getElementById(t[0]);
+        st[t[1]] = true; b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+      });
+      legend(); changed(true);
+    });
 
     legend();
     changed(true);
