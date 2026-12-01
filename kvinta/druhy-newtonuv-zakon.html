@@ -148,6 +148,7 @@
   border-radius:10px;
   overflow:hidden;
 }
+#video-section [hidden]{ display:none; }
 .video-wrap iframe{
   position:absolute;
   top:0; left:0;
@@ -729,13 +730,14 @@
           <button class="chip accented on" type="button" data-mode="LgHNvKr7WmA" aria-pressed="true">Start</button>
           <button class="chip accented" type="button" data-mode="mNE7Pq0f0mk" aria-pressed="false">Zachycení</button>
         </div>
+        <button class="chip" type="button" id="video-skok">20&nbsp;sekund</button>
       </div>
       <div class="video-wrap">
         <div id="yt-player"></div>
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Tlačítky Start a Zachycení vyberete video. Video spustíte tlačítkem přehrávání uprostřed obrázku, na celou obrazovku ho zvětšíte ikonou vpravo dole v&nbsp;přehrávači. Při přepnutí na jinou záložku se video pozastaví.</p>
+        <p class="hint">Tlačítky Start a Zachycení vyberete video. U videa Start skočí tlačítko 20&nbsp;sekund na čas 20&nbsp;s od startu rakety. Video spustíte tlačítkem přehrávání uprostřed obrázku, na celou obrazovku ho zvětšíte ikonou vpravo dole v&nbsp;přehrávači. Při přepnutí na jinou záložku se video pozastaví.</p>
       </details>
     </div>
   </div>
@@ -796,10 +798,19 @@
         b.classList.toggle('on', b === btn);
         b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
       });
+      videoSkok.hidden = id !== VIDEO_START_ID;
       if(id === videoId) return;
       videoId = id;
       if(player && typeof player.cueVideoById === 'function') player.cueVideoById(videoId);
     });
+  });
+  // tlačítko 20 sekund (jen u videa Start): 20 s od startu rakety = 27. sekunda videa
+  var VIDEO_START_ID = 'LgHNvKr7WmA', SKOK_CAS = 27;
+  var videoSkok = document.getElementById('video-skok');
+  videoSkok.addEventListener('click', function(){
+    if(!player || typeof player.seekTo !== 'function') return;
+    player.seekTo(SKOK_CAS, true);
+    player.playVideo();
   });
   function videoTab(open){
     if(open && !ytLoaded){
