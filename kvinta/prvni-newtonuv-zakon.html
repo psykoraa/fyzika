@@ -421,7 +421,7 @@
         <div class="applet-head-text">
           <span class="cat-tag">Aplet</span>
           <h2>Setrvačnost v situacích</h2>
-          <p class="desc">Čtyři situace, ve kterých se projevuje setrvačnost. Vyberte situaci a variantu, spusťte animaci a sledujte, co se stane s tělesy, na která právě nepůsobí žádná síla (nebo jen slabá).</p>
+          <p class="desc">Tři situace, ve kterých se projevuje setrvačnost. Vyberte situaci a variantu, spusťte animaci a sledujte, co se stane s tělesy, na která právě nepůsobí žádná síla (nebo jen slabá).</p>
         </div>
       </div>
 
@@ -431,7 +431,6 @@
           <button class="chip accented on" type="button" data-scene="bus" aria-pressed="true">Autobus</button>
           <button class="chip accented" type="button" data-scene="mince" aria-pressed="false">Mince a kartička</button>
           <button class="chip accented" type="button" data-scene="naraz" aria-pressed="false">Náraz auta</button>
-          <button class="chip accented" type="button" data-scene="podlozka" aria-pressed="false">Kulička na podložce</button>
         </div>
       </div>
       <div class="mode-row">
@@ -452,7 +451,7 @@
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Nahoře vyberte situaci a pod ní variantu, pak stiskněte Spustit. Autobus: kamera jede s autobusem, sledujte cestujícího, držadlo a míček na podlaze. Cestující se nedrží, jen udržuje rovnováhu: v ustáleném stavu se nakloní stejně jako držadlo, trup, hlava a paže se ale za nohama chvíli zpožďují a dokmitávají. Mince a kartička: rychlé cvrnknutí je zpomalené dvacetkrát. Náraz auta: samotný náraz je zpomalený dvacetkrát, figurína sedí s pásem nebo bez něj. Kulička na podložce: kulička sjede z rampy a dojíždí po podložce; praporky označují, kam dojela při předchozích pokusech.</p>
+        <p class="hint">Nahoře vyberte situaci a pod ní variantu, pak stiskněte Spustit. Autobus: kamera jede s autobusem, sledujte cestujícího, držadlo a míček na podlaze. Cestující se nedrží, jen udržuje rovnováhu: v ustáleném stavu se nakloní stejně jako držadlo, trup, hlava a paže se ale za nohama chvíli zpožďují a dokmitávají. Mince a kartička: rychlé cvrnknutí je zpomalené dvacetkrát. Náraz auta: samotný náraz je zpomalený dvacetkrát, figurína sedí s pásem nebo bez něj.</p>
       </details>
 
       <div class="comment" id="in-comment" aria-live="polite"></div>
@@ -1031,10 +1030,9 @@
     var VARS = {
       bus:[['rozjezd', 'Rozjezd'], ['stala', 'Stálá rychlost'], ['brzdeni', 'Brzdění']],
       mince:[['rychle', 'Rychlé cvrnknutí'], ['pomalu', 'Pomalé tažení']],
-      naraz:[['pas', 'S bezpečnostním pásem'], ['bez', 'Bez pásu']],
-      podlozka:[['koberec', 'Koberec'], ['drevo', 'Dřevěná podlaha'], ['sklo', 'Sklo'], ['bez', 'Bez tření']]
+      naraz:[['pas', 'S bezpečnostním pásem'], ['bez', 'Bez pásu']]
     };
-    var scene = 'bus', variant = 'rozjezd', st, running = false, last = null, flags = [];
+    var scene = 'bus', variant = 'rozjezd', st, running = false, last = null;
 
     function buildVars(){
       varSeg.innerHTML = '';
@@ -1279,68 +1277,7 @@
       }
     };
 
-    // ---------- scéna: kulička na podložce ----------
-    var SURF = { koberec:{f:0.3, n:'koberec'}, drevo:{f:0.1, n:'dřevo'}, sklo:{f:0.03, n:'sklo'}, bez:{f:0, n:'bez tření'} };
-    var PK = 24, H0 = 0.5, X0P = 130, YP = 250;      // px na metr na vodorovné podložce, výška rampy (m)
-    var PODL = {
-      reset:function(){ st = { t:0, phase:'ramp', u:0, s:0, v:0, roll:0, cam:0, done:false }; },
-      step:function(dt){
-        var f = SURF[variant].f;
-        if(st.phase === 'ramp'){
-          st.u += dt/0.6;                                 // sjezd po rampě (vizuálně 0,6 s)
-          st.v = Math.sqrt(2*GA*H0)*Math.min(1, st.u);
-          if(st.u >= 1){ st.phase = 'flat'; st.v = Math.sqrt(2*GA*H0); }
-        } else {
-          st.v = Math.max(0, st.v - f*GA*dt);
-          st.s += st.v*dt;
-          if(st.v === 0){ st.done = true; flags.push({ s:st.s, n:SURF[variant].n }); if(flags.length > 4) flags.shift(); }
-          if(st.s > 80){ st.done = true; }
-        }
-        st.roll += st.v*dt/0.1;
-        var bx = X0P + st.s*PK;
-        if(bx - st.cam > 380) st.cam = bx - 380;
-        st.t += dt;
-      },
-      draw:function(){
-        var s = svgDefs(P), cam = st.cam, f = SURF[variant].f;
-        s += '<rect x="0" y="0" width="640" height="' + YP + '" fill="url(#' + P + '-sky)"/>';
-        var col = variant === 'koberec' ? '#a86a5a' : variant === 'drevo' ? 'url(#' + P + '-wood)' : variant === 'sklo' ? '#d6e9f1' : '#eef3f6';
-        s += '<rect x="' + f1(-cam) + '" y="' + YP + '" width="' + f1(2400) + '" height="16" fill="' + col + '" stroke="var(--ink-soft)" stroke-width="1"/>';
-        s += '<rect x="0" y="' + (YP + 16) + '" width="640" height="' + (340 - YP - 16) + '" fill="#e6dfcf"/>';
-        // rampa
-        s += '<path d="M' + f1(20 - cam) + ',' + f1(YP - 120) + ' L' + f1(X0P - cam) + ',' + YP + ' L' + f1(20 - cam) + ',' + YP + ' Z" fill="url(#' + P + '-wood)" stroke="var(--ink)" stroke-width="1.5"/>';
-        // značky po metrech
-        for(var m = 0; m <= 90; m++){
-          var mx = X0P + m*PK - cam;
-          if(mx < -20 || mx > 660) continue;
-          s += '<line x1="' + f1(mx) + '" y1="' + (YP + 16) + '" x2="' + f1(mx) + '" y2="' + (YP + (m % 5 ? 22 : 28)) + '" stroke="var(--ink-soft)" stroke-width="1"/>';
-          if(m % 5 === 0) s += svgText(mx, YP + 42, m + '&#160;m', {anchor:'middle', size:11, color:'var(--ink-soft)'});
-        }
-        // praporky předchozích pokusů
-        flags.forEach(function(fl){
-          var fx = X0P + fl.s*PK - cam;
-          if(fx < -10 || fx > 650) return;
-          s += '<line x1="' + f1(fx) + '" y1="' + YP + '" x2="' + f1(fx) + '" y2="' + (YP - 46) + '" stroke="var(--ink)" stroke-width="1.5"/><path d="M' + f1(fx) + ',' + (YP - 46) + ' l22,6 l-22,6 Z" fill="var(--focus)"/>';
-          s += svgText(fx + 3, YP - 50, fl.n + ' ' + cz(fl.s, 1) + '&#160;m', {size:10.5, color:'var(--focus)', weight:600});
-        });
-        // kulička
-        var bx, by;
-        if(st.phase === 'ramp'){ var u = st.u*st.u; bx = 20 + (X0P - 20)*u - cam; by = YP - 120 + 120*u; }
-        else { bx = X0P + st.s*PK - cam; by = YP; }
-        var R = 11;
-        s += '<g transform="translate(' + f1(bx) + ',' + f1(by - R) + ') rotate(' + f1(st.roll*180/Math.PI) + ')"><circle r="' + R + '" fill="url(#' + P + '-ball)"/><path d="M-' + R + ',0 A' + R + ',' + R + ' 0 0 0 ' + R + ',0" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.7"/></g>';
-        if(st.v > 0.01 && st.phase === 'flat') s += svgArrow(bx + 14, by - 30, bx + 14 + st.v*14, by - 30, 'var(--focus)', 2.6);
-        s += svgText(14, 24, 'podložka: ' + SURF[variant].n + (f > 0 ? ', zpomalení ' + cz(f*GA, 2) + '&#160;m·s⁻²' : ', žádné zpomalení') + '   ujetá dráha ' + cz(st.s, 1) + '&#160;m', {size:12.5, weight:600});
-        return s;
-      },
-      comment:function(){
-        if(st.t === 0) return '<p>Kulička sjede z rampy vysoké 0,5&nbsp;m vždy stejnou rychlostí přibližně 3,1&nbsp;m·s⁻¹. Vyzkoušejte postupně všechny podložky.</p>';
-        if(variant === 'bez') return '<p><b>Bez tření</b> na kuličku ve vodorovném směru nepůsobí žádná síla. Podle zákona setrvačnosti se pohybuje stále stejnou rychlostí, dokud do něčeho nenarazí. Kamera ji sleduje.</p>';
-        return st.done ? '<p>Kulička dojela ' + cz(st.s, 1) + '&nbsp;m. Čím menší je tření, tím menší je síla, která ji brzdí, a tím dál dojede. Bez tření by nezastavila nikdy.</p>' : '<p>Kuličku brzdí jen slabá síla proti pohybu (tření a valivý odpor). Kdyby žádná síla nepůsobila, jela by dál stejnou rychlostí.</p>';
-      }
-    };
-
-    var SC = { bus:BUS, mince:MINCE, naraz:NARAZ, podlozka:PODL };
+    var SC = { bus:BUS, mince:MINCE, naraz:NARAZ };
     function draw(){
       svg.innerHTML = SC[scene].draw();
       document.getElementById('in-comment').innerHTML = SC[scene].comment();
