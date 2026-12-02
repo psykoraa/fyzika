@@ -243,27 +243,31 @@
       <div class="panel-title">1. Newtonův zákon — zákon setrvačnosti</div>
       <p>Pustíme kuličku z nakloněné roviny na vodorovnou plochu. Na koberci se zastaví brzy, na stole dál, na skle ještě dál. Čím menší je tření, tím déle si kulička udrží svou rychlost. Kdyby se tření i odpor vzduchu podařilo odstranit úplně, nic by kuličku nezpomalovalo a jela by stále stejnou rychlostí po přímce.</p>
       <figure class="theory-fig">
-        <svg viewBox="0 0 520 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tři dráhy: kulička z nakloněné roviny dojede na drsném povrchu nejkratší vzdálenost, na hladším dál a na dokonale hladkém povrchu by jela pořád.">
+        <svg id="set-svg" viewBox="0 0 520 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animace: z nakloněné roviny se současně pustí tři kuličky. Na drsném povrchu (koberec) dojede nejkratší vzdálenost a zastaví se, na hladším (sklo) dojede dál, na dokonale hladkém povrchu by jela pořád stejnou rychlostí.">
           <defs><marker id="nz-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
-          <g stroke="var(--ink-soft)" stroke-width="1.6" fill="none">
-            <path d="M20,22 L63.36,50.91 Q80,62 100,62 H500"/>
-            <path d="M20,92 L63.36,120.91 Q80,132 100,132 H500"/>
-            <path d="M20,162 L63.36,190.91 Q80,202 100,202 H500" stroke-dasharray="0"/>
+          <g stroke="var(--ink-soft)" stroke-width="1.6" fill="none" stroke-linecap="round">
+            <path d="M20,22 L63.36,50.91 Q80,62 100,62 H520"/>
+            <path d="M20,92 L63.36,120.91 Q80,132 100,132 H520"/>
+            <path d="M20,162 L63.36,190.91 Q80,202 100,202 H520"/>
           </g>
-          <g fill="var(--accent)">
-            <circle cx="170" cy="54" r="8"/>
-            <circle cx="300" cy="124" r="8"/>
-            <circle cx="400" cy="194" r="8"/>
-          </g>
-          <line x1="412" y1="194" x2="490" y2="194" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#nz-a)"/>
           <g font-size="12.5" fill="var(--ink)">
-            <text x="200" y="46">drsný povrch (koberec)</text>
-            <text x="330" y="116">hladší povrch (sklo)</text>
-            <text x="150" y="186">bez tření (myšlenkový pokus)</text>
+            <text x="200" y="40">drsný povrch (koberec)</text>
+            <text x="330" y="110">hladší povrch (sklo)</text>
+            <text x="150" y="180">bez tření (myšlenkový pokus)</text>
           </g>
+          <line id="set-arrow" x1="412" y1="194" x2="490" y2="194" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#nz-a)" display="none"/>
+          <g id="set-balls" fill="var(--accent)"></g>
         </svg>
+        <div class="btn-row">
+          <button class="btn primary" id="set-play" type="button">Spustit kuličky</button>
+          <button class="btn ghost" id="set-end" type="button">Koncový stav</button>
+        </div>
         <figcaption>Čím hladší povrch, tím dál kulička dojede. Bez tření by se pohybovala rovnoměrně přímočaře „donekonečna“.</figcaption>
       </figure>
+      <details class="navod">
+        <summary>Návod</summary>
+        <p class="hint">Tlačítkem Spustit kuličky se z nakloněných rovin současně pustí tři kuličky z téže výšky. Na konci roviny mají všechny stejnou rychlost. Na koberci je zpomaluje největší tření, takže se zastaví nejdřív, na skle zpomalují méně a dojedou dál, bez tření se nezpomalují vůbec a jedou stálou rychlostí (šipka). Tlačítko Koncový stav ukáže výsledek hned. Zpomalení na koberci a na skle jsou modelová, zvolená tak, aby obrázek odpovídal popisu.</p>
+      </details>
       <div class="formula-box">Těleso setrvává v klidu nebo v rovnoměrném přímočarém pohybu, dokud je výslednice sil, které na něj působí, nulová.</div>
       <p>Vlastnost tělesa udržovat si svůj pohybový stav nazýváme <b>setrvačnost</b>. Klid je jen zvláštní případ rovnoměrného přímočarého pohybu — pohyb nulovou rychlostí.</p>
       <div class="note">
@@ -899,6 +903,117 @@
         if(b.t.flat){
           for(var i = 0; i < b.path.c.length; i++){ if(b.path.c[i][0] >= 440 && b.path.s[i] > dSplit){ b.d = b.path.s[i]; break; } }
         }
+      });
+      playBtn.textContent = 'Spustit kuličky';
+      render();
+    });
+    reset();
+  })();
+
+  // ================= ZÁKON SETRVAČNOSTI: ANIMACE TŘÍ POVRCHŮ =================
+  (function(){
+    var svg = document.getElementById('set-svg');
+    if(!svg) return;
+    var R = 8, G = 360, NS = 'http://www.w3.org/2000/svg';
+    var LANES = [ { k:0, stop:170 }, { k:70, stop:300 }, { k:140, stop:null } ];   // posun dráhy, x středu po zastavení (null = bez tření)
+    var ballsG = document.getElementById('set-balls'), arrow = document.getElementById('set-arrow');
+    var playBtn = document.getElementById('set-play'), endBtn = document.getElementById('set-end');
+
+    // dráha středu kuličky: úsečka – kvadratická Bézierova křivka – vodorovná část, posunutá o R nad povrch
+    function build(k){
+      var pts = [], i;
+      for(i = 0; i <= 40; i++) pts.push([20 + 43.36*i/40, 22 + k + 28.91*i/40]);
+      for(i = 1; i <= 40; i++){
+        var u = i/40, w = 1 - u;
+        pts.push([w*w*63.36 + 2*w*u*80 + u*u*100, w*w*(50.91 + k) + 2*w*u*(62 + k) + u*u*(62 + k)]);
+      }
+      var iFlat = pts.length - 1;
+      for(i = 1; i <= 42; i++) pts.push([100 + 10*i, 62 + k]);
+      var c = [], sArr = [0];
+      for(i = 0; i < pts.length; i++){
+        var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx*dx + dy*dy);
+        var nx = dy/L, ny = -dx/L;
+        if(ny > 0){ nx = -nx; ny = -ny; }
+        c.push([pts[i][0] + R*nx, pts[i][1] + R*ny]);
+        if(i > 0) sArr.push(sArr[i - 1] + Math.sqrt(Math.pow(c[i][0] - c[i - 1][0], 2) + Math.pow(c[i][1] - c[i - 1][1], 2)));
+      }
+      return { c:c, s:sArr, dFlat:sArr[iFlat], xFlat:c[iFlat][0] };
+    }
+    function pointAt(path, d){
+      var s = path.s, c = path.c, lo = 0, hi = s.length - 1;
+      if(d <= 0) return c[0];
+      if(d >= s[hi]) return c[hi];
+      while(hi - lo > 1){ var m = (lo + hi) >> 1; if(s[m] <= d) lo = m; else hi = m; }
+      var f = (d - s[lo])/(s[hi] - s[lo]);
+      return [c[lo][0] + f*(c[hi][0] - c[lo][0]), c[lo][1] + f*(c[hi][1] - c[lo][1])];
+    }
+
+    var D0 = 14;       // začátek: kulička leží kousek od horního konce roviny
+    var balls = LANES.map(function(ln){
+      var path = build(ln.k), yStart = pointAt(path, D0)[1], yFlat = pointAt(path, path.dFlat)[1];
+      var v0 = Math.sqrt(2*G*(yFlat - yStart));                       // zákon zachování energie: rychlost na konci roviny
+      var el = document.createElementNS(NS, 'circle');
+      el.setAttribute('r', R);
+      ballsG.appendChild(el);
+      return { ln:ln, path:path, yStart:yStart, v0:v0,
+               acc: ln.stop === null ? 0 : v0*v0/(2*(ln.stop - path.xFlat)),   // zpomalení tak, aby se kulička zastavila v x = stop
+               el:el };
+    });
+    var running = false, last = null;
+
+    function render(){
+      balls.forEach(function(b){
+        var q = pointAt(b.path, b.d);
+        b.el.setAttribute('cx', q[0].toFixed(2)); b.el.setAttribute('cy', q[1].toFixed(2));
+        b.el.setAttribute('display', q[0] > 526 ? 'none' : 'inline');
+      });
+      var f = balls[2], fq = pointAt(f.path, f.d);
+      if(f.d > f.path.dFlat && fq[0] + 12 < 515){
+        arrow.setAttribute('x1', (fq[0] + 12).toFixed(1)); arrow.setAttribute('x2', (fq[0] + 90).toFixed(1));
+        arrow.setAttribute('y1', fq[1].toFixed(2)); arrow.setAttribute('y2', fq[1].toFixed(2));
+        arrow.setAttribute('display', 'inline');
+      } else arrow.setAttribute('display', 'none');
+    }
+    function reset(){
+      running = false; last = null;
+      balls.forEach(function(b){ b.d = D0; b.v = 0; b.done = false; });
+      playBtn.textContent = 'Spustit kuličky';
+      render();
+    }
+    function step(dt){
+      balls.forEach(function(b){
+        if(b.done) return;
+        if(b.d < b.path.dFlat){
+          var y = pointAt(b.path, b.d)[1];
+          b.v = Math.max(3, Math.sqrt(Math.max(0, 2*G*(y - b.yStart))));
+        } else {
+          b.v = Math.max(0, b.v - b.acc*dt);
+        }
+        b.d += b.v*dt;
+        if(b.d >= b.path.dFlat && b.v <= 0) b.done = true;
+        if(b.ln.stop === null && pointAt(b.path, b.d)[0] > 530) b.done = true;
+      });
+    }
+    function frame(ts){
+      if(!running){ last = null; return; }
+      if(last === null) last = ts;
+      var dt = Math.min(0.05, (ts - last)/1000); last = ts;
+      var n = Math.max(1, Math.ceil(dt/0.001));
+      for(var i = 0; i < n; i++) step(dt/n);
+      render();
+      if(balls.every(function(b){ return b.done; })){ running = false; playBtn.textContent = 'Spustit znovu'; return; }
+      window.requestAnimationFrame(frame);
+    }
+    playBtn.addEventListener('click', function(){
+      reset(); running = true;
+      window.requestAnimationFrame(frame);
+    });
+    endBtn.addEventListener('click', function(){
+      running = false; last = null;
+      balls.forEach(function(b){
+        b.done = true; b.v = 0;
+        b.d = b.path.dFlat + (b.ln.stop === null ? 400 : b.ln.stop) - b.path.xFlat;   // bez tření: x = 400, jako v obrázku
       });
       playBtn.textContent = 'Spustit kuličky';
       render();
