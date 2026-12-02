@@ -441,7 +441,7 @@
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Nahoře vyberte situaci a pod ní variantu, pak stiskněte Spustit. Autobus: kamera jede s autobusem, sledujte cestujícího, držadlo a míček na podlaze (náklon cestujícího je pro názornost zvětšený). Mince a kartička: rychlé cvrnknutí je zpomalené dvacetkrát. Náraz auta: samotný náraz je zpomalený dvacetkrát, figurína sedí s pásem nebo bez něj. Kulička na podložce: kulička sjede z rampy a dojíždí po podložce; praporky označují, kam dojela při předchozích pokusech.</p>
+        <p class="hint">Nahoře vyberte situaci a pod ní variantu, pak stiskněte Spustit. Autobus: kamera jede s autobusem, sledujte cestujícího, držadlo a míček na podlaze. Cestující se nedrží, jen udržuje rovnováhu: v ustáleném stavu se nakloní stejně jako držadlo, trup, hlava a paže se ale za nohama chvíli zpožďují a dokmitávají. Mince a kartička: rychlé cvrnknutí je zpomalené dvacetkrát. Náraz auta: samotný náraz je zpomalený dvacetkrát, figurína sedí s pásem nebo bez něj. Kulička na podložce: kulička sjede z rampy a dojíždí po podložce; praporky označují, kam dojela při předchozích pokusech.</p>
       </details>
 
       <div class="comment" id="in-comment" aria-live="polite"></div>
@@ -674,16 +674,6 @@
     }
     return s + '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r*0.16) + '" fill="#4a5258"/>';
   }
-  // stojící postava: chodidla v (x, y), výška h, náklon lean (rad, + = dopředu doprava), barva oblečení col
-  function svgPerson(x, y, h, lean, col){
-    var deg = lean*180/Math.PI, u = h/100;
-    return '<g transform="rotate(' + f1(deg) + ',' + f1(x) + ',' + f1(y) + ')">' +
-      '<path d="M' + f1(x - 7*u) + ',' + f1(y) + ' L' + f1(x - 4*u) + ',' + f1(y - 46*u) + ' M' + f1(x + 7*u) + ',' + f1(y) + ' L' + f1(x + 4*u) + ',' + f1(y - 46*u) + '" stroke="#3d4a5c" stroke-width="' + f1(8*u) + '" stroke-linecap="round"/>' +
-      '<rect x="' + f1(x - 11*u) + '" y="' + f1(y - 82*u) + '" width="' + f1(22*u) + '" height="' + f1(40*u) + '" rx="' + f1(8*u) + '" fill="' + col + '"/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 76*u) + ' L' + f1(x - 13*u) + ',' + f1(y - 48*u) + ' M' + f1(x + 9*u) + ',' + f1(y - 76*u) + ' L' + f1(x + 13*u) + ',' + f1(y - 48*u) + '" stroke="' + col + '" stroke-width="' + f1(6*u) + '" stroke-linecap="round"/>' +
-      '<circle cx="' + f1(x) + '" cy="' + f1(y - 92*u) + '" r="' + f1(9*u) + '" fill="#e9c7a6" stroke="#b98d69" stroke-width="0.8"/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 94*u) + ' Q' + f1(x) + ',' + f1(y - 106*u) + ' ' + f1(x + 9*u) + ',' + f1(y - 94*u) + '" fill="#5a4030"/></g>';
-  }
   // plochý styl (jako obrázky 3. Newtonova zákona): kolo autobusu s pneumatikou, diskem a paprsky; ang = úhel otočení (rad)
   function busWheel(cx, cy, r, ang){
     var O = ' stroke="var(--ink)" stroke-width="1.6"';
@@ -695,23 +685,76 @@
     }
     return s + '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r*0.16) + '" fill="var(--ink)"/>';
   }
-  // plochý styl: stojící cestující s obrysem; chodidla v (x, y), výška h, náklon lean (rad, + = dopředu doprava)
-  function busPerson(x, y, h, lean){
-    var u = h/100, O = ' stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"';
-    function limb(x1, y1, x2, y2, w, col){       // končetina: tmavý obrys pod barevnou čarou
-      var d = 'M' + f1(x1) + ',' + f1(y1) + ' L' + f1(x2) + ',' + f1(y2);
-      return '<path d="' + d + '" stroke="var(--ink)" stroke-width="' + f1(w + 3.2) + '" stroke-linecap="round"/>' +
-        '<path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w) + '" stroke-linecap="round"/>';
+  // plochý styl: stojící cestující z profilu (čelem doprava, po směru jízdy) s klouby;
+  // chodidla v (x, y), výška h; úhly v rad od svislice, + = dopředu (doprava):
+  // P.leg nohy (kotník), P.knee pokrčení kolen, P.trunk trup vůči nohám (kyčel), P.head hlava vůči trupu, P.arm paže (absolutně)
+  function busPerson(x, y, h, P){
+    var u = h/100, SKIN = '#e9c7a6';
+    // bod článku: počátek o, úhel th od svislice; fx dopředu, fy podél článku nahoru (v jednotkách u)
+    function at(o, th, fx, fy){ return [o[0] + (fx*Math.cos(th) + fy*Math.sin(th))*u, o[1] + (fx*Math.sin(th) - fy*Math.cos(th))*u]; }
+    function poly(o, th, pts){
+      return 'M' + pts.map(function(q){ var w = at(o, th, q[0], q[1]); return f1(w[0]) + ',' + f1(w[1]); }).join(' L') + ' Z';
     }
-    return '<g transform="rotate(' + f1(lean*180/Math.PI) + ',' + f1(x) + ',' + f1(y) + ')">' +
-      limb(x - 5*u, y - 5*u, x - 3*u, y - 46*u, 8*u, '#3f4f5e') + limb(x + 5*u, y - 5*u, x + 3*u, y - 46*u, 8*u, '#3f4f5e') +
-      '<path d="M' + f1(x - 12*u) + ',' + f1(y) + ' V' + f1(y - 5*u) + ' H' + f1(x - 1*u) + ' V' + f1(y) + ' Z M' + f1(x + 1*u) + ',' + f1(y) + ' V' + f1(y - 5*u) + ' H' + f1(x + 12*u) + ' V' + f1(y) + ' Z" fill="var(--ink)"/>' +
-      limb(x - 9*u, y - 75*u, x - 13*u, y - 50*u, 6*u, '#5f7f99') +
-      '<rect x="' + f1(x - 11*u) + '" y="' + f1(y - 82*u) + '" width="' + f1(22*u) + '" height="' + f1(40*u) + '" rx="' + f1(7*u) + '" fill="#5f7f99"' + O + '/>' +
-      limb(x + 9*u, y - 75*u, x + 13*u, y - 50*u, 6*u, '#5f7f99') +
-      '<circle cx="' + f1(x) + '" cy="' + f1(y - 92*u) + '" r="' + f1(9*u) + '" fill="#e9c7a6"' + O + '/>' +
-      '<path d="M' + f1(x - 9*u) + ',' + f1(y - 93*u) + ' C' + f1(x - 9*u) + ',' + f1(y - 104*u) + ' ' + f1(x + 9*u) + ',' + f1(y - 104*u) + ' ' + f1(x + 9*u) + ',' + f1(y - 93*u) + ' C' + f1(x + 3*u) + ',' + f1(y - 97*u) + ' ' + f1(x - 3*u) + ',' + f1(y - 97*u) + ' ' + f1(x - 9*u) + ',' + f1(y - 93*u) + ' Z" fill="#5a4030"' + O + '/>' +
-      '<circle cx="' + f1(x + 4*u) + '" cy="' + f1(y - 92*u) + '" r="' + f1(1.1*u) + '" fill="var(--ink)"/></g>';
+    function circ(c, r){
+      return 'M' + f1(c[0] - r*u) + ',' + f1(c[1]) + ' a' + f1(r*u) + ',' + f1(r*u) + ' 0 1,0 ' + f1(2*r*u) + ',0 a' + f1(r*u) + ',' + f1(r*u) + ' 0 1,0 ' + f1(-2*r*u) + ',0 Z';
+    }
+    // skupina tvarů se společným obrysem: nejdřív tmavá silueta (tlustý tah), pak výplně bez tahu
+    function group(list){
+      var o = '', f = '';
+      list.forEach(function(q){
+        o += '<path d="' + q[0] + '" fill="var(--ink)" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round"/>';
+        f += '<path d="' + q[0] + '" fill="' + q[1] + '"/>';
+      });
+      return o + f;
+    }
+    function shoe(xh){
+      return 'M' + f1(xh - 4*u) + ',' + f1(y) + ' V' + f1(y - 5*u) + ' C' + f1(xh - 2*u) + ',' + f1(y - 6.5*u) + ' ' + f1(xh + 3*u) + ',' + f1(y - 6.5*u) + ' ' + f1(xh + 5*u) + ',' + f1(y - 4.5*u) +
+        ' C' + f1(xh + 9*u) + ',' + f1(y - 4*u) + ' ' + f1(xh + 12*u) + ',' + f1(y - 3*u) + ' ' + f1(xh + 12*u) + ',' + f1(y) + ' Z';
+    }
+    // noha: bérec s lýtkem, koleno, stehno s hýždí
+    function leg(xa, col){
+      var ank = [xa, y - 4*u], sA = P.leg + P.knee, tA = P.leg - P.knee;
+      var knee = at(ank, sA, 0, 25), hip = at(knee, tA, 0, 25);
+      return { hip:hip, list:[
+        [shoe(xa), '#2b2f33'],
+        [poly(ank, sA, [[2.8,0],[3.2,12],[3.9,25],[-3.9,25],[-5,16],[-4.4,10],[-2.8,2],[-2.6,0]]), col],
+        [circ(knee, 3.9), col],
+        [poly(knee, tA, [[3.9,0],[5.2,13],[6.4,25],[-7.4,27],[-6.4,14],[-3.9,0]]), col]
+      ]};
+    }
+    // paže: nadloktí, loket, předloktí, dlaň
+    function arm(sh, col){
+      var el = [sh[0] + 17*u*Math.sin(P.arm), sh[1] + 17*u*Math.cos(P.arm)], fa = P.arm + 0.3;
+      var ha = [el[0] + 14*u*Math.sin(fa), el[1] + 14*u*Math.cos(fa)];
+      return group([
+        [poly(el, -P.arm, [[2.6,-1],[3.4,17],[-3.4,17],[-2.6,-1]]), col],
+        [circ(sh, 3.4), col], [circ(el, 2.6), col],
+        [poly(ha, -fa, [[2,-1],[2.6,14],[-2.6,14],[-2,-1]]), col],
+        [circ(ha, 2.8), SKIN]
+      ]);
+    }
+    var far = leg(x - 2.5*u, '#2f3b46'), near = leg(x + 1*u, '#3f4f5e');
+    var hip = near.hip, tr = P.leg + P.trunk, hd = tr + P.head;
+    var sh = at(hip, tr, -0.5, 28), neckTop = at(hip, tr, 0.6, 34), hc = at(neckTop, hd, 0.8, 6);
+    var s = arm(sh, '#4c6a82') + group(far.list);
+    s += group(near.list.concat([
+      [poly(hip, tr, [[-7.6,-3],[-8.2,3],[-7.4,8],[6.6,8],[6.8,-3]]), '#3f4f5e'],                       // pánev a hýždě (kalhoty)
+      [poly(hip, tr, [[-1.8,27],[-2.4,35],[2.6,35],[3.4,27]]), SKIN],                                      // krk
+      [poly(hip, tr, [[-7.6,4],[-7.2,13],[-6.9,22],[-5.2,28.5],[-1.6,31],[3.2,31],[6.4,27],[7.4,19],[7,11],[6.8,4]]), '#5f7f99'],   // trup (bunda)
+      [circ(hc, 6.5), SKIN]
+    ]));
+    // hlava: nos dopředu, vlasy, ucho, oko
+    var c = Math.cos(hd), sn = Math.sin(hd);
+    function hp(fx, fy){ return [hc[0] + (fx*c - fy*sn)*u, hc[1] + (fx*sn + fy*c)*u]; }   // fx dopředu, fy dolů
+    function hs(fx, fy){ var q = hp(fx, fy); return f1(q[0]) + ',' + f1(q[1]); }
+    var O = ' stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"';
+    s += '<path d="M' + hs(5.8, -0.4) + ' L' + hs(8.2, 2.2) + ' L' + hs(5.6, 2.8) + '" fill="' + SKIN + '"' + O + '/>';
+    s += '<path d="M' + hs(-6.6, 1.5) + ' C' + hs(-7.6, -6) + ' ' + hs(-1, -9.6) + ' ' + hs(5.6, -3.4) + ' C' + hs(2.4, -3.6) + ' ' + hs(-0.5, -2.4) + ' ' + hs(-2.6, 0.4) + ' C' + hs(-3.6, 1.6) + ' ' + hs(-4.8, 2.6) + ' ' + hs(-6.6, 1.5) + ' Z" fill="#5a4030"' + O + '/>';
+    var ear = hp(-1, 0.8), eye = hp(3.6, -0.4);
+    s += '<ellipse cx="' + f1(ear[0]) + '" cy="' + f1(ear[1]) + '" rx="' + f1(1.4*u) + '" ry="' + f1(2*u) + '" fill="' + SKIN + '"' + O + '/>';
+    s += '<circle cx="' + f1(eye[0]) + '" cy="' + f1(eye[1]) + '" r="' + f1(0.9*u) + '" fill="var(--ink)"/>';
+    s += arm(sh, '#5f7f99');
+    return s;
   }
   // přechody pro oblohu, zem, kov a dřevo; id s předponou p (jedinečné na stránce)
   function svgDefs(p){
@@ -756,7 +799,8 @@
     var BUS = {
       reset:function(){
         var v0 = variant === 'rozjezd' ? 0 : variant === 'stala' ? 12 : 14;
-        st = { t:0, v:v0, a:0, off:0, lean:0, strap:0, ball:330, vb:0, wheel:0, done:false };
+        st = { t:0, v:v0, a:0, off:0, strap:0, ball:330, vb:0, wheel:0, done:false,
+                leg:0, legV:0, trunk:0, trunkV:0, head:0, headV:0, arm:0.05, armV:0, knee:0.06 };
       },
       acc:function(){
         if(variant === 'rozjezd') return st.t < 10 ? 1.4 : 0;
@@ -770,8 +814,24 @@
         st.off += st.v*dt*14; st.wheel += st.v*dt/0.5;
         var target = -Math.atan(st.a/GA);                       // úhel rovnovážné polohy (− = dozadu)
         st.strap += (target - st.strap)*Math.min(1, dt*5);
-        var tl = Math.max(-0.4, Math.min(0.4, 1.8*target));      // náklon cestujícího zvětšen 1,8× (nejvýše asi 23°)
-        st.lean += (tl - st.lean)*Math.min(1, dt*3.5);
+        // cestující: chodidla drží třením na podlaze (při brzdění 2,8 m·s⁻² stačí součinitel tření 0,29), tělo je soustava článků
+        // s klouby a svaly (tlumené pružiny). V soustavě autobusu působí na každý článek setrvačná síla −m·a.
+        // Rovnováha: těžiště musí ležet nad chodidly ve směru výsledné „tíže“, tj. odkloněné od svislice o θ = arctg(−a/g)
+        // stejně jako držadlo. Nohy 0,95·θ, trup vůči nohám 0,25·θ, hlava 0,1·θ dávají těžiště (podle podílů hmotnosti článků) právě pod úhlem θ.
+        // Trup a hlava se zpožďují za nohama (prudký pohyb nohou je strhne opačně), paže visí volně jako kyvadla podél výsledné „tíže“.
+        var e = target, legA = 0.95*e, trA = 0.25*e, hdA = 0.1*e;
+        function osc(x, xv, x0, w, z){ return w*w*(x0 - x) - 2*z*w*xv; }
+        var legAcc = osc(st.leg, st.legV, legA, 3.5, 0.55);
+        var trAcc = osc(st.trunk, st.trunkV, trA, 4.5, 0.45) - 0.6*legAcc;
+        var hdAcc = osc(st.head, st.headV, hdA, 7, 0.4) - 0.5*(legAcc + trAcc);
+        var armAcc = osc(st.arm, st.armV, e + 0.05, 5.3, 0.18) - 0.4*(legAcc + trAcc);
+        st.legV += legAcc*dt; st.leg += st.legV*dt;
+        st.trunkV += trAcc*dt; st.trunk += st.trunkV*dt;
+        st.headV += hdAcc*dt; st.head += st.headV*dt;
+        st.armV += armAcc*dt; st.arm += st.armV*dt;
+        // při vychýlení cestující přirozeně pokrčí kolena (sníží těžiště)
+        var kn = 0.06 + 0.8*Math.min(0.3, Math.abs(st.trunk) + Math.abs(st.legV)*0.15);
+        st.knee += (kn - st.knee)*Math.min(1, dt*6);
         // míček na hladké podlaze: vůči autobusu zrychluje −a, odrazí se od stěn
         st.vb += -st.a*dt*14; st.ball += st.vb*dt;
         if(st.ball < 152){ st.ball = 152; st.vb = -0.4*st.vb; }
@@ -813,7 +873,7 @@
         s += '<g transform="rotate(' + f1(st.strap*180/Math.PI) + ',420,94)"><line x1="420" y1="94" x2="420" y2="130" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>' +
           '<circle cx="420" cy="138" r="8" fill="none" stroke="var(--ink)" stroke-width="2.4"/></g>';
         // cestující a míček
-        s += busPerson(290, 224, 118, st.lean);
+        s += busPerson(290, 224, 118, st);
         var ba = st.ball/10;
         s += '<g transform="rotate(' + f1(ba*180/Math.PI) + ',' + f1(st.ball) + ',214)"><circle cx="' + f1(st.ball) + '" cy="214" r="10" fill="var(--danger)"' + O + '/>' +
           '<path d="M' + f1(st.ball - 10) + ',214 Q' + f1(st.ball) + ',206 ' + f1(st.ball + 10) + ',214" fill="none" stroke="var(--surface)" stroke-width="2"/></g>';
@@ -831,7 +891,7 @@
       comment:function(){
         if(variant === 'stala') return '<p><b>Stálá rychlost:</b> autobus je inerciální soustava. Cestující stojí rovně, držadlo visí svisle a míček leží v klidu, i když autobus jede ' + cz(st.v*3.6, 0) + '&nbsp;km·h⁻¹. Uvnitř nepoznáte, zda autobus jede, nebo stojí.</p>';
         if(variant === 'rozjezd') return st.a > 0 ? '<p><b>Rozjezd:</b> autobus zrychluje dopředu, ale tělo cestujícího si setrvačností udržuje původní (nulovou) rychlost. Nohy jsou s podlahou unášeny dopředu, horní část těla zůstává pozadu: cestující se zakloní. Míček se odvaluje dozadu a držadlo se vychýlí dozadu, i když je nic netlačí.</p>' : '<p>Autobus už jede stálou rychlostí, zrychlení je nulové. Cestující se narovná a držadlo visí svisle.</p>';
-        return st.a < 0 ? '<p><b>Brzdění:</b> autobus zpomaluje, ale cestující si setrvačností udržuje rychlost a pokračuje dopředu. Proto se předkloní (nebo by spadl dopředu, kdyby se nedržel). Míček se rozjede dopředu a držadlo se vychýlí dopředu.</p>' : '<p>Autobus zastavil. Míček se po podlaze ještě valí, protože se ho nic (kromě slabého valivého odporu) nesnaží zastavit.</p>';
+        return st.a < 0 ? '<p><b>Brzdění:</b> autobus zpomaluje, ale cestující si setrvačností udržuje rychlost a pokračuje dopředu. Proto se předkloní (nebo by spadl dopředu, kdyby se nedržel). Míček se rozjede dopředu a držadlo se vychýlí dopředu.</p>' : '<p>Autobus zastavil. Setrvačná síla zmizela, cestující se proto zhoupne zpět a narovná. Míček se po podlaze ještě valí, protože se ho nic (kromě slabého valivého odporu) nesnaží zastavit.</p>';
       }
     };
 
