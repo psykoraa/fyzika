@@ -212,12 +212,12 @@
       <figure class="theory-fig">
         <svg id="gal-svg" viewBox="0 0 540 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animace Galileova myšlenkového pokusu: čtyři kuličky se současně pustí z levé nakloněné roviny; tři vyjedou po různě skloněných pravých rovinách do stejné výšky, ze které vyjely, čtvrtá jede po vodorovné rovině stále dál.">
           <line x1="20" y1="28.64" x2="520" y2="28.64" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="5 5"/>
-          <text x="415" y="19" font-size="11.5" fill="var(--ink-soft)" text-anchor="middle">výchozí výška</text>
-          <path d="M28.10,24 L165.50,139.42" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M165.50,139.42 Q190,160 206.37,132.50 L270.95,24" fill="none" stroke="var(--focus)" stroke-width="2" opacity="0.9" stroke-linecap="round"/>
-          <path d="M165.50,139.42 Q190,160 215.71,140.95 L373.49,24" fill="none" stroke="var(--focus)" stroke-width="2" opacity="0.75" stroke-linecap="round"/>
-          <path d="M165.50,139.42 Q190,160 219.18,146.87 L492.22,24" fill="none" stroke="var(--focus)" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
-          <path d="M165.50,139.42 Q190,160 222,160 H540" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+          <text x="445" y="19" font-size="11.5" fill="var(--ink-soft)" text-anchor="middle">výchozí výška</text>
+          <path d="M28.10,24 L165.50,139.42 Q190,160 222,160" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M222,160 Q240,160 248.24,144.00 L310,24" fill="none" stroke="var(--focus)" stroke-width="2" opacity="0.9" stroke-linecap="round"/>
+          <path d="M222,160 Q240,160 253.34,147.91 L390,24" fill="none" stroke="var(--focus)" stroke-width="2" opacity="0.75" stroke-linecap="round"/>
+          <path d="M222,160 Q240,160 255.95,151.66 L500,24" fill="none" stroke="var(--focus)" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
+          <path d="M222,160 H540" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
           <line x1="20" y1="166" x2="540" y2="166" stroke="var(--line)" stroke-width="6"/>
           <g id="gal-go">
             <line x1="452" y1="153" x2="508" y2="153" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="6 4"/>
@@ -787,13 +787,13 @@
     var svg = document.getElementById('gal-svg');
     if(!svg) return;
     var R = 7, Y0 = 28.64, G = 360;                 // poloměr kuličky (px), výška středů na startu, „g“ animace (px·s⁻²)
-    var V = [190, 160], P1 = [165.50, 139.42], START = [28.10, 24];
-    // pravé části drah: konec oblouku P2 a horní konec roviny (pro vodorovnou dráhu konec za okrajem obrázku)
+    var V = [190, 160], P1 = [165.50, 139.42], START = [28.10, 24], E = [222, 160], V2 = [240, 160];
+    // pravé části drah: konec oblouku q (v místě, kde se oblouk z nejnižšího bodu E napojí na rovinu) a horní konec roviny
     var TRACKS = [
-      { p2:[206.37, 132.50], end:[270.95, 24], col:'var(--focus)', op:0.9 },
-      { p2:[215.71, 140.95], end:[373.49, 24], col:'var(--focus)', op:0.75 },
-      { p2:[219.18, 146.87], end:[492.22, 24], col:'var(--focus)', op:0.6 },
-      { p2:[222, 160], end:[600, 160], col:'var(--accent)', op:1, flat:true }
+      { q:[248.24, 144.00], end:[310, 24], col:'var(--focus)', op:0.9 },
+      { q:[253.34, 147.91], end:[390, 24], col:'var(--focus)', op:0.75 },
+      { q:[255.95, 151.66], end:[500, 24], col:'var(--focus)', op:0.6 },
+      { end:[600, 160], col:'var(--accent)', op:1, flat:true }
     ];
     var ballsG = document.getElementById('gal-balls'), go = document.getElementById('gal-go');
     var playBtn = document.getElementById('gal-play'), endBtn = document.getElementById('gal-end');
@@ -803,12 +803,21 @@
     function surface(t){
       var pts = [], i, n;
       for(i = 0; i <= 60; i++) pts.push([START[0] + (P1[0] - START[0])*i/60, START[1] + (P1[1] - START[1])*i/60]);
-      for(i = 1; i <= 60; i++){
+      for(i = 1; i <= 60; i++){                      // společný oblouk až do nejnižšího bodu E (tam jsou všechny kuličky pohromadě)
         var u = i/60, w = 1 - u;
-        pts.push([w*w*P1[0] + 2*w*u*V[0] + u*u*t.p2[0], w*w*P1[1] + 2*w*u*V[1] + u*u*t.p2[1]]);
+        pts.push([w*w*P1[0] + 2*w*u*V[0] + u*u*E[0], w*w*P1[1] + 2*w*u*V[1] + u*u*E[1]]);
       }
-      n = t.flat ? 150 : 120;
-      for(i = 1; i <= n; i++) pts.push([t.p2[0] + (t.end[0] - t.p2[0])*i/n, t.p2[1] + (t.end[1] - t.p2[1])*i/n]);
+      if(t.flat){
+        n = 150;
+        for(i = 1; i <= n; i++) pts.push([E[0] + (t.end[0] - E[0])*i/n, E[1] + (t.end[1] - E[1])*i/n]);
+      } else {
+        for(i = 1; i <= 60; i++){                    // z nejnižšího bodu se větev vodorovně rozjede a zakřiví do své roviny
+          var u2 = i/60, w2 = 1 - u2;
+          pts.push([w2*w2*E[0] + 2*w2*u2*V2[0] + u2*u2*t.q[0], w2*w2*E[1] + 2*w2*u2*V2[1] + u2*u2*t.q[1]]);
+        }
+        n = 120;
+        for(i = 1; i <= n; i++) pts.push([t.q[0] + (t.end[0] - t.q[0])*i/n, t.q[1] + (t.end[1] - t.q[1])*i/n]);
+      }
       return pts;
     }
     function centerPath(t){
@@ -851,7 +860,7 @@
       return { t:t, path:path, d0:d0, dTop:t.flat ? Infinity : distAtHeight(path, path.s[180], Y0), el:el };
     });
     // místo rozdělení drah (konec společné části)
-    var dSplit = balls[0].path.s[60];
+    var dSplit = balls[0].path.s[120];             // nejnižší bod E: odtud se dráhy rozcházejí
     var running = false, last = null;
 
     function render(){
