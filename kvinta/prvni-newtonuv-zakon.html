@@ -394,6 +394,10 @@
   <!-- ============ KVÍZ ============ -->
   <div id="kviz-section" class="tab-section" hidden>
     <div class="panel">
+      <div class="section-block">
+        <div class="panel-title">Okruh otázek</div>
+        <div class="row" id="kviz-type-row"></div>
+      </div>
       <div class="settings-foot" style="justify-content:flex-end;">
         <button class="linklike" id="kviz-reset-stats">vynulovat statistiku</button>
       </div>
@@ -401,6 +405,7 @@
 
     <div class="card">
       <div id="kviz-q">
+      <span class="cat-tag" id="kviz-cat-tag">Otázka</span>
       <p class="kviz-task" id="kviz-task-text"></p>
       <figure class="theory-fig" id="kviz-fig" hidden>
         <svg id="kviz-graph" viewBox="0 0 480 260" role="img" aria-label="Obrázek k otázce"></svg>
@@ -412,7 +417,7 @@
       </div>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Vyberte jednu ze čtyř odpovědí kliknutím nebo klávesami A až D (případně 1 až 4) a potvrďte tlačítkem Zkontrolovat nebo klávesou Enter; dalším Enterem přejdete na další otázku. Po kontrole se správná odpověď obarví zeleně, chybně vybraná červeně a pod otázkou se objeví vysvětlení. Otázky se neopakují, dokud neprojdete všechny. Pak se zobrazí, kolik otázek jste zodpověděli správně, a otázky můžete zamíchat a projít znovu.</p>
+        <p class="hint">Vyberte jednu ze čtyř odpovědí kliknutím nebo klávesami A až D (případně 1 až 4) a potvrďte tlačítkem Zkontrolovat nebo klávesou Enter; dalším Enterem přejdete na další otázku. Po kontrole se správná odpověď obarví zeleně, chybně vybraná červeně a pod otázkou se objeví vysvětlení. Okruh otázek vyberete nahoře; otázky se neopakují, dokud neprojdete celý okruh. Pak se zobrazí, kolik otázek jste zodpověděli správně, a otázky můžete zamíchat a projít znovu.</p>
       </details>
       <div class="feedback" id="kviz-feedback" hidden>
         <div class="headline" id="kviz-feedback-headline"></div>
@@ -425,6 +430,7 @@
         <div class="actions">
           <button class="btn primary" id="kviz-btn-restart">Zamíchat otázky a začít znovu</button>
         </div>
+        <p class="hint kviz-end-hint">Můžete také nahoře vybrat jiný okruh otázek.</p>
       </div>
     </div>
   </div>
@@ -1655,6 +1661,14 @@
     var dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx*dx + dy*dy);
     return kvA(x1, y1, x2, y2, c || 'ink') + kvN(x2, y2, n, dx/l*16, dy/l*16);
   }
+  var KVIZ_TYPES = [
+    { key:'all', name:'Vše' },
+    { key:'historie', name:'Od Aristotela k Newtonovi', tag:'Od Aristotela k Newtonovi' },
+    { key:'zakon', name:'Zákon setrvačnosti', tag:'1. Newtonův zákon' },
+    { key:'projevy', name:'Projevy setrvačnosti', tag:'Projevy setrvačnosti' },
+    { key:'inerc', name:'Inerciální soustava', tag:'Inerciální vztažná soustava' },
+    { key:'sily', name:'Síly a hmotnost', tag:'Síly a hmotnost jako míra setrvačnosti' }
+  ];
   var KVIZ_BANK = [
     // ----- od Aristotela k Newtonovi -----
     { c:'historie', t:'Co tvrdil Aristoteles o pohybu těles?',
@@ -1804,13 +1818,14 @@
     for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random()*(i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  function typeOf(key){ return KVIZ_TYPES.filter(function(t){ return t.key === key; })[0]; }
 
-  // Otázky se berou v náhodném pořadí bez opakování. Po projití všech otázek
+  // Otázky okruhu se berou v náhodném pořadí bez opakování. Po projití celého okruhu
   // se zobrazí závěrečná hláška s výsledkem kola a nabídkou otázky zamíchat znovu.
   function kvizNext(){
     if(!kviz.queue.length){
       if(kviz.inRound){ kvizShowEnd(); return; }
-      var pool = KVIZ_BANK.slice();
+      var pool = KVIZ_BANK.filter(function(b){ return kviz.type === 'all' || b.c === kviz.type; });
       kviz.queue = kvizShuffled(pool);
       if(kviz.current && kviz.queue.length > 1 && kviz.queue[0] === kviz.current.item){ kviz.queue.push(kviz.queue.shift()); }
       kviz.inRound = true; kviz.roundTotal = pool.length; kviz.roundCorrect = 0;
@@ -1822,9 +1837,10 @@
   }
   function kvizShowEnd(){
     kviz.ended = true; kviz.inRound = false;
+    var tp = typeOf(kviz.type);
     var n = kviz.roundTotal, k = kviz.roundCorrect;
     $('kviz-end-text').innerHTML =
-      'Prošli jste všech ' + n + ' otázek ' + 'kvízu' + '. ' +
+      'Prošli jste všech ' + n + ' otázek ' + (kviz.type === 'all' ? 'kvízu' : 'okruhu „' + tp.name + '“') + '. ' +
       'Správně jste odpověděli na ' + k + ' z ' + n + ' (' + Math.round(100*k/n) + '&nbsp;%). Chcete otázky zamíchat a projít znovu?';
     $('kviz-q').hidden = true;
     $('kviz-end').hidden = false;
@@ -1839,6 +1855,8 @@
     kviz.ended = false;
     $('kviz-q').hidden = false;
     $('kviz-end').hidden = true;
+    var tp = typeOf(q.item.c);
+    $('kviz-cat-tag').innerHTML = tp ? tp.tag : 'Otázka';
     $('kviz-task-text').innerHTML = q.item.t;
     var fig = $('kviz-fig');
     fig.hidden = !q.item.f;
@@ -1912,6 +1930,31 @@
     $('kviz-stat-streak').textContent = kviz.streak + (kviz.bestStreak > 0 ? ' / ' + kviz.bestStreak : '');
     $('kviz-stat-accuracy').textContent = kviz.answered === 0 ? '—' : Math.round(100*kviz.correct/kviz.answered) + ' %';
   }
+  (function kvizBuildTypeRow(){
+    var row = $('kviz-type-row');
+    KVIZ_TYPES.forEach(function(d){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip accented' + (d.key === kviz.type ? ' on' : '');
+      b.setAttribute('aria-pressed', d.key === kviz.type ? 'true' : 'false');
+      b.textContent = d.name;
+      b.addEventListener('click', function(){
+        if(d.key === kviz.type) return;
+        // rozpracovaná otázka s vybranou odpovědí se před změnou okruhu vyhodnotí
+        var settled = !kviz.locked && kviz.sel !== null;
+        if(settled) kvizCheck();
+        kviz.type = d.key; kviz.queue = []; kviz.inRound = false;
+        Array.prototype.forEach.call(row.children, function(el, i){
+          var on = KVIZ_TYPES[i].key === kviz.type;
+          el.classList.toggle('on', on);
+          el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        // vyhodnocená otázka zůstane i s vysvětlením vidět, další už bude z nového okruhu
+        if(!settled) kvizNext();
+      });
+      row.appendChild(b);
+    });
+  })();
   $('kviz-btn-check').addEventListener('click', kvizCheck);
   $('kviz-btn-skip').addEventListener('click', kvizSkip);
   $('kviz-btn-restart').addEventListener('click', kvizRestart);
