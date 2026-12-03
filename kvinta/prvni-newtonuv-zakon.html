@@ -153,6 +153,7 @@
 #hodina-section .hodina-nav{ justify-content:space-between; }
 #hodina-end .hodina-end-box{ text-align:center; margin:0 0 14px; }
 #hodina-section .video-wrap{ position:relative; width:100%; padding-top:56.25%; margin-top:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+#hodina-section .video-wrap.short{ max-width:300px; padding-top:min(533px, 177.78%); margin-left:auto; margin-right:auto; }
 #hodina-section .video-wrap iframe{ position:absolute; top:0; left:0; width:100%; height:100%; border:0; }
 @media (max-width:520px){
   /* čtyři a více záložek: na telefonu ve dvou řadách (stejně jako Grafy rovnoměrného pohybu) */
@@ -2075,11 +2076,15 @@
     { t:'Představte si, že jedete vlakem, kde leží na podlaze lahev tak, že se může kutálet ve směru nebo proti směru pohybu vlaku. Jestliže jede vlak z kopce, je možné, aby lahev zůstala na podlaze stále na stejném místě?',
       o:['Možné to není, za všech okolností se bude lahev kutálet po podlaze směrem z kopce.', 'Lahev se po podlaze nebude pohybovat za jakýchkoliv okolností.', 'Lahev může zůstat na podlaze v klidu, jen pokud bude vlak zrychlovat.', 'Lahev může zůstat na podlaze v klidu, jen pokud bude vlak brzdit.'] }
   ];
-  // za otázkou č. 3 následuje video; kroky = otázky + video
-  var VIDEO_ID = '9_Af8w2SAT4';
-  var VIDEO_AFTER = 3;
-  Q.splice(VIDEO_AFTER, 0, { video:VIDEO_ID, o:[] });
-  var NQ = Q.length - 1;
+  // videa vložená za dané otázky (short = svislé video, YouTube Shorts); kroky = otázky + videa
+  var VIDEOS = [ { after:3, id:'9_Af8w2SAT4' }, { after:6, id:'CJtwV1BYNhU', short:true } ];
+  var NQ = Q.length;
+  for(var vi = VIDEOS.length - 1; vi >= 0; vi--) Q.splice(VIDEOS[vi].after, 0, { video:VIDEOS[vi].id, short:!!VIDEOS[vi].short, o:[] });
+  function qNumber(idx){   // pořadové číslo otázky bez videí
+    var n = 0;
+    for(var k = 0; k <= idx; k++) if(!Q[k].video) n++;
+    return n;
+  }
   var LET = ['A','B','C','D','E'];
   var picked = [];            // vybraná odpověď ke každé otázce (null = nevybráno)
   var cur = 0, ended = false;
@@ -2089,11 +2094,17 @@
 
   // ---- video: YouTube IFrame API (stejné řešení jako Průměrná a okamžitá rychlost), přehrávač se vytvoří až při prvním zobrazení ----
   var player = null, apiRequested = false, videoStarted = false;
+  var wantedId = null, loadedId = null;
   function makePlayer(){
-    if(player || !(window.YT && YT.Player)) return;
+    if(!(window.YT && YT.Player)) return;
+    if(player){
+      if(player.cueVideoById && wantedId && wantedId !== loadedId){ loadedId = wantedId; player.cueVideoById(wantedId); }
+      return;
+    }
+    loadedId = wantedId;
     player = new YT.Player('hodina-player', {
-      videoId: VIDEO_ID,
-      events: { onStateChange: function(e){
+      videoId: wantedId,
+      events: { onReady: function(){ makePlayer(); }, onStateChange: function(e){
         if(window.FyzikaStats){
           var playing = e.data === YT.PlayerState.PLAYING;
           if(playing && !videoStarted){ videoStarted = true; FyzikaStats.event('video', 'spusteni'); }
@@ -2102,7 +2113,8 @@
       } }
     });
   }
-  function showVideo(){
+  function showVideo(id){
+    wantedId = id;
     if(player || apiRequested){ makePlayer(); return; }
     apiRequested = true;
     var prevReady = window.onYouTubeIframeAPIReady;
@@ -2123,11 +2135,12 @@
     var q = Q[cur];
     $('hodina-q').hidden = false;
     $('hodina-end').hidden = true;
-    $('hodina-tag').textContent = q.video ? 'Video' : 'Otázka ' + (cur + 1 - (cur > VIDEO_AFTER ? 1 : 0)) + ' z ' + NQ;
+    $('hodina-tag').textContent = q.video ? 'Video' : 'Otázka ' + qNumber(cur) + ' z ' + NQ;
     $('hodina-text').innerHTML = q.video ? '' : q.t;
     $('hodina-text').hidden = !!q.video;
     $('hodina-video').hidden = !q.video;
-    if(q.video) showVideo(); else pauseVideo();
+    $('hodina-video').className = 'video-wrap' + (q.short ? ' short' : '');
+    if(q.video) showVideo(q.video); else pauseVideo();
     var grid = $('hodina-opts');
     grid.innerHTML = '';
     grid.hidden = !q.o.length;
