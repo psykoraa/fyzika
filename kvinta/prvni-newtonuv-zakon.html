@@ -152,6 +152,8 @@
 #hodina-section [hidden]{ display:none; }
 #hodina-section .hodina-nav{ justify-content:space-between; }
 #hodina-end .hodina-end-box{ text-align:center; margin:0 0 14px; }
+#hodina-section .video-wrap{ position:relative; width:100%; padding-top:56.25%; margin-top:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+#hodina-section .video-wrap iframe{ position:absolute; top:0; left:0; width:100%; height:100%; border:0; }
 @media (max-width:520px){
   /* čtyři a více záložek: na telefonu ve dvou řadách (stejně jako Grafy rovnoměrného pohybu) */
   .top-tabs{ flex-wrap:wrap; }
@@ -526,6 +528,7 @@
       <div id="hodina-q">
         <span class="cat-tag" id="hodina-tag">Otázka</span>
         <p class="kviz-task" id="hodina-text"></p>
+        <div class="video-wrap" id="hodina-video" hidden><div id="hodina-player"></div></div>
         <div class="opt-grid wide-opts" id="hodina-opts"></div>
         <div class="actions hodina-nav">
           <button class="btn ghost" id="hodina-prev">← Předchozí</button>
@@ -533,7 +536,7 @@
         </div>
         <details class="navod">
           <summary>Návod</summary>
-          <p class="hint">Otázky se zobrazují postupně za sebou. Odpověď vyberete kliknutím nebo klávesami A až E; výběr můžete změnit. Odpovědi se nevyhodnocují. Na další otázku přejdete tlačítkem Další otázka nebo klávesou Enter, zpět tlačítkem Předchozí.</p>
+          <p class="hint">Otázky se zobrazují postupně za sebou, za třetí otázkou je video. Odpověď vyberete kliknutím nebo klávesami A až E; výběr můžete změnit. Odpovědi se nevyhodnocují. Na další otázku přejdete tlačítkem Další otázka nebo klávesou Enter, zpět tlačítkem Předchozí.</p>
         </details>
       </div>
       <div id="hodina-end" hidden>
@@ -2072,6 +2075,11 @@
     { t:'Představte si, že jedete vlakem, kde leží na podlaze lahev tak, že se může kutálet ve směru nebo proti směru pohybu vlaku. Jestliže jede vlak z kopce, je možné, aby lahev zůstala na podlaze stále na stejném místě?',
       o:['Možné to není, za všech okolností se bude lahev kutálet po podlaze směrem z kopce.', 'Lahev se po podlaze nebude pohybovat za jakýchkoliv okolností.', 'Lahev může zůstat na podlaze v klidu, jen pokud bude vlak zrychlovat.', 'Lahev může zůstat na podlaze v klidu, jen pokud bude vlak brzdit.'] }
   ];
+  // za otázkou č. 3 následuje video; kroky = otázky + video
+  var VIDEO_ID = '9_Af8w2SAT4';
+  var VIDEO_AFTER = 3;
+  Q.splice(VIDEO_AFTER, 0, { video:VIDEO_ID, o:[] });
+  var NQ = Q.length - 1;
   var LET = ['A','B','C','D','E'];
   var picked = [];            // vybraná odpověď ke každé otázce (null = nevybráno)
   var cur = 0, ended = false;
@@ -2079,13 +2087,47 @@
   function $(id){ return document.getElementById(id); }
   var section = $('hodina-section');
 
+  // ---- video: YouTube IFrame API (stejné řešení jako Průměrná a okamžitá rychlost), přehrávač se vytvoří až při prvním zobrazení ----
+  var player = null, apiRequested = false, videoStarted = false;
+  function makePlayer(){
+    if(player || !(window.YT && YT.Player)) return;
+    player = new YT.Player('hodina-player', {
+      videoId: VIDEO_ID,
+      events: { onStateChange: function(e){
+        if(window.FyzikaStats){
+          var playing = e.data === YT.PlayerState.PLAYING;
+          if(playing && !videoStarted){ videoStarted = true; FyzikaStats.event('video', 'spusteni'); }
+          FyzikaStats.setBusy(playing);
+        }
+      } }
+    });
+  }
+  function showVideo(){
+    if(player || apiRequested){ makePlayer(); return; }
+    apiRequested = true;
+    var prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function(){ if(prevReady) prevReady(); makePlayer(); };
+    var sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(sc);
+  }
+  function pauseVideo(){
+    if(player && player.pauseVideo){ try{ player.pauseVideo(); }catch(e){} }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.toptab'), function(t){
+    if(t.id !== 'top-tab-hodina') t.addEventListener('click', pauseVideo);
+  });
+
   function render(){
     ended = false;
     var q = Q[cur];
     $('hodina-q').hidden = false;
     $('hodina-end').hidden = true;
-    $('hodina-tag').textContent = 'Otázka ' + (cur + 1) + ' z ' + Q.length;
-    $('hodina-text').innerHTML = q.t;
+    $('hodina-tag').textContent = q.video ? 'Video' : 'Otázka ' + (cur + 1 - (cur > VIDEO_AFTER ? 1 : 0)) + ' z ' + NQ;
+    $('hodina-text').innerHTML = q.video ? '' : q.t;
+    $('hodina-text').hidden = !!q.video;
+    $('hodina-video').hidden = !q.video;
+    if(q.video) showVideo(); else pauseVideo();
     var grid = $('hodina-opts');
     grid.innerHTML = '';
     grid.hidden = !q.o.length;
@@ -2113,6 +2155,7 @@
     if(ended) return;
     if(cur < Q.length - 1){ cur++; render(); return; }
     ended = true;
+    pauseVideo();
     $('hodina-q').hidden = true;
     $('hodina-end').hidden = false;
     $('hodina-restart').focus({ preventScroll:true });
