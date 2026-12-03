@@ -147,6 +147,11 @@
 #kviz-end .kviz-end-box{ text-align:center; margin:0 0 14px; }
 #kviz-end .kviz-end-hint{ text-align:center; margin-top:10px; }
 #kviz-section [hidden]{ display:none; }
+/* ---- Hodina: otázky za sebou bez vyhodnocení ---- */
+#hodina-section .kviz-task i, #hodina-section .opt-btn i{ font-family:'STIX Two Text', Georgia, serif; font-style:italic; text-transform:none; }
+#hodina-section [hidden]{ display:none; }
+#hodina-section .hodina-nav{ justify-content:space-between; }
+#hodina-end .hodina-end-box{ text-align:center; margin:0 0 14px; }
 @media (max-width:520px){
   /* čtyři a více záložek: na telefonu ve dvou řadách (stejně jako Grafy rovnoměrného pohybu) */
   .top-tabs{ flex-wrap:wrap; }
@@ -191,6 +196,7 @@
     <button class="toptab" id="top-tab-kviz" data-tab="kviz">Kvíz</button>
     <button class="toptab" id="top-tab-aplet" data-tab="aplet">Setrvačnost v situacích</button>
     <button class="toptab" id="top-tab-trenink" data-tab="trenink">Trénink</button>
+    <button class="toptab" id="top-tab-hodina" data-tab="hodina">Hodina</button>
   </div>
 
   <!-- ============ TEORIE ============ -->
@@ -512,6 +518,32 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- ============ HODINA ============ -->
+  <div id="hodina-section" class="tab-section" hidden>
+    <div class="card">
+      <div id="hodina-q">
+        <span class="cat-tag" id="hodina-tag">Otázka</span>
+        <p class="kviz-task" id="hodina-text"></p>
+        <div class="opt-grid wide-opts" id="hodina-opts"></div>
+        <div class="actions hodina-nav">
+          <button class="btn ghost" id="hodina-prev">← Předchozí</button>
+          <button class="btn primary" id="hodina-next">Další otázka →</button>
+        </div>
+        <details class="navod">
+          <summary>Návod</summary>
+          <p class="hint">Otázky se zobrazují postupně za sebou. Odpověď vyberete kliknutím nebo klávesami A až E; výběr můžete změnit. Odpovědi se nevyhodnocují. Na další otázku přejdete tlačítkem Další otázka nebo klávesou Enter, zpět tlačítkem Předchozí.</p>
+        </details>
+      </div>
+      <div id="hodina-end" hidden>
+        <div class="feedback ok hodina-end-box"><div class="headline">Hotovo, to byla poslední otázka.</div></div>
+        <div class="actions">
+          <button class="btn ghost" id="hodina-back">← Zpět na poslední otázku</button>
+          <button class="btn primary" id="hodina-restart">Začít znovu</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <footer>Fyzika — Kvinta/1. ročník</footer>
@@ -2007,6 +2039,104 @@
   kvizStats();
   if(location.hash === '#kviz' && !tabBtn.classList.contains('on')) tabBtn.click();
   else if(location.hash === '#kviz') activate();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  // ---- záložka Hodina: otázky v pevném pořadí, výběr odpovědi bez vyhodnocení ----
+  var Q = [
+    { t:'Představte si, že stojíte volně ve vlaku. Co se stane, pokud vlak začne prudce zrychlovat?',
+      o:['Nebude to na mě mít žádný vliv.', 'Upadnete dozadu.', 'Upadnete do strany.', 'Upadnete dopředu.', 'Stane se něco úplně jiného.'] },
+    { t:'Představte si, že sedíte v autě, které odbočuje doleva. Co se stane?',
+      o:['Nakloním se ve směru zatáčení (doleva).', 'Nebude to na mě mít žádný vliv.', 'Praštím se do hlavy o přední sedačku.', 'Nakloním se proti směru zatáčení (doprava).', 'Stane se něco jiného.'] },
+    { t:'Představte si, že sedíte nepřipoutaní v autě, které narazí čelně do stromu. Co se stane?',
+      o:['Proletím zadním oknem.', 'Auto v klidu zastaví a nic se nestane.', 'Proletím předním oknem.', 'To jestli se někam pohneme, závisí na rychlosti.', 'Stane se něco jiného.'] },
+    { t:'NASA vypustila raketu, která měla doletět až na Mars. Raketa ale spotřebovala většinu paliva, aby se vymanila z gravitačního působení Země, proto nedokázala na Mars doletět. Je předchozí tvrzení pravdivé?',
+      o:['Pravda', 'Nepravda'], tf:true },
+    { t:'Představte si, že sedíte ve vlaku a máte zavřené oči. V první situaci vlak stojí a ve druhé jede rovnoměrně přímočaře. Pak',
+      o:['nemůžeme určit, zda sedíme v jedoucím nebo ve stojícím vlaku.', 'vždy dokážeme rozpoznat jedoucí vlak, protože drncá.', 'můžeme poznat, že sedíme ve stojícím vlaku, protože výslednice sil, které na nás působí, je nulová.', 'můžeme poznat, že sedíme v jedoucím vlaku, protože výslednice sil, které na nás působí, není nulová.'] },
+    { t:'Představte si uvařené a neuvařené vejce. Obě tato vejce se točí. Následně obě rychle zastavíme a hned zase pustíme. Co se stane?',
+      o:['Syrové vejce se znovu roztočí a uvařené zůstane stát.', 'Obě vejce zůstanou stát.', 'Syrové vejce zůstane stát a uvařené se znovu roztočí.', 'Obě vejce se znovu roztočí.', 'Stane se něco jiného.'] },
+    { t:'Auto jede po vodorovné silnici rovnoměrným pohybem rychlostí 90&nbsp;km·h<sup>−1</sup>. Ve směru pohybu na něho působí síla o velikosti 250&nbsp;N. Vyberte správné výroky.',
+      o:['Tíhová síla se vyruší se silou, kterou působí silnice.', 'Proti pohybu nebude působit žádná síla.', 'Proti pohybu bude působit síla o velikosti 250&nbsp;N.', 'Pokud by působila jakákoliv síla proti směru pohybu, auto by zastavilo.', 'Ani jedna z předchozích odpovědí není správně.'] },
+    { t:'Uvažujte auto na silnici. Nakreslete si do obrázku síly, jestliže auto a) stojí, b) jede rovnoměrně přímočaře, c) zrychluje.',
+      o:[] },
+    { t:'Co se stane, vyskočíte-li z vlaku jedoucího rychlostí 70&nbsp;km·h<sup>−1</sup>?',
+      o:['Jelikož na mě vlak přestane působit, není už důvod, abych se dál pohyboval, a tedy se okamžitě zastavím.', 'Kvůli setrvačnosti se budu pohybovat stále ve směru pohybu vlaku, dokud mě odporové síly nezastaví.', 'Kvůli setrvačnosti se budu pohybovat stále proti směru pohybu vlaku, dokud mě odporové síly nezastaví.', 'Budu schopný po vyskočení běžet, aniž bych upadl.', 'Ani jedna z předchozích odpovědí není správně.'] },
+    { t:'Ve středověku používaly armády beranidla, aby se dostaly do obléhaného hradu. Nejčastější způsob použití byl takový, že několik vojáků vymrštilo prudce těžké a tvrdé beranidlo proti bráně, což bylo výrazně účinnější než do brány pouze tlačit. Je předchozí výrok pravdivý?',
+      o:['Pravda', 'Nepravda'], tf:true },
+    { t:'Představte si, že sedíte na skluzavce. V prvním případě sedíte uprostřed skluzavky a nepohybujete se. Ve druhém případě jste uprostřed skluzavky a pohybujete se rovnoměrně přímočaře. Co můžeme říct o třecích silách v obou případech?',
+      o:['V prvním případě bude odporová síla menší než ve druhém.', 'V prvním případě bude odporová síla větší než ve druhém.', 'V obou případech bude odporová síla stejně velká.', 'Na porovnání obou odporových sil nemáme dost informací.', 'Ve druhém případě nepůsobí žádná odporová síla.'] },
+    { t:'Představte si, že jedete vlakem, kde leží na podlaze lahev tak, že se může kutálet ve směru nebo proti směru pohybu vlaku. Jestliže jede vlak z kopce, je možné, aby lahev zůstala na podlaze stále na stejném místě?',
+      o:['Možné to není, za všech okolností se bude lahev kutálet po podlaze směrem z kopce.', 'Lahev se po podlaze nebude pohybovat za jakýchkoliv okolností.', 'Lahev může zůstat na podlaze v klidu, jen pokud bude vlak zrychlovat.', 'Lahev může zůstat na podlaze v klidu, jen pokud bude vlak brzdit.'] }
+  ];
+  var LET = ['A','B','C','D','E'];
+  var picked = [];            // vybraná odpověď ke každé otázce (null = nevybráno)
+  var cur = 0, ended = false;
+  for(var i = 0; i < Q.length; i++) picked.push(null);
+  function $(id){ return document.getElementById(id); }
+  var section = $('hodina-section');
+
+  function render(){
+    ended = false;
+    var q = Q[cur];
+    $('hodina-q').hidden = false;
+    $('hodina-end').hidden = true;
+    $('hodina-tag').textContent = 'Otázka ' + (cur + 1) + ' z ' + Q.length;
+    $('hodina-text').innerHTML = q.t;
+    var grid = $('hodina-opts');
+    grid.innerHTML = '';
+    grid.hidden = !q.o.length;
+    q.o.forEach(function(c, j){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt-btn' + (picked[cur] === j ? ' selected' : '');
+      b.setAttribute('aria-pressed', picked[cur] === j ? 'true' : 'false');
+      b.innerHTML = q.tf ? c : '<b>' + LET[j] + ')</b>&nbsp; ' + c;
+      b.addEventListener('click', function(){ pick(j); });
+      grid.appendChild(b);
+    });
+    $('hodina-prev').disabled = cur === 0;
+    $('hodina-next').textContent = cur === Q.length - 1 ? 'Dokončit' : 'Další otázka →';
+  }
+  function pick(j){
+    if(ended || j >= Q[cur].o.length) return;
+    picked[cur] = j;
+    Array.prototype.forEach.call($('hodina-opts').children, function(el, k){
+      el.classList.toggle('selected', k === j);
+      el.setAttribute('aria-pressed', k === j ? 'true' : 'false');
+    });
+    $('hodina-next').focus({ preventScroll:true });
+  }
+  function next(){
+    if(ended) return;
+    if(cur < Q.length - 1){ cur++; render(); return; }
+    ended = true;
+    $('hodina-q').hidden = true;
+    $('hodina-end').hidden = false;
+    $('hodina-restart').focus({ preventScroll:true });
+  }
+  function prev(){ if(!ended && cur > 0){ cur--; render(); } }
+  $('hodina-next').addEventListener('click', next);
+  $('hodina-prev').addEventListener('click', prev);
+  $('hodina-back').addEventListener('click', render);
+  $('hodina-restart').addEventListener('click', function(){
+    for(var i = 0; i < picked.length; i++) picked[i] = null;
+    cur = 0; render();
+  });
+  document.addEventListener('keydown', function(e){
+    if(section.hidden || ended) return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.key === 'Enter'){
+      if(e.target && e.target.tagName === 'BUTTON') return;
+      e.preventDefault(); next(); return;
+    }
+    var idx = 'abcde'.indexOf(e.key.toLowerCase());
+    if(idx !== -1 && e.key.length === 1) pick(idx);
+  });
+  render();
+  if(location.hash === '#hodina'){ var t = $('top-tab-hodina'); if(t) t.click(); }
 })();
 </script>
 
