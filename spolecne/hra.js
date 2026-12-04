@@ -836,7 +836,6 @@
     prah('dnu-10', '✅', 'Deset dní', 'Trénuj celkem deset různých dní.', 'pravidelnost', function (c) { return c.dnu; }, 10),
     prah('dnu-50', '📘', 'Padesát dní', 'Trénuj celkem padesát různých dní.', 'pravidelnost', function (c) { return c.dnu; }, 50),
     prah('dnu-100', '📗', 'Sto dní', 'Trénuj celkem sto různých dní.', 'pravidelnost', function (c) { return c.dnu; }, 100),
-    prah('vikend', '🛋️', 'Víkendový fyzik', 'Trénuj v sobotu i v neděli téhož víkendu.', 'pravidelnost', function (c) { return c.vikend ? 1 : 0; }, 1),
     prah('pilny-den', '🐝', 'Pilný den', 'Deset tréninkových záznamů nebo kol kvízu v jednom dni.', 'pravidelnost', function (c) { return c.maxZaDen; }, 10),
 
     // Objevování témat
@@ -917,6 +916,7 @@
     tajny('tma', '🌑', 'Temná strana', 'Trénink v tmavém vzhledu.', znak('tma')),
     tajny('obe-strany', '☯️', 'Obě strany', 'Trénink ve světlém i v tmavém vzhledu.', function (c) { return !!(c.cit.znaky.tma && c.cit.znaky.svetlo); }),
     tajny('kapsa', '📱', 'Fyzika do kapsy', 'Trénink na mobilu i na počítači.', function (c) { return !!(c.cit.znaky.mobil && c.cit.znaky.pocitac); }),
+    tajny('vikend', '🛋️', 'Víkendový fyzik', 'Trénink v sobotu i v neděli téhož víkendu.', function (c) { return c.vikend; }),
     tajny('navrat', '🔁', 'Zpátky ve hře', 'Návrat k tréninku po pauze aspoň dvou týdnů.', znak('navrat')),
     tajny('presne-100', '🎱', 'Přesná trefa', 'Přesně kulatý počet XP: násobek 1 000.', function (c) { return c.xp > 0 && c.xp % 1000 === 0; }),
     tajny('sedm-sedm', '🍀', 'Sedm a sedm', 'Nejlepší série v tréninku je přesně 77.', function (c) { return c.maxSerie === 77; }),
