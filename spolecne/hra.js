@@ -10,7 +10,7 @@
  * - na hlavním rozcestníku uvítání s tlačítky „Pokračovat“ a „Denní výzva“,
  * - hvězdičky (0–3) u témat na rozcestnících ročníků a souhrn u ročníků na hlavním rozcestníku,
  * - upozornění „+XP“ a „Nová úroveň“ při novém rekordu v tréninku nebo hře na čas,
- * - kvíz se srdíčky na všech stránkách se záložkou Kvíz (viz „kvíz se srdíčky“ níže).
+ * - kvíz se životy na všech stránkách se záložkou Kvíz (viz „kvíz se životy“ níže).
  *
  * Odkud se berou body:
  * - XP a hvězdičky za tréninky a hry se počítají z nejlepších výsledků (FyzikaScores.map).
@@ -26,8 +26,8 @@
  * - hvězdičky u tématu s tréninkem: ★ téma otevřeno nebo jakýkoli výsledek,
  *   ★★ série aspoň 5 (nebo hra aspoň 8 bodů), ★★★ série aspoň 10 (nebo hra aspoň 15 bodů);
  *   téma bez tréninku má jedinou hvězdičku za otevření,
- * - kvíz se srdíčky: kolo má 10 otázek a 3 srdíčka; špatná odpověď i „Nevím“ stojí srdíčko.
- *   Dokončené kolo dá 20 XP + 10 XP za každé zbylé srdíčko (bez chyby 50 XP);
+ * - kvíz se životy: kolo má 10 otázek a 3 životy; špatná odpověď i „Nevím“ stojí život.
+ *   Dokončené kolo dá 20 XP + 10 XP za každý zbývající život (bez chyby 50 XP);
  *   za kvíz jednoho tématu lze získat nejvýš 100 XP denně. Tyto XP jsou zatím jen v tomto prohlížeči.
  */
 (function () {
@@ -40,7 +40,7 @@
     xpNavsteva: 20, xpDen: 30,
     hvezda2Serie: 5, hvezda3Serie: 10,
     hvezda2Hra: 8, hvezda3Hra: 15,
-    // kvíz se srdíčky
+    // kvíz se životy
     srdicek: 3, otazekVKole: 10,
     xpKolo: 20, xpSrdicko: 10, xpKvizDenStrop: 100
   };
@@ -355,7 +355,7 @@
   }
 
 
-  // ---------- kvíz se srdíčky ----------
+  // ---------- kvíz se životy ----------
   //
   // Všechny kvízy webu mají stejnou stavbu (#kviz-section, #kviz-q, #kviz-feedback s třídou ok/bad,
   // #kviz-btn-check, #kviz-btn-skip). Vyhodnocení otázky se pozná podle toho, že se zobrazí
@@ -392,8 +392,9 @@
     if (!kv) noveKolo();
 
     var bar = el('div', 'hra-srdicka');
+    bar.appendChild(el('span', 'hra-zivoty-txt', 'Životy'));
     var sr = el('span', 'hra-srdce');
-    sr.setAttribute('aria-label', 'Srdíčka: ' + kv.srdicka + ' z ' + PRAVIDLA.srdicek);
+    sr.setAttribute('aria-label', 'Životy: ' + kv.srdicka + ' z ' + PRAVIDLA.srdicek);
     for (var j = 0; j < PRAVIDLA.srdicek; j++) {
       var h = el('span', j < kv.srdicka ? 'plne' : 'prazdne', j < kv.srdicka ? '❤' : '♡');
       h.setAttribute('aria-hidden', 'true');
@@ -401,7 +402,7 @@
     }
     bar.appendChild(sr);
     var otazka = Math.min(kv.odpovedi + (kv.vyhodnoceno || kv.konec ? 0 : 1), PRAVIDLA.otazekVKole);
-    bar.appendChild(el('span', 'hra-kolo-txt', 'Kolo se srdíčky · otázka ' + otazka + ' z ' + PRAVIDLA.otazekVKole + ' · správně ' + kv.spravne));
+    bar.appendChild(el('span', 'hra-kolo-txt', 'otázka ' + otazka + ' z ' + PRAVIDLA.otazekVKole + ' · správně ' + kv.spravne));
     var postup = el('span', 'hra-kolo-bar'); var pi = el('i');
     pi.style.width = Math.round(100 * kv.odpovedi / PRAVIDLA.otazekVKole) + '%';
     postup.appendChild(pi); bar.appendChild(postup);
@@ -416,10 +417,10 @@
       var tx = el('div', 'hra-kolo-tx');
       if (kv.konec === 'vyhra') {
         tx.appendChild(el('b', null, kv.srdicka === PRAVIDLA.srdicek ? 'Kolo bez chyby!' : 'Kolo dokončeno!'));
-        tx.appendChild(el('p', null, 'Správně ' + kv.spravne + ' z ' + PRAVIDLA.otazekVKole + ', zbylá srdíčka: ' + kv.srdicka + '. ' +
+        tx.appendChild(el('p', null, 'Správně ' + kv.spravne + ' z ' + PRAVIDLA.otazekVKole + ', zbývající životy: ' + kv.srdicka + '. ' +
           (kv.xp > 0 ? 'Získáváš +' + kv.xp + ' XP.' : 'Dnešní strop XP za kvíz tohoto tématu je vyčerpaný, ale procvičovat můžeš dál.')));
       } else {
-        tx.appendChild(el('b', null, 'Došla srdíčka'));
+        tx.appendChild(el('b', null, 'Došly životy'));
         tx.appendChild(el('p', null, 'Správně ' + kv.spravne + ' z ' + kv.odpovedi + '. Atomík radí: ' + kv.rada));
       }
       var b = el('button', 'hra-tl', kv.konec === 'vyhra' ? 'Další kolo →' : 'Zkusit znovu →');
