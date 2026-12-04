@@ -485,6 +485,12 @@
     } else {
       syncAll().catch(function () {}); // starší backend bez výsledků v odpovědi
     }
+    // Účet založený před ukládáním ročníku na server: ročník z tohoto prohlížeče se pošle na server.
+    // (user.rocnik === null = server ročník umí, ale u účtu chybí; starší server pole vůbec nevrací.)
+    if (user.rocnik === null) {
+      var mistni = ulozenyRocnik(user);
+      if (mistni) ulozRocnik(getRocnik(user)).catch(function () {});
+    }
     return Promise.resolve(user);
   }
 
@@ -499,7 +505,7 @@
   // Registrace krok 1: server ověří údaje a pošle na školní e-mail ověřovací kód.
   function registerStart(email, jmeno, trida, rocnik) {
     var d = { email: email, jmeno: jmeno, trida: trida };
-    if (rocnik) { d.rocnik = rocnik; d.rocnikRok = skolniRok(); }
+    if (rocnik) d.rocnik = +rocnik;
     return api('registerStart', d);
   }
 
@@ -507,7 +513,7 @@
   function registerFinish(email, kod, jmeno, trida, password, remember, rocnik) {
     remember = remember === true;
     var d = { email: email, kod: kod, jmeno: jmeno, trida: trida, password: password, remember: remember };
-    if (rocnik) { d.rocnik = rocnik; d.rocnikRok = skolniRok(); }
+    if (rocnik) d.rocnik = +rocnik;
     return api('registerFinish', d).then(function (res) {
       setSession(res.token, res.user, remember);
       if (rocnik && res.user) setRocnik(rocnik, res.user);
@@ -518,8 +524,9 @@
   // ---------- ročník (kvinta = 1 … oktáva = 4) ----------
   // Ukládá se ročník a školní rok, ve kterém platil. Aktuální ročník se z nich dopočítá:
   // každého 1. září se automaticky zvýší o jeden (kvinta → sexta → septima → oktáva),
-  // po oktávě zůstává oktáva. Pokud server ročník u uživatele vrací (user.rocnik, user.rocnikRok),
-  // má přednost; jinak se použije údaj uložený v tomto prohlížeči.
+  // po oktávě zůstává oktáva. Server vrací u uživatele user.rocnik (ročník platný teď) a
+  // user.rocnikRok (školní rok, kdy to platilo) — ty mají přednost; jinak se použije údaj
+  // uložený v tomto prohlížeči (starší server nebo výpadek).
   var ROCNIKY = ['Kvinta / 1. ročník', 'Sexta / 2. ročník', 'Septima / 3. ročník', 'Oktáva / 4. ročník'];
   function skolniRok(d) {
     d = d || new Date();
@@ -541,12 +548,35 @@
     if (!u) return null;
     return Math.max(1, Math.min(4, u.r + (skolniRok() - u.rok)));
   }
+  // Uloží ročník jen v tomto prohlížeči (r = null/0 ho smaže).
   function setRocnik(r, user) {
     user = user || getUser();
-    r = +r;
-    if (!user || !(r >= 1 && r <= 4)) return false;
+    if (!user) return false;
+    r = +r || 0;
+    if (!r) { lsDel(rocnikKlic(user)); return true; }
+    if (!(r >= 1 && r <= 4)) return false;
     lsSet(rocnikKlic(user), JSON.stringify({ r: r, rok: skolniRok() }));
     return true;
+  }
+  // Uloží ročník přihlášeného uživatele na server (a pro jistotu i v prohlížeči).
+  // Vrací Promise s { server: true } nebo { server: false }, když server ročník ještě neumí.
+  function ulozRocnik(r) {
+    var user = getUser();
+    r = +r || 0;
+    if (!user || !(r >= 0 && r <= 4)) return Promise.reject(apiError('invalid_input', 'Neplatný ročník.'));
+    setRocnik(r, user);
+    return api('setRocnik', { rocnik: r || '' }).then(function (res) {
+      if (res.user) setUser(res.user);
+      return { server: true };
+    }, function (err) {
+      if (err && (err.code === 'unknown_action' || err.code === 'server_not_ready' || err.code === 'disabled')) {
+        // starší backend: ročník zůstane jen v prohlížeči; serverové pole u uživatele ho nesmí přebít
+        var u = getUser();
+        if (u && 'rocnik' in u) { delete u.rocnik; delete u.rocnikRok; setUser(u); }
+        return { server: false };
+      }
+      throw err;
+    });
   }
 
   // Zapomenuté heslo, krok 1: server pošle na školní e-mail kód pro nastavení nového hesla.
@@ -1286,6 +1316,7 @@
     registerStart: registerStart,
     getRocnik: getRocnik,
     setRocnik: setRocnik,
+    ulozRocnik: ulozRocnik,
     rocnikNazev: function (r) { return ROCNIKY[r - 1] || ''; },
     rocniky: ROCNIKY.slice(),
     registerFinish: registerFinish,

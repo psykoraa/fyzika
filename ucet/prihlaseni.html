@@ -482,11 +482,18 @@ footer{ margin-top:40px; }
 
   // ---- ročník v účtu ----
   $('acct-rocnik').addEventListener('change', function(){
-    var r = +this.value;
+    var sel = this, r = +sel.value || 0;
     var hint = $('acct-rocnik-hint');
-    if(r && Auth.setRocnik(r)){
-      hint.textContent = 'Uloženo: ' + Auth.rocnikNazev(r) + '. Každého 1. září se ročník sám posune o jeden výš.';
-    }
+    var co = r ? 'Uloženo: ' + Auth.rocnikNazev(r) + '.' : 'Ročník smazán.';
+    var dal = ' Každého 1. září se ročník sám posune o jeden výš.';
+    if(!Auth.ulozRocnik){ Auth.setRocnik(r); hint.textContent = co + dal; return; }
+    sel.disabled = true;
+    hint.textContent = 'Ukládám…';
+    Auth.ulozRocnik(r).then(function(res){
+      hint.textContent = co + (res.server ? '' : ' (zatím jen v tomto prohlížeči)') + dal;
+    }, function(err){
+      hint.textContent = 'Na server se ročník neuložil (' + ((err && err.message) || 'chyba') + '), v tomto prohlížeči ano. Zkuste to prosím později znovu.';
+    }).then(function(){ sel.disabled = false; });
   });
 
   // ---- registrace ----
