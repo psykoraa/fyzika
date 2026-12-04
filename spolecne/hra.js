@@ -9,7 +9,8 @@
  * - lištu s Atomíkem, úrovní, XP, sérií dní a hvězdičkami,
  * - na hlavním rozcestníku uvítání s tlačítky „Pokračovat“ a „Denní výzva“,
  * - hvězdičky (0–3) u témat na rozcestnících ročníků a souhrn u ročníků na hlavním rozcestníku,
- * - upozornění „+XP“ a „Nová úroveň“ při novém rekordu v tréninku nebo hře na čas.
+ * - upozornění „+XP“ a „Nová úroveň“ při novém rekordu v tréninku nebo hře na čas,
+ * - kvíz se srdíčky na všech stránkách se záložkou Kvíz (viz „kvíz se srdíčky“ níže).
  *
  * Odkud se berou body:
  * - XP a hvězdičky za tréninky a hry se počítají z nejlepších výsledků (FyzikaScores.map).
@@ -24,7 +25,10 @@
  * - první návštěva tématu: 20 XP, každý den s tréninkem: 30 XP,
  * - hvězdičky u tématu s tréninkem: ★ téma otevřeno nebo jakýkoli výsledek,
  *   ★★ série aspoň 5 (nebo hra aspoň 8 bodů), ★★★ série aspoň 10 (nebo hra aspoň 15 bodů);
- *   téma bez tréninku má jedinou hvězdičku za otevření.
+ *   téma bez tréninku má jedinou hvězdičku za otevření,
+ * - kvíz se srdíčky: kolo má 10 otázek a 3 srdíčka; špatná odpověď i „Nevím“ stojí srdíčko.
+ *   Dokončené kolo dá 20 XP + 10 XP za každé zbylé srdíčko (bez chyby 50 XP);
+ *   za kvíz jednoho tématu lze získat nejvýš 100 XP denně. Tyto XP jsou zatím jen v tomto prohlížeči.
  */
 (function () {
   'use strict';
@@ -35,7 +39,10 @@
     xpHra: 5, maxHra: 60,
     xpNavsteva: 20, xpDen: 30,
     hvezda2Serie: 5, hvezda3Serie: 10,
-    hvezda2Hra: 8, hvezda3Hra: 15
+    hvezda2Hra: 8, hvezda3Hra: 15,
+    // kvíz se srdíčky
+    srdicek: 3, otazekVKole: 10,
+    xpKolo: 20, xpSrdicko: 10, xpKvizDenStrop: 100
   };
   var SLOZKY_TEMAT = { kvinta: 1, sexta: 1, septima: 1, oktava: 1, mereni: 1 };
   var ROZCESTNIKY = { 'kvinta.html': 'kvinta', 'sexta.html': 'sexta', 'septima.html': 'septima', 'oktava.html': 'oktava', 'mereni.html': 'mereni' };
@@ -162,6 +169,7 @@
     var dnu = 0;
     for (var d in s.dny) if (s.dny.hasOwnProperty(d)) dnu++;
     xp += navstev * PRAVIDLA.xpNavsteva + dnu * PRAVIDLA.xpDen;
+    xp += typeof s.kvizXp === 'number' && s.kvizXp > 0 ? s.kvizXp : 0;
     return { xp: xp, hv: hv, hvMax: hvMax, serieDnu: serieDnu(s) };
   }
 
@@ -346,6 +354,162 @@
     oznameni('Herní režim je zapnutý', 'Úroveň ' + lv.n + ', ' + cislo(t.xp) + ' XP. Body se počítají i z dřívějších rekordů.', 'radost');
   }
 
+
+  // ---------- kvíz se srdíčky ----------
+  //
+  // Všechny kvízy webu mají stejnou stavbu (#kviz-section, #kviz-q, #kviz-feedback s třídou ok/bad,
+  // #kviz-btn-check, #kviz-btn-skip). Vyhodnocení otázky se pozná podle toho, že se zobrazí
+  // #kviz-feedback; při další otázce se zase skryje. Stránky se proto nemusí měnit.
+
+  var kv = null; // stav kola na této stránce: { srdicka, odpovedi, spravne, konec: null|'prohra'|'vyhra', vyhodnoceno }
+
+  var RADY_PROHRA = [
+    'Nevadí! Přečti si vysvětlení u otázek s chybou a zkus to znovu.',
+    'Chybami se člověk učí. Než začneš nové kolo, mrkni do teorie.',
+    'Zkus u každé otázky nejdřív vyloučit odpovědi, které určitě nesedí.',
+    'Nespěchej. Přečti si otázku dvakrát, než odpovíš.'
+  ];
+
+  function kvizPrvky() {
+    var sec = document.getElementById('kviz-section');
+    var q = document.getElementById('kviz-q');
+    var fb = document.getElementById('kviz-feedback');
+    if (!sec || !q || !fb) return null;
+    return { sec: sec, q: q, fb: fb, check: document.getElementById('kviz-btn-check'), skip: document.getElementById('kviz-btn-skip') };
+  }
+
+  function noveKolo() {
+    kv = { srdicka: PRAVIDLA.srdicek, odpovedi: 0, spravne: 0, konec: null, vyhodnoceno: false };
+  }
+
+  function kvizVykresli() {
+    var p = kvizPrvky();
+    var stare = document.querySelectorAll('.hra-srdicka, .hra-kolo-konec');
+    for (var i = 0; i < stare.length; i++) stare[i].parentNode.removeChild(stare[i]);
+    if (!p) return;
+    if (p.sec) p.sec.classList.remove('hra-kviz-konec');
+    if (!zapnuto()) return;
+    if (!kv) noveKolo();
+
+    var bar = el('div', 'hra-srdicka');
+    var sr = el('span', 'hra-srdce');
+    sr.setAttribute('aria-label', 'Srdíčka: ' + kv.srdicka + ' z ' + PRAVIDLA.srdicek);
+    for (var j = 0; j < PRAVIDLA.srdicek; j++) {
+      var h = el('span', j < kv.srdicka ? 'plne' : 'prazdne', j < kv.srdicka ? '❤' : '♡');
+      h.setAttribute('aria-hidden', 'true');
+      sr.appendChild(h);
+    }
+    bar.appendChild(sr);
+    var otazka = Math.min(kv.odpovedi + (kv.vyhodnoceno || kv.konec ? 0 : 1), PRAVIDLA.otazekVKole);
+    bar.appendChild(el('span', 'hra-kolo-txt', 'Kolo se srdíčky · otázka ' + otazka + ' z ' + PRAVIDLA.otazekVKole + ' · správně ' + kv.spravne));
+    var postup = el('span', 'hra-kolo-bar'); var pi = el('i');
+    pi.style.width = Math.round(100 * kv.odpovedi / PRAVIDLA.otazekVKole) + '%';
+    postup.appendChild(pi); bar.appendChild(postup);
+    p.q.parentNode.insertBefore(bar, p.q);
+
+    if (kv.konec) {
+      p.sec.classList.add('hra-kviz-konec');
+      var box = el('div', 'hra-kolo-konec ' + kv.konec);
+      box.setAttribute('role', 'status');
+      var ik = el('span', 'hra-ozn-ik'); ik.innerHTML = atomik(64, kv.konec === 'vyhra' ? 'radost' : null);
+      box.appendChild(ik);
+      var tx = el('div', 'hra-kolo-tx');
+      if (kv.konec === 'vyhra') {
+        tx.appendChild(el('b', null, kv.srdicka === PRAVIDLA.srdicek ? 'Kolo bez chyby!' : 'Kolo dokončeno!'));
+        tx.appendChild(el('p', null, 'Správně ' + kv.spravne + ' z ' + PRAVIDLA.otazekVKole + ', zbylá srdíčka: ' + kv.srdicka + '. ' +
+          (kv.xp > 0 ? 'Získáváš +' + kv.xp + ' XP.' : 'Dnešní strop XP za kvíz tohoto tématu je vyčerpaný, ale procvičovat můžeš dál.')));
+      } else {
+        tx.appendChild(el('b', null, 'Došla srdíčka'));
+        tx.appendChild(el('p', null, 'Správně ' + kv.spravne + ' z ' + kv.odpovedi + '. Atomík radí: ' + kv.rada));
+      }
+      var b = el('button', 'hra-tl', kv.konec === 'vyhra' ? 'Další kolo →' : 'Zkusit znovu →');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        noveKolo();
+        kvizVykresli();
+        // na další otázku přejde stránka sama (tlačítko teď ukazuje „Další otázka →“ nebo „Zamíchat…“)
+        if (p.check) p.check.click();
+        else { var r = document.getElementById('kviz-btn-restart'); if (r) r.click(); }
+      });
+      tx.appendChild(b);
+      box.appendChild(tx);
+      p.fb.parentNode.insertBefore(box, p.fb.nextSibling);
+      if (kv.zamer) { kv.zamer = false; setTimeout(function () { b.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); }
+    }
+  }
+
+  function kvizVyhodnoceno(ok) {
+    if (!kv || kv.konec) return;
+    kv.odpovedi++;
+    if (ok) kv.spravne++; else kv.srdicka--;
+    if (kv.srdicka <= 0) {
+      kv.srdicka = 0; kv.konec = 'prohra'; kv.zamer = true;
+      kv.rada = RADY_PROHRA[Math.floor(Math.random() * RADY_PROHRA.length)];
+    } else if (kv.odpovedi >= PRAVIDLA.otazekVKole) {
+      kv.konec = 'vyhra'; kv.zamer = true;
+      kv.xp = odmenaZaKolo(kv.srdicka);
+    }
+    kvizVykresli();
+    if (kv.konec === 'vyhra') setTimeout(zkontrolujZisk, 60);
+  }
+
+  // Připíše XP za dokončené kolo (se stropem na téma a den) a vrátí, kolik se opravdu připsalo.
+  function odmenaZaKolo(srdicka) {
+    var s = stav();
+    if (!s) return 0;
+    var page = strankaTady(), d = dnes();
+    if (!s.kvizDen || s.kvizDen.d !== d) s.kvizDen = { d: d, xp: {} };
+    var uz = s.kvizDen.xp[page] || 0;
+    var xp = Math.max(0, Math.min(PRAVIDLA.xpKolo + PRAVIDLA.xpSrdicko * srdicka, PRAVIDLA.xpKvizDenStrop - uz));
+    s.kvizDen.xp[page] = uz + xp;
+    s.kvizXp = (s.kvizXp || 0) + xp;
+    if (!s.kvizNej || typeof s.kvizNej !== 'object') s.kvizNej = {};
+    s.kvizNej[page] = Math.max(s.kvizNej[page] || 0, srdicka);
+    s.dny[d] = (s.dny[d] || 0) + 1;
+    ulozStav(s);
+    return xp;
+  }
+
+  function napojKviz() {
+    var p = kvizPrvky();
+    if (!p || p.fb._hra) return;
+    p.fb._hra = true;
+    new MutationObserver(function () {
+      if (!zapnuto() || !kv) return;
+      if (p.fb.hidden) {
+        if (kv.vyhodnoceno) { kv.vyhodnoceno = false; kvizVykresli(); }
+        return;
+      }
+      if (kv.vyhodnoceno || kv.konec) return;
+      var ok = p.fb.classList.contains('ok'), bad = p.fb.classList.contains('bad');
+      if (!ok && !bad) return;
+      kv.vyhodnoceno = true;
+      kvizVyhodnoceno(ok);
+    }).observe(p.fb, { attributes: true, attributeFilter: ['hidden', 'class'] });
+
+    // Po konci kola se další otázka otevře jen tlačítkem „Další kolo“ / „Zkusit znovu“.
+    function blokuj(ev) {
+      if (!zapnuto() || !kv || !kv.konec || p.sec.hidden) return false;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      var box = document.querySelector('.hra-kolo-konec');
+      if (box) { box.classList.remove('zatres'); void box.offsetWidth; box.classList.add('zatres'); var b = box.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+      return true;
+    }
+    document.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('#kviz-btn-check, #kviz-btn-skip, #kviz-btn-restart, #kviz-opt-grid button, #kviz-type-row button') : null;
+      if (t && t.closest('#kviz-section')) blokuj(ev);
+    }, true);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('.hra-kolo-konec')) return;
+      if (/^(Enter|[a-dA-D1-4])$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        var tag = ev.target && ev.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        blokuj(ev);
+      }
+    }, true);
+  }
+
   // ---------- lišta a panely ----------
 
   function denniVyzva(s) {
@@ -488,6 +652,7 @@
     vykresliTlacitko();
     uklid();
     var s = stav();
+    kvizVykresli();
     if (!s || !s.zap) return;
     document.documentElement.classList.add('hra-zap');
     var wrap = document.querySelector('.wrap');
@@ -523,6 +688,7 @@
     }
     if (u) zaznamenejNavstevu();
     napojReport();
+    napojKviz();
     zkontrolujZisk(true);
     vykresli();
     // Tlačítko vzhledu, lišta účtu a skrývání karet se vkládají asynchronně — překreslit po nich.
