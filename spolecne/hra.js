@@ -21,10 +21,11 @@
  *
  * Pravidla (snadno upravitelná v PRAVIDLA níže):
  * - trénink (série): 10 XP za každou správnou odpověď nejlepší série, nejvýš 50 → 500 XP,
- * - hra na čas: 5 XP za bod nejlepšího výsledku, nejvýš 60 bodů → 300 XP,
+ * - hra na čas: 1 XP za bod nejlepšího výsledku, nejvýš 300 bodů → 300 XP
+ *   (hry dávají obvykle 10 bodů za správnou odpověď, u těžších úloh víc),
  * - první návštěva tématu: 20 XP, každý den s tréninkem: 30 XP,
  * - hvězdičky u tématu s tréninkem: ★ téma otevřeno nebo jakýkoli výsledek,
- *   ★★ série aspoň 5 (nebo hra aspoň 8 bodů), ★★★ série aspoň 10 (nebo hra aspoň 15 bodů);
+ *   ★★ série aspoň 5 (nebo hra aspoň 50 bodů), ★★★ série aspoň 10 (nebo hra aspoň 100 bodů);
  *   téma bez tréninku má jedinou hvězdičku za otevření,
  * - kvíz se životy: kolo má 10 otázek a 3 životy; špatná odpověď i „Nevím“ stojí život.
  *   Dokončené kolo dá 20 XP + 10 XP za každý zbývající život (bez chyby 50 XP);
@@ -39,10 +40,10 @@
 
   var PRAVIDLA = {
     xpSerie: 10, maxSerie: 50,
-    xpHra: 5, maxHra: 60,
+    xpHra: 1, maxHra: 300,
     xpNavsteva: 20, xpDen: 30,
     hvezda2Serie: 5, hvezda3Serie: 10,
-    hvezda2Hra: 8, hvezda3Hra: 15,
+    hvezda2Hra: 50, hvezda3Hra: 100,
     // kvíz se životy
     srdicek: 3, otazekVKole: 10,
     xpKolo: 20, xpSrdicko: 10, xpKvizDenStrop: 100
@@ -672,7 +673,7 @@
       if (r && c.hra[r[1]] !== undefined) c.hra[r[1]] = Math.max(c.hra[r[1]], nejlepsi(e));
     });
     c.hraUrovne = 0;
-    (m['prvni-termodynamicky-zakon.html'] || []).forEach(function (e) { if (/^hra-u3/.test(e.d) && nejlepsi(e) > 0) c.hraUrovne = 1; });
+    (m['prvni-termodynamicky-zakon.html'] || []).forEach(function (e) { if (/^hra-u3/.test(e.d)) c.hraUrovne = Math.max(c.hraUrovne, nejlepsi(e)); });
     c.navstev = pocetKlicu(s.navstevy);
     var dny = Object.keys(s.dny).sort();
     c.dnu = dny.length;
@@ -817,16 +818,16 @@
     prah('kola-den', '📆', 'Kvízový den', 'Dokonči pět kol kvízu v jednom dni.', 'kviz', function (c) { return c.cit.maxKolDen || 0; }, 5),
 
     // Hry na čas
-    prah('rychle-prsty', '⚡', 'Rychlé prsty', 'Aspoň 10 bodů ve hře na 60 s.', 'hry', function (c) { return c.hra[60]; }, 10),
-    prah('blesk', '🌩️', 'Blesk', 'Aspoň 20 bodů ve hře na 60 s.', 'hry', function (c) { return c.hra[60]; }, 20),
-    prah('dve-minuty', '⏲️', 'Dvě minuty slávy', 'Aspoň 20 bodů ve hře na 120 s.', 'hry', function (c) { return c.hra[120]; }, 20),
-    prah('tri-minuty', '🕒', 'Tři minuty soustředění', 'Aspoň 25 bodů ve hře na 180 s.', 'hry', function (c) { return c.hra[180]; }, 25),
-    prah('vytrvalec', '🧗', 'Vytrvalec', 'Získej body ve hře na 300 s.', 'hry', function (c) { return c.hra[300]; }, 1),
-    prah('pet-minut', '🏔️', 'Pět minut na vrcholu', 'Aspoň 40 bodů ve hře na 300 s.', 'hry', function (c) { return c.hra[300]; }, 40),
+    prah('rychle-prsty', '⚡', 'Rychlé prsty', 'Aspoň 50 bodů ve hře na 60 s.', 'hry', function (c) { return c.hra[60]; }, 50),
+    prah('blesk', '🌩️', 'Blesk', 'Aspoň 100 bodů ve hře na 60 s.', 'hry', function (c) { return c.hra[60]; }, 100),
+    prah('dve-minuty', '⏲️', 'Dvě minuty slávy', 'Aspoň 150 bodů ve hře na 120 s.', 'hry', function (c) { return c.hra[120]; }, 150),
+    prah('tri-minuty', '🕒', 'Tři minuty soustředění', 'Aspoň 250 bodů ve hře na 180 s.', 'hry', function (c) { return c.hra[180]; }, 250),
+    prah('vytrvalec', '🧗', 'Vytrvalec', 'Aspoň 200 bodů ve hře na 300 s.', 'hry', function (c) { return c.hra[300]; }, 200),
+    prah('pet-minut', '🏔️', 'Pět minut na vrcholu', 'Aspoň 400 bodů ve hře na 300 s.', 'hry', function (c) { return c.hra[300]; }, 400),
     prah('rekordman', '🏆', 'Rekordman', 'Překonej svůj rekord ve hře na čas třikrát.', 'hry', function (c) { return c.cit.rekordyHra || 0; }, 3),
     prah('hrac', '🎮', 'Hráč', 'Získej body ve hrách na čas ve třech různých tématech.', 'hry', function (c) { return c.hraTemat; }, 3),
     prah('hry-20', '🕹️', 'Herní maraton', 'Dohraj 20 her na čas.', 'hry', function (c) { return c.cit.hry || 0; }, 20),
-    prah('termo-u3', '♨️', 'Horká hlava', 'Získej body ve hře na čas na nejvyšší úrovni (1. termodynamický zákon).', 'hry', function (c) { return c.hraUrovne; }, 1),
+    prah('termo-u3', '♨️', 'Horká hlava', 'Aspoň 100 bodů ve hře na čas na nejvyšší úrovni (1. termodynamický zákon).', 'hry', function (c) { return c.hraUrovne; }, 100),
 
     // Pravidelnost
     prah('dny-3', '🔥', 'Tři dny v řadě', 'Trénuj tři dny po sobě.', 'pravidelnost', function (c) { return c.nejSerieDnu; }, 3),
@@ -923,7 +924,7 @@
     tajny('svetlo', '🌠', 'Rychlost světla', 'Série aspoň 30 v tréninku k elektromagnetickému záření.', function (c) { return !!(c.t['spektrum-em-zareni'] && c.t['spektrum-em-zareni'].serie >= 30); }),
     tajny('foton', '🔆', 'Foton v cíli', 'Tři hvězdičky u fotoelektrického jevu i laseru.', function (c) { return tri(c, 'fotoelektricky-jev') && tri(c, 'laser'); }),
     tajny('kun', '🐴', 'Akce a reakce', 'Tři hvězdičky u třetího Newtonova zákona.', function (c) { return tri(c, 'treti-newtonuv-zakon'); }),
-    tajny('superrychlik', '🐆', 'Superrychlík', 'Aspoň 30 bodů ve hře na 60 s.', function (c) { return c.hra[60] >= 30; })
+    tajny('superrychlik', '🐆', 'Superrychlík', 'Aspoň 150 bodů ve hře na 60 s.', function (c) { return c.hra[60] >= 150; })
   ];
 
   // Prověří podmínky a zapíše nově získané odznaky; vrátí jejich seznam.
