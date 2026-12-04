@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Návrh 7 — Hra (level up)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f7ff;--ink:#22304a;--soft:#6b7a96;--line:#dfe6f3;--green:#58cc02;--green-d:#46a302;--blue:#1cb0f6;--blue-d:#1899d6;--orange:#ff9600;--orange-d:#e08600;--purple:#a560e8;--purple-d:#8a47cc;--pink:#ff4b8b;--pink-d:#e03673;--gold:#ffc800}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:'Fredoka',sans-serif;background:var(--bg);line-height:1.5}
+.top{background:#fff;border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+.top .in{max-width:1080px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:22px}
+.logo{font-weight:700;font-size:1.5rem;color:var(--blue)}
+.sp{flex:1}
+.stat{display:flex;align-items:center;gap:6px;font-weight:700}
+.stat.f{color:var(--orange)}.stat.x{color:var(--purple)}.stat.h{color:var(--pink)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;padding:44px 0 20px}
+.mascot{width:190px;height:190px;position:relative;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.mascot .nuc{position:absolute;inset:55px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe27a,var(--gold) 45%,var(--orange));box-shadow:inset -6px -8px 0 rgba(0,0,0,.08)}
+.mascot .eye{position:absolute;top:28px;width:16px;height:20px;border-radius:50%;background:var(--ink)}
+.mascot .eye::after{content:"";position:absolute;top:3px;left:4px;width:6px;height:6px;border-radius:50%;background:#fff}
+.mascot .eye.l{left:20px}.mascot .eye.r{right:20px}
+.mascot .smile{position:absolute;bottom:18px;left:50%;width:30px;height:14px;transform:translateX(-50%);border:4px solid var(--ink);border-top:0;border-radius:0 0 20px 20px}
+.mascot .orb{position:absolute;inset:0;border:5px solid var(--blue);border-radius:50%}
+.mascot .orb:nth-child(1){transform:rotate(60deg) scaleY(.38)}
+.mascot .orb:nth-child(2){transform:rotate(-60deg) scaleY(.38);border-color:var(--pink)}
+.mascot .orb:nth-child(3){transform:scaleY(.38);border-color:var(--green)}
+.bubble{background:#fff;border:2px solid var(--line);border-radius:20px;padding:20px 24px;position:relative;max-width:560px}
+.bubble::before{content:"";position:absolute;left:-14px;top:40px;border:12px solid transparent;border-right-color:var(--line);border-left:0}
+.bubble h1{margin:0;font-size:2.4rem}
+.bubble p{margin:4px 0 14px;color:var(--soft);font-size:1.1rem}
+.xp{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.xp i{display:block;height:100%;width:64%;background:linear-gradient(var(--gold),var(--orange));border-radius:99px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.1)}
+.xpl{display:flex;justify-content:space-between;font-size:.85rem;color:var(--soft);margin-top:4px}
+.btn3d{display:inline-block;font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:var(--c,var(--green));border:0;border-radius:14px;padding:12px 22px;box-shadow:0 5px 0 var(--cd,var(--green-d));text-decoration:none;cursor:pointer;transition:transform .05s,box-shadow .05s}
+.btn3d:active{transform:translateY(5px);box-shadow:none}
+.search{display:flex;gap:10px;margin:22px auto 0;max-width:640px}
+.search input{flex:1;font:inherit;font-size:1.05rem;padding:12px 18px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.search input:focus{outline:none;border-color:var(--blue)}
+h2{font-size:1.9rem;margin:50px 0 4px;text-align:center}
+.sub{text-align:center;color:var(--soft);margin:0 0 10px}
+.map{position:relative;max-width:560px;margin:0 auto;padding:20px 0}
+.node{display:flex;align-items:center;gap:20px;margin:22px 0;text-decoration:none;color:inherit}
+.node:nth-child(2){margin-left:120px}.node:nth-child(3){margin-left:200px}.node:nth-child(4){margin-left:120px}.node:nth-child(5){margin-left:0}
+.disc{width:92px;height:92px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 8px 0 var(--cd);display:grid;place-items:center;overflow:hidden;border:5px solid #fff;outline:3px solid var(--c);transition:transform .1s}
+.node:hover .disc{transform:scale(1.06)}
+.disc img{width:100%;height:100%;object-fit:cover}
+.node.lock .disc{filter:grayscale(1) opacity(.55)}
+.node h3{margin:0;font-size:1.3rem}
+.node p{margin:0;color:var(--soft);font-size:.92rem}
+.stars{color:var(--gold);letter-spacing:2px}
+.ring{font-size:.78rem;font-weight:700;color:#fff;background:var(--c);padding:2px 10px;border-radius:99px;display:inline-block;margin-bottom:3px}
+.topic{margin:70px 0;background:#fff;border:2px solid var(--line);border-radius:26px;padding:28px}
+.topic .h{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.topic h1{margin:0;font-size:2.4rem}
+.tabs{display:flex;gap:10px}
+.tabs a{font-weight:700;text-decoration:none;color:var(--soft);border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:8px 18px}
+.tabs a.on{color:var(--blue);border-color:var(--blue);background:#e8f7ff}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;margin-top:22px}
+.card{border:2px solid var(--line);border-radius:20px;padding:20px 22px}
+.eq{background:#fff8e0;border:2px solid #ffe28a;border-radius:14px;text-align:center;font-family:'Times New Roman',serif;font-size:1.4rem;padding:12px;margin:12px 0}
+.vec{font-weight:700;font-style:italic}
+.tip{display:flex;gap:10px;background:#ffeef4;border-radius:14px;padding:12px 14px;color:#a3264f}
+.qprog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.qprog .xp{flex:1;height:14px}.qprog .xp i{width:30%;background:linear-gradient(#7ee34b,var(--green))}
+.opt{display:block;border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:600;cursor:pointer}
+.opt.ok{border-color:var(--green);background:#e9fbd9;color:var(--green-d)}
+.reward{margin-top:14px;background:#e9fbd9;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;color:var(--green-d);font-weight:700}
+footer{text-align:center;color:var(--soft);padding:30px}
+@media (max-width:760px){.hero,.cols{grid-template-columns:1fr}.mascot{margin:auto}.bubble::before{display:none}.node{margin-left:0!important}.top .stat span{display:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><span class="logo">⚛ fyzika</span><span class="sp"></span><span class="stat f">🔥 5 <span>dní</span></span><span class="stat x">⭐ 1 240 <span>XP</span></span><span class="stat h">❤ 3</span><a class="btn3d" style="--c:var(--blue);--cd:var(--blue-d);padding:8px 16px;font-size:.85rem" href="#">Přihlásit</a></div></div>
+<div class="wrap">
+  <section class="hero">
+    <div class="mascot"><div class="orb"></div><div class="orb"></div><div class="orb"></div><div class="nuc"><span class="eye l"></span><span class="eye r"></span><span class="smile"></span></div></div>
+    <div class="bubble">
+      <h1>Ahoj, jdeme na to!</h1>
+      <p>Jsem Atomík. Dnes ti chybí 360&nbsp;XP do další úrovně.</p>
+      <div class="xp"><i></i></div><div class="xpl"><span>Úroveň 7</span><span>640 / 1 000 XP</span></div>
+      <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn3d" href="#">Pokračovat: Síla</a><a class="btn3d" style="--c:var(--purple);--cd:var(--purple-d)" href="#">Denní výzva</a></div>
+    </div>
+  </section>
+  <div class="search"><input placeholder="Hledat téma (např. čočky, vektory, interference)…"><button class="btn3d" style="--c:var(--blue);--cd:var(--blue-d)">Hledat</button></div>
+
+  <h2>Tvoje cesta fyzikou</h2>
+  <p class="sub">Vyber sekci s měřením, nebo svůj ročník.</p>
+  <div class="map">
+    <a class="node" href="#" style="--c:var(--green);--cd:var(--green-d)"><span class="disc"><img src="../rozcestniky/fotky/mereni.jpg" alt=""></span><div><span class="ring">ZÁKLADY</span><h3>Měření</h3><p>Chyby a laborky</p><span class="stars">★★★</span></div></a>
+    <a class="node" href="#" style="--c:var(--orange);--cd:var(--orange-d)"><span class="disc"><img src="../rozcestniky/fotky/pohyb-po-kruznici.jpg" alt=""></span><div><span class="ring">SVĚT 1</span><h3>Kvinta</h3><p>Kinematika a dynamika</p><span class="stars">★★☆</span></div></a>
+    <a class="node" href="#" style="--c:var(--blue);--cd:var(--blue-d)"><span class="disc"><img src="../rozcestniky/fotky/sexta.jpg" alt=""></span><div><span class="ring">SVĚT 2</span><h3>Sexta</h3><p>Teplo a energie</p><span class="stars">★☆☆</span></div></a>
+    <a class="node" href="#" style="--c:var(--pink);--cd:var(--pink-d)"><span class="disc"><img src="../rozcestniky/fotky/septima.jpg" alt=""></span><div><span class="ring">SVĚT 3</span><h3>Septima</h3><p>Magnetické pole</p><span class="stars">☆☆☆</span></div></a>
+    <a class="node" href="#" style="--c:var(--purple);--cd:var(--purple-d)"><span class="disc"><img src="../rozcestniky/fotky/dalekohled.jpg" alt=""></span><div><span class="ring">SVĚT 4</span><h3>Oktáva</h3><p>Optika a mikrosvět</p><span class="stars">☆☆☆</span></div></a>
+  </div>
+
+  <section class="topic">
+    <div class="h"><div><small style="color:var(--soft)">Ukázka stránky tématu · Kvinta › Dynamika</small><h1>Síla</h1></div><div class="tabs"><a class="on" href="#">Teorie</a><a href="#">Kvíz</a><a href="#">Trénink</a></div></div>
+    <div class="cols">
+      <div class="card"><h3 style="margin:0">Síla jako vzájemné působení těles</h3>
+        <p>Působení těles je vždy vzájemné. Popisujeme ho vektorovou veličinou síla <span class="vec">F</span>, jejíž jednotkou je newton (N).</p>
+        <div class="eq">1&nbsp;N = 1&nbsp;kg·m·s<sup>−2</sup></div>
+        <div class="tip"><span>⚛</span><span><b>Atomík radí:</b> síla není vlastnost tělesa — vždy víme, kdo působí na koho.</span></div>
+      </div>
+      <div class="card"><div class="qprog"><b>3/10</b><div class="xp"><i></i></div><span style="color:var(--pink)">❤ 3</span></div>
+        <p style="margin:0">Jak velkou tíhovou silou působí Země na těleso o hmotnosti 2&nbsp;kg? (<i>g</i> = 9,81&nbsp;m·s<sup>−2</sup>)</p>
+        <span class="opt">Přibližně 2&nbsp;N</span><span class="opt ok">Přibližně 20&nbsp;N</span><span class="opt">Přibližně 200&nbsp;N</span>
+        <div class="reward"><span>Výborně! +10&nbsp;XP</span><a class="btn3d" style="padding:8px 16px" href="#">Dál</a></div>
+      </div>
+    </div>
+  </section>
+</div>
+<footer>Návrh vzhledu č. 7 — Hra (level up) · <a href="index.html">zpět na přehled návrhů</a></footer>
+</body>
+</html>
