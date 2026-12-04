@@ -29,6 +29,9 @@
  * - kvíz se životy: kolo má 10 otázek a 3 životy; špatná odpověď i „Nevím“ stojí život.
  *   Dokončené kolo dá 20 XP + 10 XP za každý zbývající život (bez chyby 50 XP);
  *   za kvíz jednoho tématu lze získat nejvýš 100 XP denně. Tyto XP jsou zatím jen v tomto prohlížeči.
+ *
+ * Odznaky (achievementy): seznam ODZNAKY níže, přehled se otevírá tlačítkem 🏅 v liště.
+ * Tajné odznaky se v přehledu ukážou až po získání. Odznaky XP nepřidávají.
  */
 (function () {
   'use strict';
@@ -262,8 +265,9 @@
     s.zap = !s.zap;
     if (s.zap) s.xpVidene = soucty(s).xp;
     ulozStav(s);
+    var nove = s.zap ? zkontrolujOdznaky(s) : [];
     vykresli();
-    if (s.zap) uvitani();
+    if (s.zap) uvitani(nove.length);
   }
 
   // ---------- záznam aktivity ----------
@@ -277,13 +281,21 @@
     if (!s.navstevy[page]) s.navstevy[page] = { t: titul, d: dnes() };
     else s.navstevy[page].t = titul || s.navstevy[page].t;
     s.posledni = page;
+    zaznamenejDnesTema(s, page);
     ulozStav(s);
   }
 
-  function zaznamenejTrenink() {
+  function zaznamenejTrenink(discipline, score, attempt) {
     var s = stav();
     if (!s) return;
     var d = dnes();
+    zaznamenejZnaky(s);
+    var c = cit(s);
+    if (discipline && !attempt) {
+      c.rekordy = (c.rekordy || 0) + 1;
+      if (/^hra/.test(discipline)) c.rekordyHra = (c.rekordyHra || 0) + 1;
+    }
+    if (attempt) c.hry = (c.hry || 0) + 1;
     s.dny[d] = (s.dny[d] || 0) + 1;
     // starší záznamy dní (víc než rok) se mažou, ať stav neroste donekonečna
     var hranice = new Date(); hranice.setDate(hranice.getDate() - 400);
@@ -297,11 +309,11 @@
     var fs = window.FyzikaScores;
     if (!fs || fs._hra) return;
     var puvodni = fs.report;
-    fs.report = function () {
+    fs.report = function (discipline, score, attempt) {
       var r = puvodni.apply(this, arguments);
       try {
         if (uzivatel()) {
-          zaznamenejTrenink();
+          zaznamenejTrenink(String(discipline || ''), Number(score) || 0, attempt === true);
           setTimeout(zkontrolujZisk, 60);
         }
       } catch (e) {}
@@ -318,18 +330,36 @@
     var pred = typeof s.xpVidene === 'number' ? s.xpVidene : t.xp;
     s.xpVidene = t.xp;
     ulozStav(s);
+    var nove = zkontrolujOdznaky(s);
     if (!s.zap) return;
     vykresli();
-    if (potichu || t.xp <= pred) return;
-    var u1 = uroven(pred).n, u2 = uroven(t.xp).n;
-    if (u2 > u1) oznameni('Nová úroveň ' + u2 + '!', '+' + cislo(t.xp - pred) + ' XP. Jen tak dál.', 'radost');
-    else oznameni('+' + cislo(t.xp - pred) + ' XP', 'Nový rekord se počítá.', null);
+    if (!potichu && t.xp > pred) {
+      var u1 = uroven(pred).n, u2 = uroven(t.xp).n;
+      if (u2 > u1) oznameni('Nová úroveň ' + u2 + '!', '+' + cislo(t.xp - pred) + ' XP. Jen tak dál.', 'radost');
+      else oznameni('+' + cislo(t.xp - pred) + ' XP', 'Body se připsaly.', null);
+    }
+    // Nové odznaky se oznamují vždy (i po synchronizaci nebo návštěvě tématu).
+    if (nove.length) oznamOdznaky(nove);
   }
 
   // ---------- oznámení ----------
 
-  var oznBox = null, oznTimer = null;
-  function oznameni(nadpis, text, nalada) {
+  var oznBox = null, oznTimer = null, oznFronta = [], oznBezi = false;
+  function oznameni(nadpis, text, nalada, ikona) {
+    oznFronta.push([nadpis, text, nalada, ikona]);
+    if (!oznBezi) dalsiOznameni();
+  }
+  function dalsiOznameni() {
+    var o = oznFronta.shift();
+    if (!o) { oznBezi = false; return; }
+    oznBezi = true;
+    ukazOznameni(o[0], o[1], o[2], o[3]);
+    oznTimer = setTimeout(function () {
+      if (oznBox) oznBox.classList.remove('vidi');
+      setTimeout(dalsiOznameni, 300);
+    }, 3800);
+  }
+  function ukazOznameni(nadpis, text, nalada, ikona) {
     if (!document.body) return;
     if (!oznBox) {
       oznBox = el('div', 'hra-ozn');
@@ -338,20 +368,20 @@
       document.body.appendChild(oznBox);
     }
     oznBox.innerHTML = '';
-    var ik = el('span', 'hra-ozn-ik'); ik.innerHTML = atomik(44, nalada);
+    var ik = el('span', 'hra-ozn-ik');
+    if (ikona) { ik.classList.add('odznak'); ik.textContent = ikona; } else ik.innerHTML = atomik(44, nalada);
     var tx = el('span', 'hra-ozn-tx');
     tx.appendChild(el('b', null, nadpis));
     if (text) tx.appendChild(el('span', null, text));
     oznBox.appendChild(ik); oznBox.appendChild(tx);
     oznBox.classList.remove('vidi'); void oznBox.offsetWidth; oznBox.classList.add('vidi');
-    clearTimeout(oznTimer);
-    oznTimer = setTimeout(function () { oznBox.classList.remove('vidi'); }, 3800);
   }
 
-  function uvitani() {
+  function uvitani(noveOdznaky) {
     var s = stav(); if (!s) return;
     var t = soucty(s), lv = uroven(t.xp);
     oznameni('Herní režim je zapnutý', 'Úroveň ' + lv.n + ', ' + cislo(t.xp) + ' XP. Body se počítají i z dřívějších rekordů.', 'radost');
+    if (noveOdznaky) oznameni('Odznaky: ' + noveOdznaky, 'Za to, co už máš za sebou. Přehled najdeš v liště nahoře (🏅).', 'radost');
   }
 
 
@@ -443,15 +473,19 @@
     if (!kv || kv.konec) return;
     kv.odpovedi++;
     if (ok) kv.spravne++; else kv.srdicka--;
+    var st = stav();
+    if (st) { zaznamenejZnaky(st); ulozStav(st); }
     if (kv.srdicka <= 0) {
       kv.srdicka = 0; kv.konec = 'prohra'; kv.zamer = true;
+      kvizPocitadla(false, 0);
       kv.rada = RADY_PROHRA[Math.floor(Math.random() * RADY_PROHRA.length)];
     } else if (kv.odpovedi >= PRAVIDLA.otazekVKole) {
       kv.konec = 'vyhra'; kv.zamer = true;
+      kvizPocitadla(true, kv.srdicka);
       kv.xp = odmenaZaKolo(kv.srdicka);
     }
     kvizVykresli();
-    if (kv.konec === 'vyhra') setTimeout(zkontrolujZisk, 60);
+    if (kv.konec) setTimeout(zkontrolujZisk, 60);
   }
 
   // Připíše XP za dokončené kolo (se stropem na téma a den) a vrátí, kolik se opravdu připsalo.
@@ -509,6 +543,501 @@
         blokuj(ev);
       }
     }, true);
+  }
+
+  // ---------- odznaky (achievementy) ----------
+  //
+  // Každý odznak má podmínku nad „kontextem“ (XP, hvězdičky, rekordy, dny, kvízová kola…).
+  // Získané odznaky se ukládají se dnem získání do stavu účtu (s.odznaky) a už se neodebírají,
+  // ani když se později změní data (např. vyučující skryje téma).
+  // Tajné odznaky (tajny: true) se v přehledu neukazují, dokud je žák nezíská.
+
+  // Kapitoly podle rozcestníků ročníků (pro odznaky „všechny hvězdičky v kapitole“).
+  var KAPITOLY = {
+    uvod: ['prevody-jednotek', 'skladani-vektoru', 'kalkulacka-fx82cex'],
+    kinematika: ['prumerna-okamzita-rychlost', 'grafy-rovnomerneho-pohybu', 'grafy-rovnomerne-zrychleneho-pohybu', 'pohyb-po-kruznici'],
+    dynamika: ['sila', 'prvni-newtonuv-zakon', 'druhy-newtonuv-zakon', 'treti-newtonuv-zakon', 'hybnost', 'treci-sila', 'dostrediva-sila', 'neinercialni-soustavy'],
+    newton: ['prvni-newtonuv-zakon', 'druhy-newtonuv-zakon', 'treti-newtonuv-zakon'],
+    navody: ['zaokrouhlovani-vysledku', 'zpracovani-mereni', 'neprime-mereni'],
+    laborky: ['krabicka-multivitaminu', 'plastove-disky', 'va-charakteristika-diod'],
+    opticke: ['kulova-zrcadla', 'cocky', 'zorny-uhel-a-lupa', 'mikroskop', 'dalekohled'],
+    optik: ['kulova-zrcadla', 'cocky', 'zorny-uhel-a-lupa'],
+    pristroje: ['mikroskop', 'dalekohled'],
+    vlnova: ['difrakce-svetla', 'interference-svetla', 'polarizace-svetla'],
+    zareni: ['spektrum-em-zareni', 'druhy-zareni', 'spektra-latek', 'zareni-cerneho-telesa', 'zarovka-v-praxi'],
+    atomova: ['rozmery-v-mikrosvete', 'vazebna-energie', 'modely-atomu', 'spektrum-vodiku', 'bohruv-model', 'fotoelektricky-jev',
+      'vlnove-vlastnosti-castic', 'kvantova-mechanika', 'kvantova-cisla', 'laser', 'castice-a-interakce'],
+    kvantovy: ['bohruv-model', 'fotoelektricky-jev', 'kvantova-cisla'],
+    atom: ['modely-atomu', 'spektrum-vodiku', 'bohruv-model'],
+    teplo: ['prvni-termodynamicky-zakon'],
+    magnet: ['castice-v-magnetickem-poli']
+  };
+
+  function cit(s) {
+    if (!s.cit || typeof s.cit !== 'object') s.cit = {};
+    if (!s.cit.znaky || typeof s.cit.znaky !== 'object') s.cit.znaky = {};
+    return s.cit;
+  }
+
+  // Okolnosti aktivity (čas, datum, vzhled) pro tajné odznaky. Volá se při tréninku i v kvízu.
+  function zaznamenejZnaky(s) {
+    var c = cit(s), z = c.znaky, d = new Date(), h = d.getHours();
+    var md = (d.getMonth() + 1) + '-' + d.getDate();
+    if (h >= 22) z.sova = 1;
+    if (h < 4) z.pulnoc = 1;
+    if (h >= 5 && h < 7) z.ptace = 1;
+    if (h === 12 && d.getMinutes() < 15) z.poledne = 1;
+    if (md === '3-14') z.pi = 1;
+    if (md === '12-31' || md === '1-1') z.silvestr = 1;
+    if (md === '12-24') z.vanoce = 1;
+    if (d.getDay() === 5 && d.getDate() === 13) z.patek13 = 1;
+    if (document.documentElement.getAttribute('data-vzhled') === 'tmavy') z.tma = 1;
+    else z.svetlo = 1;
+    if (window.innerWidth && window.innerWidth < 600) z.mobil = 1;
+    else z.pocitac = 1;
+    // návrat po pauze aspoň 14 dní
+    var dnesni = dnes(d), posledni = null;
+    for (var k in s.dny) if (s.dny.hasOwnProperty(k) && k < dnesni && (!posledni || k > posledni)) posledni = k;
+    if (posledni && !s.dny[dnesni] && rozdilDni(posledni, dnesni) >= 14) z.navrat = 1;
+  }
+
+  // Témata otevřená dnes (pro odznak „Zvědavec“).
+  function zaznamenejDnesTema(s, page) {
+    var c = cit(s), d = dnes();
+    if (!c.dnesTemata || c.dnesTemata.d !== d) c.dnesTemata = { d: d, p: {} };
+    c.dnesTemata.p[page] = 1;
+  }
+
+  function rozdilDni(a, b) {
+    var pa = a.split('-'), pb = b.split('-');
+    var da = Date.UTC(+pa[0], +pa[1] - 1, +pa[2]), db = Date.UTC(+pb[0], +pb[1] - 1, +pb[2]);
+    return Math.round((db - da) / 86400000);
+  }
+
+  function kvizPocitadla(vyhra, srdicka) {
+    var s = stav();
+    if (!s) return;
+    var c = cit(s), page = strankaTady();
+    if (!c.kvizTemata || typeof c.kvizTemata !== 'object') c.kvizTemata = {};
+    if (!c.bezChybyTemata || typeof c.bezChybyTemata !== 'object') c.bezChybyTemata = {};
+    if (vyhra) {
+      c.kola = (c.kola || 0) + 1;
+      c.kvizTemata[page] = 1;
+      if (srdicka === PRAVIDLA.srdicek) { c.bezChyby = (c.bezChyby || 0) + 1; c.bezChybyTemata[page] = 1; c.bezChybyVRade = (c.bezChybyVRade || 0) + 1; }
+      else c.bezChybyVRade = 0;
+      c.maxBezChybyVRade = Math.max(c.maxBezChybyVRade || 0, c.bezChybyVRade || 0);
+      if (srdicka === 1) c.posledniZivot = (c.posledniZivot || 0) + 1;
+      if (c.posledniProhra === page) c.poProhre = 1;
+      if ((c.prohryVRade || 0) >= 3) c.fenix = 1;
+      c.prohryVRade = 0;
+      c.posledniProhra = null;
+      c.dnesKola = c.dnesKola && c.dnesKola.d === dnes() ? c.dnesKola : { d: dnes(), n: 0 };
+      c.dnesKola.n++;
+      c.maxKolDen = Math.max(c.maxKolDen || 0, c.dnesKola.n);
+    } else {
+      c.prohry = (c.prohry || 0) + 1;
+      c.prohryVRade = (c.prohryVRade || 0) + 1;
+      c.posledniProhra = page;
+      c.bezChybyVRade = 0;
+    }
+    ulozStav(s);
+  }
+
+  function pocetKlicu(o) { var n = 0; if (o) for (var k in o) if (o.hasOwnProperty(k)) n++; return n; }
+
+  // Všechno, z čeho se odznaky počítají, spočítané jednou.
+  function kontext(s) {
+    var c = { s: s, cit: cit(s) };
+    var tot = soucty(s);
+    c.xp = tot.xp; c.hvezdy = tot.hv; c.hvezdyMax = tot.hvMax;
+    c.uroven = uroven(tot.xp).n;
+    c.serieDnu = tot.serieDnu;
+    c.t = {};
+    c.maxSerie = 0; c.serie5 = 0; c.serie10 = 0; c.serie20 = 0; c.tri = 0; c.hraTemat = 0;
+    vsechnaTemata().forEach(function (p) {
+      var t = tema(p, s);
+      c.t[p.replace(/\.html$/, '')] = t;
+      c.maxSerie = Math.max(c.maxSerie, t.serie);
+      if (t.serie >= 5) c.serie5++;
+      if (t.serie >= 10) c.serie10++;
+      if (t.serie >= 20) c.serie20++;
+      if (t.max === 3 && t.hv === 3) c.tri++;
+      if (t.hra > 0) c.hraTemat++;
+    });
+    // hry na čas podle délky (disciplíny hra-60s, hra-u2-120s…)
+    c.hra = { 60: 0, 120: 0, 180: 0, 300: 0 };
+    var m = mapa();
+    for (var p in m) if (m.hasOwnProperty(p)) m[p].forEach(function (e) {
+      var r = /^hra.*-(\d+)s$/.exec(e.d);
+      if (r && c.hra[r[1]] !== undefined) c.hra[r[1]] = Math.max(c.hra[r[1]], nejlepsi(e));
+    });
+    c.hraUrovne = 0;
+    (m['prvni-termodynamicky-zakon.html'] || []).forEach(function (e) { if (/^hra-u3/.test(e.d) && nejlepsi(e) > 0) c.hraUrovne = 1; });
+    c.navstev = pocetKlicu(s.navstevy);
+    var dny = Object.keys(s.dny).sort();
+    c.dnu = dny.length;
+    c.maxZaDen = 0; c.nejSerieDnu = 0; c.vikend = false;
+    var run = 0, pred = null;
+    dny.forEach(function (d) {
+      c.maxZaDen = Math.max(c.maxZaDen, s.dny[d]);
+      run = pred && rozdilDni(pred, d) === 1 ? run + 1 : 1;
+      c.nejSerieDnu = Math.max(c.nejSerieDnu, run);
+      pred = d;
+      var pa = d.split('-'), dt = new Date(+pa[0], +pa[1] - 1, +pa[2]);
+      if (dt.getDay() === 6) { dt.setDate(dt.getDate() + 1); if (s.dny[dnes(dt)]) c.vikend = true; }
+    });
+    c.dnesTemat = c.cit.dnesTemata && c.cit.dnesTemata.d === dnes() ? pocetKlicu(c.cit.dnesTemata.p) : 0;
+    c.maxDnesTemat = Math.max(c.cit.maxDnesTemat || 0, c.dnesTemat);
+    c.cit.maxDnesTemat = c.maxDnesTemat;
+    c.kvizTemat = pocetKlicu(c.cit.kvizTemata);
+    c.bezChybyTemat = pocetKlicu(c.cit.bezChybyTemata);
+    c.odznaku = pocetKlicu(s.odznaky);
+    return c;
+  }
+
+  // Jsou v kapitole (seznamu témat) všechny viditelné stránky na plný počet hvězdiček?
+  function kapitolaHotova(c, klic) {
+    var list = KAPITOLY[klic] || [], aspon = false;
+    for (var i = 0; i < list.length; i++) {
+      if (skryta(list[i] + '.html')) continue;
+      var t = c.t[list[i]];
+      if (!t) continue;
+      aspon = true;
+      if (t.hv < t.max) return false;
+    }
+    return aspon;
+  }
+  function kapitolaPostup(c, klic) {
+    var list = KAPITOLY[klic] || [], m = 0, n = 0;
+    list.forEach(function (p) {
+      if (skryta(p + '.html') || !c.t[p]) return;
+      n += c.t[p].max; m += c.t[p].hv;
+    });
+    return [m, n];
+  }
+  function rocnikHotovy(c, dir) {
+    var d = slozky(), aspon = false;
+    for (var p in d) {
+      if (!d.hasOwnProperty(p) || d[p] !== dir || skryta(p)) continue;
+      var t = c.t[p.replace(/\.html$/, '')];
+      if (!t) continue;
+      aspon = true;
+      if (t.hv < t.max) return false;
+    }
+    return aspon;
+  }
+  function rocnikPostup(c, dir) {
+    var d = slozky(), m = 0, n = 0;
+    for (var p in d) {
+      if (!d.hasOwnProperty(p) || d[p] !== dir || skryta(p)) continue;
+      var t = c.t[p.replace(/\.html$/, '')];
+      if (t) { m += t.hv; n += t.max; }
+    }
+    return [m, n];
+  }
+  function rocnikNavstiven(c, dir) {
+    var d = slozky(), aspon = false;
+    for (var p in d) {
+      if (!d.hasOwnProperty(p) || d[p] !== dir || skryta(p)) continue;
+      aspon = true;
+      if (!c.s.navstevy[p]) return false;
+    }
+    return aspon;
+  }
+  function tri(c, p) { var t = c.t[p]; return !!(t && t.hv >= t.max); }
+
+  // Pomocné „továrny“ na odznaky s prahem a ukazatelem postupu.
+  function prah(id, ik, n, p, sk, hodnota, kolik, tajny) {
+    return { id: id, ik: ik, n: n, p: p, sk: sk, tajny: !!tajny,
+      f: function (c) { return hodnota(c) >= kolik; },
+      pr: tajny ? null : function (c) { return [Math.min(hodnota(c), kolik), kolik]; } };
+  }
+  function kapitola(id, ik, n, klic, sk, popis) {
+    return { id: id, ik: ik, n: n, p: popis, sk: sk,
+      f: function (c) { return kapitolaHotova(c, klic); },
+      pr: function (c) { return kapitolaPostup(c, klic); } };
+  }
+  function rocnik(id, ik, n, dir, popis) {
+    return { id: id, ik: ik, n: n, p: popis, sk: 'rocniky',
+      f: function (c) { return rocnikHotovy(c, dir); },
+      pr: function (c) { return rocnikPostup(c, dir); } };
+  }
+  function tajny(id, ik, n, p, f) { return { id: id, ik: ik, n: n, p: p, sk: 'tajne', tajny: true, f: f }; }
+  function znak(k) { return function (c) { return !!c.cit.znaky[k]; }; }
+
+  var SKUPINY_ODZNAKU = [
+    ['zacatky', 'Začátky'],
+    ['trenink', 'Tréninky a série'],
+    ['kviz', 'Kvíz se životy'],
+    ['hry', 'Hry na čas'],
+    ['pravidelnost', 'Pravidelnost'],
+    ['temata', 'Objevování témat'],
+    ['hvezdy', 'Hvězdičky'],
+    ['kapitoly', 'Kapitoly'],
+    ['rocniky', 'Ročníky'],
+    ['urovne', 'Úrovně a XP'],
+    ['sberatel', 'Sběratel'],
+    ['tajne', 'Tajné odznaky']
+  ];
+
+  var ODZNAKY = [
+    // Začátky
+    prah('prvni-krok', '👣', 'První krok', 'Otevři první téma.', 'zacatky', function (c) { return c.navstev; }, 1),
+    prah('zahrivaci-kolo', '🎯', 'Zahřívací kolo', 'Dokonči první kolo kvízu se životy.', 'zacatky', function (c) { return c.cit.kola || 0; }, 1),
+    prah('prvni-hvezda', '⭐', 'První hvězda', 'Získej první hvězdičku.', 'zacatky', function (c) { return c.hvezdy; }, 1),
+    prah('rozjezd', '🚀', 'Rozjezd', 'Dosáhni úrovně 2.', 'zacatky', function (c) { return c.uroven; }, 2),
+    prah('prvni-rekord', '📈', 'První rekord', 'Vytvoř si první rekord v tréninku nebo hře na čas.', 'zacatky', function (c) { return (c.cit.rekordy || 0) + c.maxSerie + c.hraTemat; }, 1),
+    prah('prvni-hra', '⏱️', 'Proti času', 'Dohraj první hru na čas.', 'zacatky', function (c) { return (c.cit.hry || 0) + c.hraTemat; }, 1),
+
+    // Tréninky a série
+    prah('petka', '✋', 'Pětka v řadě', 'Série 5 správných odpovědí v libovolném tréninku.', 'trenink', function (c) { return c.maxSerie; }, 5),
+    prah('desitka', '🔟', 'Desítka', 'Série 10 v libovolném tréninku.', 'trenink', function (c) { return c.maxSerie; }, 10),
+    prah('dvacitka', '🎳', 'Dvacítka', 'Série 20 v libovolném tréninku.', 'trenink', function (c) { return c.maxSerie; }, 20),
+    prah('neomylny', '🧠', 'Neomylný', 'Série 25 v libovolném tréninku.', 'trenink', function (c) { return c.maxSerie; }, 25),
+    prah('maratonec', '🏃', 'Maratonec', 'Série 50 v libovolném tréninku.', 'trenink', function (c) { return c.maxSerie; }, 50),
+    prah('stovka', '💯', 'Stovka', 'Série 100 v libovolném tréninku.', 'trenink', function (c) { return c.maxSerie; }, 100),
+    prah('vsestranny', '🧩', 'Všestranný', 'Série aspoň 5 v pěti různých tématech.', 'trenink', function (c) { return c.serie5; }, 5),
+    prah('polyhistor', '📚', 'Polyhistor', 'Série aspoň 5 v patnácti různých tématech.', 'trenink', function (c) { return c.serie5; }, 15),
+    prah('specialista', '🎓', 'Specialista', 'Série aspoň 10 v deseti různých tématech.', 'trenink', function (c) { return c.serie10; }, 10),
+    prah('expert', '🏵️', 'Expert', 'Série aspoň 20 v pěti různých tématech.', 'trenink', function (c) { return c.serie20; }, 5),
+    prah('rekordy-10', '📊', 'Lovec rekordů', 'Překonej svůj rekord 25krát.', 'trenink', function (c) { return c.cit.rekordy || 0; }, 25),
+    prah('rekordy-100', '🏅', 'Nenasytný', 'Překonej svůj rekord 200krát.', 'trenink', function (c) { return c.cit.rekordy || 0; }, 200),
+
+    // Kvíz se životy
+    prah('kola-5', '🎲', 'Kvízová rozcvička', 'Dokonči 5 kol kvízu.', 'kviz', function (c) { return c.cit.kola || 0; }, 5),
+    prah('kola-25', '🎰', 'Kvízový nadšenec', 'Dokonči 25 kol kvízu.', 'kviz', function (c) { return c.cit.kola || 0; }, 25),
+    prah('kola-100', '🏛️', 'Kvízová legenda', 'Dokonči 100 kol kvízu.', 'kviz', function (c) { return c.cit.kola || 0; }, 100),
+    prah('bez-skrabnuti', '🛡️', 'Bez škrábnutí', 'Dokonči kolo kvízu bez ztráty života.', 'kviz', function (c) { return c.cit.bezChyby || 0; }, 1),
+    prah('bez-chyby-10', '💎', 'Čistý štít', 'Dokonči 10 kol kvízu bez ztráty života.', 'kviz', function (c) { return c.cit.bezChyby || 0; }, 10),
+    prah('hattrick', '🎩', 'Kvízový hattrick', 'Kolo bez chyby ve třech různých tématech.', 'kviz', function (c) { return c.bezChybyTemat; }, 3),
+    prah('bez-chyby-v-rade', '🔗', 'Tři v řadě', 'Tři kola bez chyby hned po sobě.', 'kviz', function (c) { return c.cit.maxBezChybyVRade || 0; }, 3),
+    prah('kviz-temata-5', '🚩', 'Kvízový cestovatel', 'Dokonči kolo kvízu v pěti různých tématech.', 'kviz', function (c) { return c.kvizTemat; }, 5),
+    prah('kviz-temata-20', '🌍', 'Kvízový světoběžník', 'Dokonči kolo kvízu ve dvaceti různých tématech.', 'kviz', function (c) { return c.kvizTemat; }, 20),
+    prah('nevzdavam', '💪', 'Nevzdávám se', 'Po prohraném kole dokonči kolo kvízu téhož tématu.', 'kviz', function (c) { return c.cit.poProhre ? 1 : 0; }, 1),
+    prah('kola-den', '📆', 'Kvízový den', 'Dokonči pět kol kvízu v jednom dni.', 'kviz', function (c) { return c.cit.maxKolDen || 0; }, 5),
+
+    // Hry na čas
+    prah('rychle-prsty', '⚡', 'Rychlé prsty', 'Aspoň 10 bodů ve hře na 60 s.', 'hry', function (c) { return c.hra[60]; }, 10),
+    prah('blesk', '🌩️', 'Blesk', 'Aspoň 20 bodů ve hře na 60 s.', 'hry', function (c) { return c.hra[60]; }, 20),
+    prah('dve-minuty', '⏲️', 'Dvě minuty slávy', 'Aspoň 20 bodů ve hře na 120 s.', 'hry', function (c) { return c.hra[120]; }, 20),
+    prah('tri-minuty', '🕒', 'Tři minuty soustředění', 'Aspoň 25 bodů ve hře na 180 s.', 'hry', function (c) { return c.hra[180]; }, 25),
+    prah('vytrvalec', '🧗', 'Vytrvalec', 'Získej body ve hře na 300 s.', 'hry', function (c) { return c.hra[300]; }, 1),
+    prah('pet-minut', '🏔️', 'Pět minut na vrcholu', 'Aspoň 40 bodů ve hře na 300 s.', 'hry', function (c) { return c.hra[300]; }, 40),
+    prah('rekordman', '🏆', 'Rekordman', 'Překonej svůj rekord ve hře na čas třikrát.', 'hry', function (c) { return c.cit.rekordyHra || 0; }, 3),
+    prah('hrac', '🎮', 'Hráč', 'Získej body ve hrách na čas ve třech různých tématech.', 'hry', function (c) { return c.hraTemat; }, 3),
+    prah('hry-20', '🕹️', 'Herní maraton', 'Dohraj 20 her na čas.', 'hry', function (c) { return c.cit.hry || 0; }, 20),
+    prah('termo-u3', '♨️', 'Horká hlava', 'Získej body ve hře na čas na nejvyšší úrovni (1. termodynamický zákon).', 'hry', function (c) { return c.hraUrovne; }, 1),
+
+    // Pravidelnost
+    prah('dny-3', '🔥', 'Tři dny v řadě', 'Trénuj tři dny po sobě.', 'pravidelnost', function (c) { return c.nejSerieDnu; }, 3),
+    prah('dny-7', '📅', 'Týden fyziky', 'Trénuj sedm dní po sobě.', 'pravidelnost', function (c) { return c.nejSerieDnu; }, 7),
+    prah('dny-14', '🗓️', 'Dva týdny', 'Trénuj čtrnáct dní po sobě.', 'pravidelnost', function (c) { return c.nejSerieDnu; }, 14),
+    prah('dny-30', '🌕', 'Dlouhý dech', 'Trénuj třicet dní po sobě.', 'pravidelnost', function (c) { return c.nejSerieDnu; }, 30),
+    prah('dnu-10', '✅', 'Deset dní', 'Trénuj celkem deset různých dní.', 'pravidelnost', function (c) { return c.dnu; }, 10),
+    prah('dnu-50', '📘', 'Padesát dní', 'Trénuj celkem padesát různých dní.', 'pravidelnost', function (c) { return c.dnu; }, 50),
+    prah('dnu-100', '📗', 'Sto dní', 'Trénuj celkem sto různých dní.', 'pravidelnost', function (c) { return c.dnu; }, 100),
+    prah('vikend', '🛋️', 'Víkendový fyzik', 'Trénuj v sobotu i v neděli téhož víkendu.', 'pravidelnost', function (c) { return c.vikend ? 1 : 0; }, 1),
+    prah('pilny-den', '🐝', 'Pilný den', 'Deset tréninkových záznamů nebo kol kvízu v jednom dni.', 'pravidelnost', function (c) { return c.maxZaDen; }, 10),
+
+    // Objevování témat
+    prah('zvedavec', '🔍', 'Zvědavec', 'Otevři pět různých témat v jednom dni.', 'temata', function (c) { return c.maxDnesTemat; }, 5),
+    prah('pruzkumnik', '🧭', 'Průzkumník', 'Otevři 10 různých témat.', 'temata', function (c) { return c.navstev; }, 10),
+    prah('cestovatel', '🗺️', 'Cestovatel', 'Otevři 25 různých témat.', 'temata', function (c) { return c.navstev; }, 25),
+    prah('objevitel', '🛸', 'Objevitel', 'Otevři 40 různých témat.', 'temata', function (c) { return c.navstev; }, 40),
+    { id: 'navst-kvinta', ik: '🚲', n: 'Kvintou křížem krážem', p: 'Otevři všechna témata kvinty.', sk: 'temata', f: function (c) { return rocnikNavstiven(c, 'kvinta'); } },
+    { id: 'navst-oktava', ik: '🛰️', n: 'Oktávou křížem krážem', p: 'Otevři všechna témata oktávy.', sk: 'temata', f: function (c) { return rocnikNavstiven(c, 'oktava'); } },
+    { id: 'navst-mereni', ik: '🧰', n: 'Měřič', p: 'Otevři všechna témata sekce Měření.', sk: 'temata', f: function (c) { return rocnikNavstiven(c, 'mereni'); } },
+
+    // Hvězdičky
+    prah('hvezdy-10', '🌟', 'Hvězdná desítka', 'Získej 10 hvězdiček.', 'hvezdy', function (c) { return c.hvezdy; }, 10),
+    prah('hvezdy-25', '✨', 'Souhvězdí', 'Získej 25 hvězdiček.', 'hvezdy', function (c) { return c.hvezdy; }, 25),
+    prah('hvezdy-50', '🌌', 'Mléčná dráha', 'Získej 50 hvězdiček.', 'hvezdy', function (c) { return c.hvezdy; }, 50),
+    prah('hvezdy-100', '🪐', 'Galaxie', 'Získej 100 hvězdiček.', 'hvezdy', function (c) { return c.hvezdy; }, 100),
+    prah('tri-1', '🥉', 'Tři hvězdy', 'Získej u jednoho tématu všechny tři hvězdičky.', 'hvezdy', function (c) { return c.tri; }, 1),
+    prah('tri-5', '🥈', 'Pět dokonalých', 'Tři hvězdičky u pěti témat.', 'hvezdy', function (c) { return c.tri; }, 5),
+    prah('tri-15', '🥇', 'Patnáct dokonalých', 'Tři hvězdičky u patnácti témat.', 'hvezdy', function (c) { return c.tri; }, 15),
+    prah('tri-30', '👑', 'Třicet dokonalých', 'Tři hvězdičky u třiceti témat.', 'hvezdy', function (c) { return c.tri; }, 30),
+
+    // Kapitoly
+    kapitola('kap-uvod', '🧮', 'Pevné základy', 'uvod', 'kapitoly', 'Všechny hvězdičky v kapitole Úvod (kvinta).'),
+    kapitola('kap-kinematika', '🏎️', 'Mistr pohybu', 'kinematika', 'kapitoly', 'Všechny hvězdičky v kapitole Kinematika.'),
+    kapitola('kap-dynamika', '⚙️', 'Mistr sil', 'dynamika', 'kapitoly', 'Všechny hvězdičky v kapitole Dynamika.'),
+    kapitola('kap-newton', '🍎', 'Newtonovec', 'newton', 'kapitoly', 'Všechny hvězdičky u všech tří Newtonových zákonů.'),
+    kapitola('kap-navody', '📐', 'Pečlivý počtář', 'navody', 'kapitoly', 'Všechny hvězdičky v Návodech (zaokrouhlování, zpracování a nepřímé měření).'),
+    kapitola('kap-laborky', '🧪', 'Laborant', 'laborky', 'kapitoly', 'Všechny hvězdičky u laboratorních prací v sekci Měření.'),
+    kapitola('kap-opticke', '🔬', 'Mistr optických soustav', 'opticke', 'kapitoly', 'Všechny hvězdičky v kapitole Optické soustavy.'),
+    kapitola('kap-optik', '👓', 'Optik', 'optik', 'kapitoly', 'Všechny hvězdičky u zrcadel, čoček a lupy.'),
+    kapitola('kap-pristroje', '🔭', 'Pozorovatel', 'pristroje', 'kapitoly', 'Všechny hvězdičky u mikroskopu i dalekohledu.'),
+    kapitola('kap-vlnova', '🌊', 'Vlnař', 'vlnova', 'kapitoly', 'Všechny hvězdičky v kapitole Vlnová optika.'),
+    kapitola('kap-zareni', '🌈', 'Paprsek', 'zareni', 'kapitoly', 'Všechny hvězdičky v kapitole Elektromagnetické záření.'),
+    kapitola('kap-atomova', '☢️', 'Mistr mikrosvěta', 'atomova', 'kapitoly', 'Všechny hvězdičky v kapitole Atomová a částicová fyzika.'),
+    kapitola('kap-kvantovy', '🌀', 'Kvantový skok', 'kvantovy', 'kapitoly', 'Všechny hvězdičky u Bohrova modelu, fotoelektrického jevu a kvantových čísel.'),
+    kapitola('kap-atom', '🧿', 'Stavitel atomu', 'atom', 'kapitoly', 'Všechny hvězdičky u modelů atomu, spektra vodíku a Bohrova modelu.'),
+    kapitola('kap-teplo', '🌡️', 'Termodynamik', 'teplo', 'kapitoly', 'Všechny hvězdičky u 1. termodynamického zákona.'),
+    kapitola('kap-magnet', '🧲', 'Magnetik', 'magnet', 'kapitoly', 'Všechny hvězdičky u částic v magnetickém poli.'),
+
+    // Ročníky
+    rocnik('roc-mereni', '📏', 'Měření hotové', 'mereni', 'Všechny hvězdičky v sekci Měření.'),
+    rocnik('roc-kvinta', '5️⃣', 'Kvinta hotová', 'kvinta', 'Všechny hvězdičky v kvintě.'),
+    rocnik('roc-sexta', '6️⃣', 'Sexta hotová', 'sexta', 'Všechny hvězdičky v sextě.'),
+    rocnik('roc-septima', '7️⃣', 'Septima hotová', 'septima', 'Všechny hvězdičky v septimě.'),
+    rocnik('roc-oktava', '8️⃣', 'Oktáva hotová', 'oktava', 'Všechny hvězdičky v oktávě.'),
+    { id: 'kompletista', ik: '🎖️', n: 'Kompletista', p: 'Všechny hvězdičky na celém webu.', sk: 'rocniky',
+      f: function (c) { return c.hvezdyMax > 0 && c.hvezdy >= c.hvezdyMax; },
+      pr: function (c) { return [c.hvezdy, c.hvezdyMax]; } },
+
+    // Úrovně a XP
+    prah('lvl-5', '🔹', 'Elektron', 'Dosáhni úrovně 5.', 'urovne', function (c) { return c.uroven; }, 5),
+    prah('lvl-10', '🔸', 'Proton', 'Dosáhni úrovně 10.', 'urovne', function (c) { return c.uroven; }, 10),
+    prah('lvl-15', '🟠', 'Jádro', 'Dosáhni úrovně 15.', 'urovne', function (c) { return c.uroven; }, 15),
+    prah('lvl-20', '⚛️', 'Atomík', 'Dosáhni úrovně 20.', 'urovne', function (c) { return c.uroven; }, 20),
+    prah('lvl-25', '☀️', 'Hvězda', 'Dosáhni úrovně 25.', 'urovne', function (c) { return c.uroven; }, 25),
+    prah('xp-1000', '💡', 'Tisícovka', 'Nasbírej 1 000 XP.', 'urovne', function (c) { return c.xp; }, 1000),
+    prah('xp-5000', '🔋', 'Pět tisíc', 'Nasbírej 5 000 XP.', 'urovne', function (c) { return c.xp; }, 5000),
+    prah('xp-10000', '💥', 'Deset tisíc', 'Nasbírej 10 000 XP.', 'urovne', function (c) { return c.xp; }, 10000),
+
+    // Sběratel
+    prah('sber-10', '🎒', 'Sběratel', 'Získej 10 odznaků.', 'sberatel', function (c) { return c.odznaku; }, 10),
+    prah('sber-25', '🧳', 'Vášnivý sběratel', 'Získej 25 odznaků.', 'sberatel', function (c) { return c.odznaku; }, 25),
+    prah('sber-50', '🏺', 'Muzejník', 'Získej 50 odznaků.', 'sberatel', function (c) { return c.odznaku; }, 50),
+    prah('sber-75', '🗿', 'Kurátor', 'Získej 75 odznaků.', 'sberatel', function (c) { return c.odznaku; }, 75),
+
+    // Tajné
+    tajny('posledni-zivot', '❤️‍🩹', 'Na poslední život', 'Kolo kvízu dokončené s jediným zbývajícím životem.', function (c) { return (c.cit.posledniZivot || 0) >= 1; }),
+    tajny('fenix', '🐦‍🔥', 'Fénix', 'Dokončené kolo kvízu hned po třech prohraných kolech za sebou.', function (c) { return !!c.cit.fenix; }),
+    tajny('houzevnaty', '🪨', 'Houževnatý', 'Deset prohraných kol kvízu, a pořád to zkoušíš.', function (c) { return (c.cit.prohry || 0) >= 10; }),
+    tajny('sova', '🦉', 'Noční sova', 'Trénink po desáté večer.', znak('sova')),
+    tajny('pulnoc', '🧛', 'Půlnoční fyzik', 'Trénink mezi půlnocí a čtvrtou ráno. Nezapomeň se vyspat!', znak('pulnoc')),
+    tajny('ptace', '🐓', 'Ranní ptáče', 'Trénink mezi pátou a sedmou ráno.', znak('ptace')),
+    tajny('poledne', '🕛', 'Přesně v poledne', 'Trénink ve čtvrthodině po dvanácté.', znak('poledne')),
+    tajny('pi', '🥧', 'Den π', 'Trénink 14. března: Den π a narozeniny Alberta Einsteina.', znak('pi')),
+    tajny('silvestr', '🎆', 'Fyzika do nového roku', 'Trénink na Silvestra nebo na Nový rok.', znak('silvestr')),
+    tajny('vanoce', '🎄', 'Štědrý fyzik', 'Trénink na Štědrý den.', znak('vanoce')),
+    tajny('patek13', '🐈‍⬛', 'Pátek třináctého', 'Trénink v pátek třináctého. Pověry neplatí, fyzika ano.', znak('patek13')),
+    tajny('tma', '🌑', 'Temná strana', 'Trénink v tmavém vzhledu.', znak('tma')),
+    tajny('obe-strany', '☯️', 'Obě strany', 'Trénink ve světlém i v tmavém vzhledu.', function (c) { return !!(c.cit.znaky.tma && c.cit.znaky.svetlo); }),
+    tajny('kapsa', '📱', 'Fyzika do kapsy', 'Trénink na mobilu i na počítači.', function (c) { return !!(c.cit.znaky.mobil && c.cit.znaky.pocitac); }),
+    tajny('navrat', '🔁', 'Zpátky ve hře', 'Návrat k tréninku po pauze aspoň dvou týdnů.', znak('navrat')),
+    tajny('presne-100', '🎱', 'Přesná trefa', 'Přesně kulatý počet XP: násobek 1 000.', function (c) { return c.xp > 0 && c.xp % 1000 === 0; }),
+    tajny('sedm-sedm', '🍀', 'Sedm a sedm', 'Nejlepší série v tréninku je přesně 77.', function (c) { return c.maxSerie === 77; }),
+    tajny('svetlo', '🌠', 'Rychlost světla', 'Série aspoň 30 v tréninku k elektromagnetickému záření.', function (c) { return !!(c.t['spektrum-em-zareni'] && c.t['spektrum-em-zareni'].serie >= 30); }),
+    tajny('foton', '🔆', 'Foton v cíli', 'Tři hvězdičky u fotoelektrického jevu i laseru.', function (c) { return tri(c, 'fotoelektricky-jev') && tri(c, 'laser'); }),
+    tajny('kun', '🐴', 'Akce a reakce', 'Tři hvězdičky u třetího Newtonova zákona.', function (c) { return tri(c, 'treti-newtonuv-zakon'); }),
+    tajny('superrychlik', '🐆', 'Superrychlík', 'Aspoň 30 bodů ve hře na 60 s.', function (c) { return c.hra[60] >= 30; })
+  ];
+
+  // Prověří podmínky a zapíše nově získané odznaky; vrátí jejich seznam.
+  function zkontrolujOdznaky(s) {
+    if (!s) return [];
+    if (!s.odznaky || typeof s.odznaky !== 'object') s.odznaky = {};
+    var nove = [];
+    // Dvakrát: odznaky „Sběratel“ závisí na počtu odznaků získaných v prvním průchodu.
+    for (var kolo = 0; kolo < 2; kolo++) {
+      var c = kontext(s);
+      ODZNAKY.forEach(function (o) {
+        if (s.odznaky[o.id]) return;
+        var ok = false;
+        try { ok = !!o.f(c); } catch (e) {}
+        if (ok) { s.odznaky[o.id] = dnes(); nove.push(o); }
+      });
+    }
+    ulozStav(s);
+    return nove;
+  }
+
+  function pocetOdznaku(s) {
+    var z = 0, vid = 0, taj = 0, tajZ = 0;
+    var o = (s && s.odznaky) || {};
+    ODZNAKY.forEach(function (d) {
+      if (d.tajny) { taj++; if (o[d.id]) { tajZ++; z++; vid++; } }
+      else { vid++; if (o[d.id]) z++; }
+    });
+    return { ziskano: z, viditelnych: vid, tajnych: taj, tajnychZiskano: tajZ, celkem: ODZNAKY.length };
+  }
+
+  function oznamOdznaky(nove) {
+    if (nove.length > 3) {
+      oznameni('Nové odznaky: ' + nove.length, nove.slice(0, 3).map(function (o) { return o.n; }).join(', ') + '…', 'radost');
+      return;
+    }
+    nove.forEach(function (o) {
+      oznameni((o.tajny ? 'Tajný odznak: ' : 'Odznak: ') + o.n, o.p, null, o.ik);
+    });
+  }
+
+  function datum(d) {
+    var p = String(d || '').split('-');
+    return p.length === 3 ? (+p[2]) + '. ' + (+p[1]) + '. ' + p[0] : '';
+  }
+
+  var dialog = null;
+  function otevriOdznaky() {
+    var s = stav();
+    if (!s || !document.body) return;
+    zkontrolujOdznaky(s);
+    var c = kontext(s), poc = pocetOdznaku(s);
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.className = 'hra-odz-dlg';
+      dialog.addEventListener('click', function (ev) { if (ev.target === dialog) dialog.close(); });
+      document.body.appendChild(dialog);
+    }
+    dialog.innerHTML = '';
+    var hl = el('div', 'hra-odz-hlava');
+    var ik = el('span', 'hra-odz-hlava-ik'); ik.innerHTML = atomik(48, 'radost');
+    hl.appendChild(ik);
+    var ht = el('div');
+    ht.appendChild(el('h2', null, 'Moje odznaky'));
+    ht.appendChild(el('p', null, 'Získáno ' + poc.ziskano + ' z ' + poc.viditelnych + ' · tajných nalezeno ' + poc.tajnychZiskano + ' z ' + poc.tajnych));
+    hl.appendChild(ht);
+    var zav = el('button', 'hra-odz-zavrit', '×');
+    zav.type = 'button'; zav.setAttribute('aria-label', 'Zavřít');
+    zav.addEventListener('click', function () { dialog.close(); });
+    hl.appendChild(zav);
+    dialog.appendChild(hl);
+
+    var telo = el('div', 'hra-odz-telo');
+    SKUPINY_ODZNAKU.forEach(function (sk) {
+      var vSkupine = ODZNAKY.filter(function (o) { return o.sk === sk[0]; });
+      var ukazat = vSkupine.filter(function (o) { return !o.tajny || s.odznaky[o.id]; });
+      var sekce = el('section', 'hra-odz-sk');
+      var z = vSkupine.filter(function (o) { return s.odznaky[o.id]; }).length;
+      sekce.appendChild(el('h3', null, sk[1] + ' · ' + z + ' / ' + (sk[0] === 'tajne' ? vSkupine.length : ukazat.length)));
+      if (sk[0] === 'tajne') {
+        sekce.appendChild(el('p', 'hra-odz-tajne-txt', z < vSkupine.length
+          ? 'Tajné odznaky se ukážou, až je získáš. Zbývá ještě ' + (vSkupine.length - z) + '. Zkoušej různé věci!'
+          : 'Všechny tajné odznaky jsou nalezené!'));
+      }
+      var mrizka = el('div', 'hra-odz-mrizka');
+      ukazat.forEach(function (o) {
+        var ma = !!s.odznaky[o.id];
+        var k = el('div', 'hra-odz' + (ma ? ' ma' : ''));
+        k.appendChild(el('span', 'hra-odz-ik', o.ik));
+        var tx = el('div', 'hra-odz-tx');
+        tx.appendChild(el('b', null, o.n));
+        tx.appendChild(el('span', null, o.p));
+        if (ma) tx.appendChild(el('small', null, 'Získáno ' + datum(s.odznaky[o.id])));
+        else if (o.pr) {
+          var pr = null;
+          try { pr = o.pr(c); } catch (e) {}
+          if (pr && pr[1] > 0) {
+            var bar = el('span', 'hra-odz-bar'); var i = el('i');
+            i.style.width = Math.round(100 * Math.min(pr[0], pr[1]) / pr[1]) + '%';
+            bar.appendChild(i);
+            tx.appendChild(bar);
+            tx.appendChild(el('small', null, cislo(pr[0]) + ' / ' + cislo(pr[1])));
+          }
+        }
+        k.appendChild(tx);
+        mrizka.appendChild(k);
+      });
+      if (ukazat.length) sekce.appendChild(mrizka);
+      telo.appendChild(sekce);
+    });
+    dialog.appendChild(telo);
+    if (dialog.showModal) { if (!dialog.open) dialog.showModal(); }
+    else dialog.setAttribute('open', '');
+    zav.focus();
   }
 
   // ---------- lišta a panely ----------
@@ -571,6 +1100,14 @@
     var hv = el('span', 'hra-stat hra-hv', '★ ' + t.hv + ' / ' + t.hvMax);
     hv.title = 'Hvězdičky za všechna témata';
     bar.appendChild(hv);
+    var oz = el('button', 'hra-stat hra-odz-btn');
+    oz.type = 'button';
+    var poc = pocetOdznaku(s);
+    oz.textContent = '🏅 ' + poc.ziskano + ' / ' + poc.viditelnych;
+    oz.title = 'Moje odznaky';
+    oz.setAttribute('aria-label', 'Moje odznaky: ' + poc.ziskano + ' z ' + poc.viditelnych);
+    oz.addEventListener('click', otevriOdznaky);
+    bar.appendChild(oz);
     bar.appendChild(el('span', 'hra-stat hra-celkem', cislo(t.xp) + ' XP celkem'));
     return bar;
   }
@@ -685,7 +1222,11 @@
     if (u && lsGet(K_CEKA)) {
       lsDel(K_CEKA);
       var s = stav();
-      if (!s.zap) { s.zap = true; ulozStav(s); setTimeout(uvitani, 400); }
+      if (!s.zap) {
+        s.zap = true; ulozStav(s);
+        var nOdz = zkontrolujOdznaky(s).length;
+        setTimeout(function () { uvitani(nOdz); }, 400);
+      }
     }
     if (u) zaznamenejNavstevu();
     napojReport();
@@ -714,7 +1255,9 @@
     pravidla: PRAVIDLA,
     _tema: function (p) { var s = stav(); return s ? tema(p, s) : null; },
     _soucty: function () { var s = stav(); return s ? soucty(s) : null; },
-    _uroven: uroven
+    _uroven: uroven,
+    odznaky: function () { return ODZNAKY; },
+    otevriOdznaky: function () { otevriOdznaky(); }
   };
 
   napojUdalosti();
