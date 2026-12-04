@@ -1073,12 +1073,14 @@
   }
 
   // Denní výzva: každý den (pro každého žáka jinak) jedno téma s tréninkem.
-  // Přihlášený žák s rozpoznanou třídou dostane jen téma svého ročníku, a když tam už nic
+  // Přihlášený žák se zadaným ročníkem (nebo s rozpoznanou třídou) dostane jen téma svého ročníku, a když tam už nic
   // k procvičení nezbývá, téma z nižšího ročníku. Nikdy ne z vyššího ročníku.
   function denniVyzva(s) {
     var kandidati = Object.keys(mapa()).filter(function (p) { return jeTema(p) && !skryta(p); });
     if (!kandidati.length) return null;
-    var rocnik = rocnikZTridy((uzivatel() || {}).className);
+    // Ročník zadaný při registraci (nebo v účtu) má přednost, jinak se odhadne z třídy.
+    var a = auth(), u = uzivatel() || {};
+    var rocnik = (a && a.getRocnik && a.getRocnik(u)) || rocnikZTridy(u.className);
     var skupiny;
     if (rocnik) {
       kandidati = kandidati.filter(function (p) { var r = rocnikTematu(p); return r && r <= rocnik; });

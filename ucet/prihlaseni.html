@@ -44,7 +44,7 @@
   font-weight:600;
   margin-bottom:6px;
 }
-.field input{
+.field input, .field select{
   width:100%;
   font-family:'IBM Plex Sans', sans-serif;
   font-size:1rem;
@@ -54,7 +54,8 @@
   background:var(--paper);
   color:var(--ink);
 }
-.field input:focus{ outline:2px solid var(--focus); outline-offset:1px; border-color:transparent; background:var(--surface); }
+.field select{ cursor:pointer; }
+.field input:focus, .field select:focus{ outline:2px solid var(--focus); outline-offset:1px; border-color:transparent; background:var(--surface); }
 .check{
   display:flex;
   align-items:flex-start;
@@ -112,6 +113,7 @@ fieldset:disabled input{ opacity:.6; }
 
 .note{ margin-top:0; font-size:0.86rem; line-height:1.5; margin-bottom:18px; }
 
+.acct-rocnik{ max-width:340px; margin:18px 0 20px; }
 .acct-head{
   display:flex;
   justify-content:space-between;
@@ -242,6 +244,17 @@ footer{ margin-top:40px; }
           <input id="reg-class" name="trida" autocomplete="off" maxlength="20" required placeholder="např. 4.A">
         </div>
         <div class="field">
+          <label for="reg-rocnik">Ročník</label>
+          <select id="reg-rocnik" name="rocnik" required>
+            <option value="">Vyberte ročník…</option>
+            <option value="1">Kvinta / 1. ročník</option>
+            <option value="2">Sexta / 2. ročník</option>
+            <option value="3">Septima / 3. ročník</option>
+            <option value="4">Oktáva / 4. ročník</option>
+          </select>
+          <div class="hint">Každého 1. září se ročník sám posune o jeden výš.</div>
+        </div>
+        <div class="field">
           <label for="reg-password">Heslo</label>
           <input id="reg-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
           <div class="hint">Alespoň 8 znaků. Nepoužívejte stejné heslo jako jinde.</div>
@@ -354,6 +367,18 @@ footer{ margin-top:40px; }
         </div>
       </div>
 
+      <div class="field acct-rocnik">
+        <label for="acct-rocnik">Ročník</label>
+        <select id="acct-rocnik">
+          <option value="">Nezadáno</option>
+          <option value="1">Kvinta / 1. ročník</option>
+          <option value="2">Sexta / 2. ročník</option>
+          <option value="3">Septima / 3. ročník</option>
+          <option value="4">Oktáva / 4. ročník</option>
+        </select>
+        <div class="hint" id="acct-rocnik-hint">Každého 1. září se ročník sám posune o jeden výš.</div>
+      </div>
+
       <div class="section-tag">Moje nejlepší výsledky</div>
       <div id="results"><div class="empty">Načítám…</div></div>
 
@@ -455,6 +480,15 @@ footer{ margin-top:40px; }
     }).then(function(){ busy(f, false); });
   });
 
+  // ---- ročník v účtu ----
+  $('acct-rocnik').addEventListener('change', function(){
+    var r = +this.value;
+    var hint = $('acct-rocnik-hint');
+    if(r && Auth.setRocnik(r)){
+      hint.textContent = 'Uloženo: ' + Auth.rocnikNazev(r) + '. Každého 1. září se ročník sám posune o jeden výš.';
+    }
+  });
+
   // ---- registrace ----
   // Registrace ve dvou krocích: 1) údaje → kód na e-mail, 2) zadání kódu → účet.
   var regStep = 1;
@@ -463,6 +497,7 @@ footer{ margin-top:40px; }
       email: $('reg-email').value.trim().toLowerCase(),
       jmeno: $('reg-name').value.trim().replace(/\s+/g,' '),
       trida: $('reg-class').value.trim().replace(/\s+/g,' '),
+      rocnik: +$('reg-rocnik').value || 0,
       password: $('reg-password').value
     };
   }
@@ -478,7 +513,7 @@ footer{ margin-top:40px; }
   function sendCode(f){
     var d = regData();
     feedback(f); busy(f, true);
-    return Auth.registerStart(d.email, d.jmeno, d.trida).then(function(res){
+    return Auth.registerStart(d.email, d.jmeno, d.trida, d.rocnik).then(function(res){
       $('reg-sent').textContent = 'Na adresu ' + res.email + ' jsme poslali 6místný ověřovací kód. Platí ' +
         res.validMinutes + ' minut. Pokud nepřišel, podívejte se i do spamu.';
       setRegStep(2);
@@ -497,7 +532,7 @@ footer{ margin-top:40px; }
     var f = this;
     var d = regData();
     if(regStep===1){
-      if(!d.email || !d.jmeno || !d.trida || !d.password){ feedback(f, 'bad', 'Vyplňte všechna pole.'); return; }
+      if(!d.email || !d.jmeno || !d.trida || !d.rocnik || !d.password){ feedback(f, 'bad', 'Vyplňte všechna pole.'); return; }
       if(!/^[^@\s]+@gym-kt\.cz$/.test(d.email)){ feedback(f, 'bad', 'Použijte prosím školní e-mail končící @gym-kt.cz.'); return; }
       if(d.jmeno.split(' ').length<2){ feedback(f, 'bad', 'Zadejte prosím jméno i příjmení (např. Jana Nováková).'); return; }
       if(/[^A-Za-zÀ-ž '’-]/.test(d.jmeno)){ feedback(f, 'bad', 'Jméno a příjmení smí obsahovat jen písmena.'); return; }
@@ -510,7 +545,7 @@ footer{ margin-top:40px; }
     var kod = $('reg-code').value;
     if(!/^\d{6}$/.test(kod)){ feedback(f, 'bad', 'Zadejte 6místný kód z e-mailu.'); return; }
     feedback(f); busy(f, true);
-    Auth.registerFinish(d.email, kod, d.jmeno, d.trida, d.password, $('reg-remember').checked).then(function(user){
+    Auth.registerFinish(d.email, kod, d.jmeno, d.trida, d.password, $('reg-remember').checked, d.rocnik).then(function(user){
       $('reg-password').value = ''; $('reg-password2').value = '';
       afterAuth(user);
     }, function(err){
@@ -672,6 +707,8 @@ footer{ margin-top:40px; }
     $('acct-sub').textContent = [user.className, user.email || user.username, user.role==='admin' ? 'administrátor' : '']
       .filter(Boolean).join(' · ');
     show($('btn-admin'), user.role==='admin');
+    var roc = Auth.getRocnik ? Auth.getRocnik(user) : null;
+    $('acct-rocnik').value = roc ? String(roc) : '';
     show($('btn-show-delete'), user.role!=='admin');
     if(next){ $('btn-continue').href = Auth.pageUrl(next); show($('btn-continue'), !user.mustChangePassword); }
 

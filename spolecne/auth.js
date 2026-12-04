@@ -497,17 +497,56 @@
   }
 
   // Registrace krok 1: server ověří údaje a pošle na školní e-mail ověřovací kód.
-  function registerStart(email, jmeno, trida) {
-    return api('registerStart', { email: email, jmeno: jmeno, trida: trida });
+  function registerStart(email, jmeno, trida, rocnik) {
+    var d = { email: email, jmeno: jmeno, trida: trida };
+    if (rocnik) { d.rocnik = rocnik; d.rocnikRok = skolniRok(); }
+    return api('registerStart', d);
   }
 
   // Registrace krok 2: ověření kódu z e-mailu a založení účtu (rovnou přihlásí).
-  function registerFinish(email, kod, jmeno, trida, password, remember) {
+  function registerFinish(email, kod, jmeno, trida, password, remember, rocnik) {
     remember = remember === true;
-    return api('registerFinish', { email: email, kod: kod, jmeno: jmeno, trida: trida, password: password, remember: remember }).then(function (res) {
+    var d = { email: email, kod: kod, jmeno: jmeno, trida: trida, password: password, remember: remember };
+    if (rocnik) { d.rocnik = rocnik; d.rocnikRok = skolniRok(); }
+    return api('registerFinish', d).then(function (res) {
       setSession(res.token, res.user, remember);
+      if (rocnik && res.user) setRocnik(rocnik, res.user);
       return afterLogin(res.user, res);
     });
+  }
+
+  // ---------- ročník (kvinta = 1 … oktáva = 4) ----------
+  // Ukládá se ročník a školní rok, ve kterém platil. Aktuální ročník se z nich dopočítá:
+  // každého 1. září se automaticky zvýší o jeden (kvinta → sexta → septima → oktáva),
+  // po oktávě zůstává oktáva. Pokud server ročník u uživatele vrací (user.rocnik, user.rocnikRok),
+  // má přednost; jinak se použije údaj uložený v tomto prohlížeči.
+  var ROCNIKY = ['Kvinta / 1. ročník', 'Sexta / 2. ročník', 'Septima / 3. ročník', 'Oktáva / 4. ročník'];
+  function skolniRok(d) {
+    d = d || new Date();
+    return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; // září = měsíc 8
+  }
+  function rocnikKlic(user) { return 'fyzika-rocnik:' + user.id; }
+  function ulozenyRocnik(user) {
+    user = user || getUser();
+    if (!user) return null;
+    var r = +user.rocnik, rok = +user.rocnikRok;
+    if (!(r >= 1 && r <= 4 && rok > 2000)) {
+      var o = lsJson(rocnikKlic(user));
+      r = o ? +o.r : 0; rok = o ? +o.rok : 0;
+    }
+    return r >= 1 && r <= 4 && rok > 2000 ? { r: r, rok: rok } : null;
+  }
+  function getRocnik(user) {
+    var u = ulozenyRocnik(user);
+    if (!u) return null;
+    return Math.max(1, Math.min(4, u.r + (skolniRok() - u.rok)));
+  }
+  function setRocnik(r, user) {
+    user = user || getUser();
+    r = +r;
+    if (!user || !(r >= 1 && r <= 4)) return false;
+    lsSet(rocnikKlic(user), JSON.stringify({ r: r, rok: skolniRok() }));
+    return true;
   }
 
   // Zapomenuté heslo, krok 1: server pošle na školní e-mail kód pro nastavení nového hesla.
@@ -1245,6 +1284,10 @@
     isLoggedIn: function () { return !!getUser(); },
     login: login,
     registerStart: registerStart,
+    getRocnik: getRocnik,
+    setRocnik: setRocnik,
+    rocnikNazev: function (r) { return ROCNIKY[r - 1] || ''; },
+    rocniky: ROCNIKY.slice(),
     registerFinish: registerFinish,
     resetStart: resetStart,
     resetFinish: resetFinish,
