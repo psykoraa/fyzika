@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Síla — návrh vzhledu: Laboratoř</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../spolecne/zalozky.js?v=3"></script>
+<link rel="stylesheet" href="../spolecne/styl.css">
+<link rel="stylesheet" href="../spolecne/reseni.css?v=1">
+<link rel="stylesheet" href="../spolecne/komponenty.css?v=1">
+<style>
+:root{
+  --paper:#0d1520;
+  --surface:#121d2b;
+  --surface-2:#1a2a3e;
+  --ink:#e6edf5;
+  --ink-soft:#8fa5bb;
+  --line:rgba(120,170,220,0.18);
+  --accent:#4fd1c5;
+  --accent-ink:#06201d;
+  --success:#5ee08f;
+  --success-bg:rgba(94,224,143,0.12);
+  --danger:#ff7a6b;
+  --danger-bg:rgba(255,122,107,0.13);
+  --focus:#f6b44b;
+  --shadow:none;
+  --graph-bg:#16273a;
+  --amber:#f6b44b;
+}
+
+.panel{ margin-bottom:22px; }
+.panel-title{ margin-bottom:8px; }
+.panel b{ color:var(--ink); }
+.panel ul, .panel ol{ margin:0 0 8px; padding-left:22px; font-size:0.9rem; line-height:1.55; }
+
+.card{ padding:26px 26px 28px; text-align:left; margin-bottom:24px; }
+.cat-tag{ margin-bottom:10px; }
+.card h2{
+  font-family:'Big Shoulders Display', sans-serif;
+  font-weight:700;
+  font-size:1.6rem;
+  letter-spacing:0.02em;
+  color:var(--ink);
+  text-transform:none;
+  margin-bottom:6px;
+}
+
+.katex{ font-size:1.05em; }
+
+.theory-table thead th{
+  background:var(--surface-2);
+  color:var(--ink-soft);
+  font-weight:600;
+  font-size:0.72rem;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+.theory-table td.mono, .theory-table th.mono{
+  font-family:'IBM Plex Mono', monospace;
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+}
+.theory-table tbody tr:nth-child(even) td{ background:rgba(0,0,0,0.02); }
+
+.theory-fig svg{ display:block; width:100%; max-width:560px; height:auto; margin:0 auto; }
+
+/* trénink: silový diagram */
+.task{
+  font-size:1.02rem;
+  line-height:1.5;
+  max-width:52ch;
+  margin:0 auto 10px;
+  color:var(--ink);
+}
+.task-note{
+  font-size:0.82rem;
+  color:var(--ink-soft);
+  margin:-4px auto 8px;
+  max-width:56ch;
+}
+.given-graph{
+  position:relative;
+  background:var(--graph-bg);
+  border:2px solid var(--accent);
+  border-radius:12px;
+  padding:26px 10px 8px;
+  margin:10px 0 6px;
+}
+.graph-badge{
+  position:absolute;
+  top:-1px; left:-1px;
+  font-size:0.68rem;
+  font-weight:700;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--accent-ink);
+  background:var(--accent);
+  padding:4px 12px;
+  border-radius:10px 0 10px 0;
+}
+#trenink-section .card{ text-align:center; }
+#tr-diagram svg{ display:block; width:100%; max-width:400px; height:auto; margin:0 auto; }
+.choices-title{
+  margin-top:22px;
+  padding-top:14px;
+  border-top:1px dashed var(--line);
+  font-size:0.74rem;
+  font-weight:600;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  text-align:left;
+}
+.choice-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:10px;
+}
+.choice-btn{
+  position:relative;
+  padding:8px 6px 4px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  cursor:pointer;
+  transition:transform .05s ease, background .12s, border-color .12s, box-shadow .12s;
+}
+.choice-btn:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+.choice-btn.selected{ border-color:var(--ink); box-shadow:0 0 0 2px var(--ink); background:var(--surface-2); }
+.choice-btn.correct{ border-color:var(--success); box-shadow:0 0 0 2px var(--success); background:var(--success-bg); }
+.choice-btn.wrong{ border-color:var(--danger); box-shadow:0 0 0 2px var(--danger); background:var(--danger-bg); }
+#tr-options .choice-btn{
+  display:grid;
+  grid-template-columns:56px 1fr;
+  column-gap:10px;
+  row-gap:2px;
+  align-items:center;
+  text-align:left;
+  padding:8px 10px;
+  font-family:inherit;
+  color:var(--ink);
+}
+#tr-options .choice-btn svg{ grid-row:1 / span 2; width:56px; height:56px; }
+#tr-options .choice-btn b{ font-size:0.88rem; line-height:1.3; }
+#tr-options .choice-btn span{ font-size:0.78rem; color:var(--ink-soft); }
+#tr-steps p{ margin:0 0 6px; font-size:0.86rem; line-height:1.5; }
+#tr-steps p:last-child{ margin-bottom:0; }
+@media (max-width:520px){
+  .choice-grid{ grid-template-columns:1fr; }
+  .readout .cell{ min-width:64px; padding:6px 8px; }
+}
+@media (max-width:520px){
+  .card{ padding:20px 16px 22px; }
+}
+</style>
+<style>
+/* ---- Kvíz (stejný jako u Grafů rovnoměrného pohybu a u Pohybu po kružnici) ---- */
+.kviz-task{ font-size:1.02rem; line-height:1.5; max-width:52ch; margin:0 auto 10px; color:var(--ink); text-align:center; }
+#kviz-section .kviz-task i, #kviz-section .opt-btn i, #kviz-section .feedback .steps i, #kviz-section .cat-tag i{ font-family:'STIX Two Text', Georgia, serif; font-style:italic; text-transform:none; }
+#kviz-section .feedback .steps{ font-family:'Work Sans', sans-serif; white-space:normal; opacity:1; }
+#kviz-end .kviz-end-box{ text-align:center; margin:0 0 14px; }
+#kviz-end .kviz-end-hint{ text-align:center; margin-top:10px; }
+#kviz-section [hidden]{ display:none; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Vzhled: Laboratoř ===== */
+
+body{
+  font-family:'IBM Plex Sans', system-ui, sans-serif;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/40px 40px,
+    var(--paper);
+}
+body::before{ content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 120% 60% at 50% 0, rgba(30,60,100,0.55), transparent 70%); }
+.wrap{ max-width:960px; }
+.lab-bar{ max-width:960px; margin:0 auto; padding:16px 20px 0; display:flex; justify-content:space-between;
+  font-family:'IBM Plex Mono', monospace; font-size:0.76rem; color:var(--ink-soft); }
+.lab-bar b{ color:var(--accent); font-weight:500; }
+.lab-bar span::before{ content:""; display:inline-block; width:8px; height:8px; border-radius:50%;
+  background:var(--success); box-shadow:0 0 8px var(--success); margin-right:8px; }
+.back-link{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); }
+.back-link:hover{ color:var(--accent); }
+.brand{ border-bottom:1px solid var(--line); padding-bottom:18px; }
+.brand-text h1{ font-family:'IBM Plex Sans', sans-serif; font-weight:700; letter-spacing:-0.01em; }
+.brand-text h1::after{ content:"_"; color:var(--accent); }
+.brand-text p{ font-family:'IBM Plex Mono', monospace; font-size:0.76rem; }
+.readout .cell{ background:#081019; color:var(--amber); border:1px solid var(--line); border-radius:4px; }
+.readout .cell .label{ color:var(--ink-soft); opacity:1; }
+.top-tabs{ gap:0; }
+.toptab{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:0.92rem; letter-spacing:0.04em;
+  border-radius:0; margin-left:-1px; background:transparent; }
+.top-tabs .toptab:first-child{ border-radius:6px 0 0 6px; }
+.top-tabs .toptab:last-child{ border-radius:0 6px 6px 0; }
+.toptab.on{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.panel, .card{ position:relative; border-radius:6px; background:var(--surface); }
+.panel::before, .card::before, .panel::after, .card::after{
+  content:""; position:absolute; width:12px; height:12px; border:2px solid var(--accent); pointer-events:none; }
+.panel::before, .card::before{ top:6px; left:6px; border-right:0; border-bottom:0; }
+.panel::after, .card::after{ bottom:6px; right:6px; border-left:0; border-top:0; }
+.panel-title, .cat-tag, .choices-title, .section-tag{ font-family:'IBM Plex Mono', monospace; color:var(--accent); }
+.panel-title{ padding-left:14px; }
+.cat-tag{ background:rgba(79,209,197,0.1); border:1px solid rgba(79,209,197,0.35); border-radius:4px; }
+.card h2, .game-final-score{ font-family:'IBM Plex Sans', sans-serif; font-weight:700; letter-spacing:0; }
+.note{ border-left-color:var(--amber); background:rgba(246,180,75,0.07); }
+.formula-box, .example-item, .step-result, .given-data{ border-radius:4px; }
+.formula-box{ border:1px dashed var(--line); }
+button.btn, a.btn, a.btn-link, .chip, .choice-btn, .opt-btn{ border-radius:4px; }
+button.btn, a.btn{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
+button.btn.primary, a.btn-link{ color:var(--accent-ink); }
+.step-num, .points-badge, .game-timer{ font-family:'IBM Plex Mono', monospace; }
+.step-num{ border-radius:4px; }
+.chip.on{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.theory-table tbody tr:nth-child(even) td{ background:rgba(255,255,255,0.03); }
+footer{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); }
+::selection{ background:var(--accent); color:var(--accent-ink); }
+@media (max-width:600px){ .lab-bar span:last-child{ display:none; } }
+
+</style>
+</head>
+<body>
+<div class="lab-bar"><span>FYZ/LAB · kvinta / dynamika / <b>sila</b></span><span>návrh 3 · Laboratoř</span></div>
+
+<div class="wrap">
+
+  <a class="back-link" href="index.html">← Zpět na přehled návrhů</a>
+
+  <div class="brand">
+    <div class="brand-lockup">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <line x1="5" y1="31" x2="35" y2="31" stroke="var(--ink-soft)" stroke-width="1.4"/>
+        <rect x="12" y="20" width="14" height="11" rx="1.5" stroke="var(--ink)" stroke-width="1.6"/>
+        <line x1="19" y1="25.5" x2="31" y2="25.5" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M34,25.5 L29.5,22.5 V28.5 Z" fill="var(--accent)"/>
+        <line x1="19" y1="25.5" x2="19" y2="10" stroke="var(--focus)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M19,6.5 L16,11 H22 Z" fill="var(--focus)"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Síla</h1>
+        <p>dynamika — vzájemné působení těles, účinky síly, vektor síly a výslednice</p>
+      </div>
+    </div>
+    <div class="readout" id="header-readout" hidden>
+      <div class="cell"><span class="label">Skóre</span><span class="value" id="stat-score">0</span></div>
+      <div class="cell"><span class="label">Série</span><span class="value" id="stat-streak">0</span></div>
+      <div class="cell"><span class="label">Úspěšnost</span><span class="value" id="stat-accuracy">—</span></div>
+    </div>
+    <div class="readout" id="kviz-readout" hidden>
+      <div class="cell"><span class="label">Skóre</span><span class="value" id="kviz-stat-score">0</span></div>
+      <div class="cell"><span class="label">Série</span><span class="value" id="kviz-stat-streak">0</span></div>
+      <div class="cell"><span class="label">Úspěšnost</span><span class="value" id="kviz-stat-accuracy">—</span></div>
+    </div>
+  </div>
+
+  <div class="top-tabs">
+    <button class="toptab on" id="top-tab-teorie" data-tab="teorie">Teorie</button>
+    <button class="toptab" id="top-tab-kviz" data-tab="kviz">Kvíz</button>
+    <button class="toptab" id="top-tab-trenink" data-tab="trenink">Trénink</button>
+  </div>
+
+  <!-- ============ TEORIE ============ -->
+  <div id="theory-section" class="tab-section">
+
+    <div class="panel">
+      <div class="panel-title">O čem je dynamika</div>
+      <p>Kinematika popisuje, <i>jak</i> se těleso pohybuje. Dynamika se ptá, <i>proč</i> se pohybuje právě takhle: co jeho pohyb zahajuje, mění nebo ukončuje. Odpovědí je <b>síla</b>.</p>
+      <p>Budeme se zabývat <b>klasickou dynamikou</b>. Platí pro makroskopická tělesa, jejichž rychlost je zanedbatelná proti rychlosti světla ve vakuu (přibližně \(3\cdot 10^{8}\ \mathrm{m\cdot s^{-1}}\)). Tělesa si jako v kinematice zjednodušujeme na hmotné body.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Síla jako vzájemné působení těles</div>
+      <p>Stisknete-li gumový míč, promáčkne se. Současně ale cítíte, jak míč tlačí zpět do vaší dlaně. Působení je tedy vždy <b>vzájemné</b> (říká se mu také <b>interakce</b>) a popisujeme ho veličinou <b>síla</b>. Značíme ji \(\boldsymbol{F}\), jednotkou je <b>newton</b> (\(\mathrm{N}\)).</p>
+      <p>Tělesa na sebe mohou působit dvojím způsobem:</p>
+      <ul>
+        <li><b>přímým stykem</b> — ruka a míč, lokomotiva a vagon, podrážka a chodník,</li>
+        <li><b>prostřednictvím silového pole</b>, aniž se dotýkají — gravitační pole (Země a Měsíc, Země a kámen), magnetické pole (dva magnety) nebo elektrické pole (dvě nabitá tělesa).</li>
+      </ul>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M9 2.5 L16 15.5 H2 Z" stroke="var(--danger)" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="9" y1="7" x2="9" y2="11.5" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="13.6" r="1" fill="var(--danger)"/>
+        </svg>
+        <p>Síla není předmět ani vlastnost tělesa, která by „se v něm ukrývala“ a „letěla s ním“. Vždy ji způsobuje nějaké <b>jiné těleso</b>. U každé síly proto umíme říct, <b>kdo na koho</b> působí (například Země na kámen).</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Účinky síly</div>
+      <ul>
+        <li><b>Deformační</b> účinek mění tvar nebo objem tělesa — stlačená houba, natažená pružina.</li>
+        <li><b>Posuvný</b> účinek mění rychlost tělesa (jeho pohybový stav) — míč, který chytíme do rukou, zastaví; vozík, do kterého strčíme, se rozjede.</li>
+        <li><b>Otáčivý</b> účinek roztáčí těleso kolem osy — dveře otáčející se na pantech.</li>
+      </ul>
+      <p>Účinky se často objevují společně: při prudkém úderu do míče se míč zároveň deformuje i letí. Posuvný a otáčivý účinek dohromady tvoří <b>pohybový</b> účinek. Hmotný bod nemá rozměry, a proto se u něj budeme zabývat jen posuvným účinkem.</p>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="9" cy="9" r="7.5" stroke="var(--focus)" stroke-width="1.6"/>
+          <line x1="9" y1="8" x2="9" y2="13" stroke="var(--focus)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="5.2" r="1" fill="var(--focus)"/>
+        </svg>
+        <p>Stejně velká síla může mít různý účinek podle toho, <b>kde na těleso působí</b>. Dveře otevřete snadno tlakem u kliky, ale tlakem těsně u pantů je téměř neotočíte.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Síla je vektor</div>
+      <p>Síla je <b>vektorová veličina</b>. Znázorňujeme ji orientovanou úsečkou (šipkou). U každé síly proto určujeme:</p>
+      <ul>
+        <li><b>působiště</b> — bod, ve kterém síla na těleso působí (začátek šipky); u hmotného bodu je to přímo tento bod,</li>
+        <li><b>směr</b> — přímka, na které šipka leží (vektorová přímka), a orientace šipky,</li>
+        <li><b>velikost</b> — délka šipky v předem zvoleném měřítku,</li>
+        <li><b>dvojici těles</b> — které těleso působí na které.</li>
+      </ul>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 300 190" style="max-width:340px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vektor síly: působiště P, vektorová přímka p, směr šipky a velikost daná délkou šipky v zvoleném měřítku."><defs><marker id="s1-f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--focus)"/></marker><marker id="s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker><marker id="s1-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--danger)"/></marker><marker id="s1-i" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker><marker id="s1-s" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-soft)"/></marker></defs><line x1="16.7" y1="175" x2="267.8" y2="30" stroke="var(--ink-soft)" stroke-width="1.2" stroke-dasharray="5 4"/><line x1="60" y1="150" x2="189.9" y2="75" stroke="var(--accent)" stroke-width="3" marker-end="url(#s1-a)"/><circle cx="60" cy="150" r="4.5" fill="var(--ink)"/><text x="70" y="172" text-anchor="start" font-family="Work Sans, sans-serif" font-size="13" font-weight="600" fill="var(--ink)">působiště <tspan font-style="italic">P</tspan></text><text x="193.9" y="95" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--accent)"><tspan font-style="italic" font-weight="700">F</tspan></text><text x="271.8" y="32" text-anchor="start" font-family="Work Sans, sans-serif" font-size="15" fill="var(--ink-soft)"><tspan font-style="italic" font-weight="700">p</tspan></text><line x1="200" y1="176" x2="250" y2="176" stroke="var(--ink)" stroke-width="2"/><line x1="200" y1="171" x2="200" y2="181" stroke="var(--ink)" stroke-width="2"/><line x1="250" y1="171" x2="250" y2="181" stroke="var(--ink)" stroke-width="2"/><text x="225" y="166" text-anchor="middle" font-family="Work Sans, sans-serif" font-size="13" font-weight="600" fill="var(--ink)">10&#160;N</text></svg>
+        <figcaption>Síla \(\boldsymbol{F}\) o velikosti \(30\ \mathrm{N}\): působiště \(P\), vektorová přímka \(p\) a šipka, jejíž délka je podle měřítka vpravo dole (úsečka odpovídá \(10\ \mathrm{N}\)) třikrát větší.</figcaption>
+      </figure>
+      <p>Chceme-li správně porovnat dvě síly v nákresu, musí být jejich šipky kresleny ve <b>stejném měřítku</b>.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Výslednice sil</div>
+      <p>Působí-li na těleso více sil najednou, můžeme je nahradit jedinou silou, která má stejný účinek jako všechny dohromady. Nazývá se <b>výslednice sil</b> \(\boldsymbol{F}_\mathrm{v}\) a získáme ji <b>vektorovým součtem</b> (skládáním sil):</p>
+      <div class="formula-box">\[ \boldsymbol{F}_\mathrm{v} = \boldsymbol{F}_1 + \boldsymbol{F}_2 + \dots \]</div>
+      <h3>Dvě síly se společným působištěm</h3>
+      <ul>
+        <li><b>Stejný směr:</b> velikosti se sčítají a výslednice má směr obou sil. \(F_\mathrm{v} = F_1 + F_2\)</li>
+        <li><b>Opačný směr:</b> velikosti se odčítají a výslednice má směr větší síly. \(F_\mathrm{v} = |F_1 - F_2|\)</li>
+        <li><b>Různoběžné síly:</b> výslednice je úhlopříčka rovnoběžníku sestrojeného ze sil. Jsou-li k sobě <b>kolmé</b>, platí podle Pythagorovy věty \(F_\mathrm{v} = \sqrt{F_1^2 + F_2^2}\).</li>
+      </ul>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 360 450" style="max-width:400px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skládání dvou sil: a) stejný směr, velikosti se sčítají; b) opačný směr, velikosti se odčítají; c) různoběžné síly, výslednice je úhlopříčka rovnoběžníku."><defs><marker id="s2-f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--focus)"/></marker><marker id="s2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker><marker id="s2-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--danger)"/></marker><marker id="s2-i" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker><marker id="s2-s" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-soft)"/></marker></defs><line x1="10" y1="150" x2="350" y2="150" stroke="var(--line)" stroke-width="1.2"/><line x1="10" y1="300" x2="350" y2="300" stroke="var(--line)" stroke-width="1.2"/><text x="14" y="24" text-anchor="start" font-family="Work Sans, sans-serif" font-size="14" font-weight="700" fill="var(--ink)">a)&#160;stejný směr</text><line x1="40" y1="40" x2="40" y2="128" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="3 3"/><line x1="40" y1="58" x2="120" y2="58" stroke="var(--focus)" stroke-width="2.6" marker-end="url(#s2-f)"/><text x="128" y="63" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--focus)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">1</tspan><tspan dy="-4">&#160;=&#160;40&#160;N</tspan></text><line x1="40" y1="84" x2="100" y2="84" stroke="var(--accent)" stroke-width="2.6" marker-end="url(#s2-a)"/><text x="108" y="89" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--accent)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">2</tspan><tspan dy="-4">&#160;=&#160;30&#160;N</tspan></text><line x1="40" y1="116" x2="180" y2="116" stroke="var(--danger)" stroke-width="3.2" marker-end="url(#s2-d)"/><text x="188" y="121" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--danger)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">v</tspan><tspan dy="-4">&#160;=&#160;70&#160;N</tspan></text><text x="14" y="174" text-anchor="start" font-family="Work Sans, sans-serif" font-size="14" font-weight="700" fill="var(--ink)">b)&#160;opačný směr</text><line x1="170" y1="190" x2="170" y2="278" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="3 3"/><line x1="170" y1="208" x2="250" y2="208" stroke="var(--focus)" stroke-width="2.6" marker-end="url(#s2-f)"/><text x="258" y="213" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--focus)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">1</tspan><tspan dy="-4">&#160;=&#160;40&#160;N</tspan></text><line x1="170" y1="234" x2="110" y2="234" stroke="var(--accent)" stroke-width="2.6" marker-end="url(#s2-a)"/><text x="102" y="239" text-anchor="end" font-family="Work Sans, sans-serif" font-size="16" fill="var(--accent)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">2</tspan><tspan dy="-4">&#160;=&#160;30&#160;N</tspan></text><line x1="170" y1="266" x2="190" y2="266" stroke="var(--danger)" stroke-width="3.2" marker-end="url(#s2-d)"/><text x="198" y="271" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--danger)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">v</tspan><tspan dy="-4">&#160;=&#160;10&#160;N</tspan></text><text x="14" y="324" text-anchor="start" font-family="Work Sans, sans-serif" font-size="14" font-weight="700" fill="var(--ink)">c)&#160;různoběžné síly (úhel 60°)</text><line x1="120" y1="428" x2="150" y2="376" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="70" y1="376" x2="150" y2="376" stroke="var(--focus)" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="40" y1="428" x2="120" y2="428" stroke="var(--focus)" stroke-width="2.6" marker-end="url(#s2-f)"/><text x="130" y="434" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--focus)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">1</tspan><tspan dy="-4">&#160;=&#160;40&#160;N</tspan></text><line x1="40" y1="428" x2="70" y2="376" stroke="var(--accent)" stroke-width="2.6" marker-end="url(#s2-a)"/><text x="40" y="360" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--accent)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">2</tspan><tspan dy="-4">&#160;=&#160;30&#160;N</tspan></text><line x1="40" y1="428" x2="150" y2="376" stroke="var(--danger)" stroke-width="3.2" marker-end="url(#s2-d)"/><text x="158" y="380" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--danger)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">v</tspan><tspan dy="-4">&#160;≈&#160;61&#160;N</tspan></text><circle cx="40" cy="428" r="4" fill="var(--ink)"/></svg>
+        <figcaption>Skládání dvou sil: a) \(40\ \mathrm{N} + 30\ \mathrm{N} = 70\ \mathrm{N}\), b) \(40\ \mathrm{N} - 30\ \mathrm{N} = 10\ \mathrm{N}\), c) úhlopříčka rovnoběžníku. Všechny šipky jsou ve stejném měřítku.</figcaption>
+      </figure>
+      <p>Je-li výslednice <b>nulová</b>, síly se navzájem ruší a těleso se chová stejně, jako by na ně nepůsobila žádná síla.</p>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M9 2.5 L16 15.5 H2 Z" stroke="var(--danger)" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="9" y1="7" x2="9" y2="11.5" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="13.6" r="1" fill="var(--danger)"/>
+        </svg>
+        <p>Velikosti sil se sčítají jen u sil <b>stejného směru</b>. Obecně platí \(F_\mathrm{v} \neq F_1 + F_2\): například kolmé síly \(3\ \mathrm{N}\) a \(4\ \mathrm{N}\) mají výslednici jen \(5\ \mathrm{N}\).</p>
+      </div>
+      <div class="links">
+        <a class="btn-link" href="../kvinta/skladani-vektoru.html">Skládání vektorů →</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Jak kreslit síly působící na těleso</div>
+      <ol>
+        <li>Vyberte <b>jediné těleso</b>, které zkoumáte, a nakreslete ho (nebo jen bod).</li>
+        <li>Zjistěte, <b>která tělesa na ně působí</b>: nejdřív ta, která se ho dotýkají (podložka, lano, ruka, vzduch), a pak ta, která působí na dálku (vždy Země).</li>
+        <li>Každé z nich nakreslete <b>jednu šipku</b> z působiště a popište ji značkou i původcem (například \(\boldsymbol{F}_\mathrm{G}\) — Země).</li>
+        <li>Délky šipek volte <b>přibližně úměrně velikostem</b> sil. Síly, které se vyrovnávají, kreslete stejně dlouhé.</li>
+      </ol>
+      <figure class="theory-fig">
+        <svg viewBox="0 0 360 450" style="max-width:400px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Síly působící na krabici: 1) leží na podlaze, tíhová síla a síla podložky jsou stejně velké; 2) tlačíme ji rukou, přibývá síla ruky a třecí síla; 3) po puštění už síla ruky nepůsobí, zůstává tíha, síla podložky a tření."><defs><marker id="s3-f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--focus)"/></marker><marker id="s3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker><marker id="s3-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--danger)"/></marker><marker id="s3-i" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker><marker id="s3-s" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-soft)"/></marker></defs><line x1="10" y1="150" x2="350" y2="150" stroke="var(--line)" stroke-width="1.2"/><line x1="10" y1="300" x2="350" y2="300" stroke="var(--line)" stroke-width="1.2"/><text x="14" y="24" text-anchor="start" font-family="Work Sans, sans-serif" font-size="14" font-weight="700" fill="var(--ink)">1)&#160;krabice leží na podlaze</text><rect x="155" y="62" width="50" height="40" rx="3" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.8"/><line x1="30" y1="102" x2="330" y2="102" stroke="var(--ink)" stroke-width="2.4"/><line x1="36" y1="102" x2="29" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="50" y1="102" x2="43" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="64" y1="102" x2="57" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="78" y1="102" x2="71" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="92" y1="102" x2="85" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="106" y1="102" x2="99" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="120" y1="102" x2="113" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="134" y1="102" x2="127" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="148" y1="102" x2="141" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="162" y1="102" x2="155" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="176" y1="102" x2="169" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="190" y1="102" x2="183" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="204" y1="102" x2="197" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="218" y1="102" x2="211" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="232" y1="102" x2="225" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="246" y1="102" x2="239" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="260" y1="102" x2="253" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="274" y1="102" x2="267" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="288" y1="102" x2="281" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="302" y1="102" x2="295" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="316" y1="102" x2="309" y2="109" stroke="var(--ink-soft)" stroke-width="1"/><line x1="180" y1="82" x2="180" y2="126" stroke="var(--ink)" stroke-width="2.6" marker-end="url(#s3-i)"/><text x="188" y="125" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--ink)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">G</tspan></text><line x1="180" y1="82" x2="180" y2="38" stroke="var(--focus)" stroke-width="2.6" marker-end="url(#s3-f)"/><text x="188" y="48" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--focus)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">N</tspan></text><text x="14" y="174" text-anchor="start" font-family="Work Sans, sans-serif" font-size="14" font-weight="700" fill="var(--ink)">2)&#160;tlačíme ji rukou</text><rect x="155" y="212" width="50" height="40" rx="3" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.8"/><line x1="30" y1="252" x2="330" y2="252" stroke="var(--ink)" stroke-width="2.4"/><line x1="36" y1="252" x2="29" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="50" y1="252" x2="43" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="64" y1="252" x2="57" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="78" y1="252" x2="71" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="92" y1="252" x2="85" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="106" y1="252" x2="99" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="120" y1="252" x2="113" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="134" y1="252" x2="127" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="148" y1="252" x2="141" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="162" y1="252" x2="155" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="176" y1="252" x2="169" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="190" y1="252" x2="183" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="204" y1="252" x2="197" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="218" y1="252" x2="211" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="232" y1="252" x2="225" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="246" y1="252" x2="239" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="260" y1="252" x2="253" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="274" y1="252" x2="267" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="288" y1="252" x2="281" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="302" y1="252" x2="295" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="316" y1="252" x2="309" y2="259" stroke="var(--ink-soft)" stroke-width="1"/><line x1="180" y1="232" x2="180" y2="276" stroke="var(--ink)" stroke-width="2.6" marker-end="url(#s3-i)"/><text x="188" y="275" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--ink)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">G</tspan></text><line x1="180" y1="232" x2="180" y2="188" stroke="var(--focus)" stroke-width="2.6" marker-end="url(#s3-f)"/><text x="188" y="198" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--focus)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">N</tspan></text><line x1="180" y1="232" x2="260" y2="232" stroke="var(--accent)" stroke-width="2.6" marker-end="url(#s3-a)"/><text x="266" y="226" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--accent)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">r</tspan></text><line x1="180" y1="232" x2="140" y2="232" stroke="var(--danger)" stroke-width="2.6" marker-end="url(#s3-d)"/><text x="134" y="226" text-anchor="end" font-family="Work Sans, sans-serif" font-size="16" fill="var(--danger)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">t</tspan></text><text x="14" y="324" text-anchor="start" font-family="Work Sans, sans-serif" font-size="14" font-weight="700" fill="var(--ink)">3)&#160;po puštění klouže dál</text><rect x="155" y="362" width="50" height="40" rx="3" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.8"/><line x1="30" y1="402" x2="330" y2="402" stroke="var(--ink)" stroke-width="2.4"/><line x1="36" y1="402" x2="29" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="50" y1="402" x2="43" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="64" y1="402" x2="57" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="78" y1="402" x2="71" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="92" y1="402" x2="85" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="106" y1="402" x2="99" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="120" y1="402" x2="113" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="134" y1="402" x2="127" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="148" y1="402" x2="141" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="162" y1="402" x2="155" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="176" y1="402" x2="169" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="190" y1="402" x2="183" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="204" y1="402" x2="197" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="218" y1="402" x2="211" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="232" y1="402" x2="225" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="246" y1="402" x2="239" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="260" y1="402" x2="253" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="274" y1="402" x2="267" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="288" y1="402" x2="281" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="302" y1="402" x2="295" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="316" y1="402" x2="309" y2="409" stroke="var(--ink-soft)" stroke-width="1"/><line x1="180" y1="382" x2="180" y2="426" stroke="var(--ink)" stroke-width="2.6" marker-end="url(#s3-i)"/><text x="188" y="425" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--ink)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">G</tspan></text><line x1="180" y1="382" x2="180" y2="338" stroke="var(--focus)" stroke-width="2.6" marker-end="url(#s3-f)"/><text x="188" y="348" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--focus)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">N</tspan></text><line x1="180" y1="382" x2="140" y2="382" stroke="var(--danger)" stroke-width="2.6" marker-end="url(#s3-d)"/><text x="134" y="376" text-anchor="end" font-family="Work Sans, sans-serif" font-size="16" fill="var(--danger)"><tspan font-style="italic" font-weight="700">F</tspan><tspan font-size="12" dy="4" font-weight="700">t</tspan></text><line x1="215" y1="342" x2="275" y2="342" stroke="var(--ink-soft)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#s3-s)"/><text x="281" y="347" text-anchor="start" font-family="Work Sans, sans-serif" font-size="16" fill="var(--ink-soft)"><tspan font-style="italic" font-weight="700">v</tspan></text></svg>
+        <figcaption>Síly působící na krabici: tíhová síla \(\boldsymbol{F}_\mathrm{G}\), tlaková síla podložky \(\boldsymbol{F}_\mathrm{N}\), síla ruky \(\boldsymbol{F}_\mathrm{r}\) a třecí síla \(\boldsymbol{F}_\mathrm{t}\). V situaci 1 se \(\boldsymbol{F}_\mathrm{G}\) a \(\boldsymbol{F}_\mathrm{N}\) ruší, v situaci 2 je \(\boldsymbol{F}_\mathrm{r}\) větší než \(\boldsymbol{F}_\mathrm{t}\), takže krabice zrychluje. Ve 3. situaci rychlost \(\boldsymbol{v}\) není síla.</figcaption>
+      </figure>
+      <div class="note">
+        <svg class="note-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M9 2.5 L16 15.5 H2 Z" stroke="var(--danger)" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="9" y1="7" x2="9" y2="11.5" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="9" cy="13.6" r="1" fill="var(--danger)"/>
+        </svg>
+        <p>Do nákresu patří <b>jen síly působící na vybrané těleso</b>, ne síly, kterými působí ono na okolí (třeba tlak krabice na podlahu). Rychlost není síla a „sílu pohybu“ do obrázku nekreslíme: ve 3. situaci ruka už krabici netlačí, takže tam žádná síla od ruky není.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="cat-tag">Příklady</span>
+      <h2>Výslednice dvou sil</h2>
+      <p class="desc">Nejdřív dva krátké případy na jedné přímce, pak řešený příklad se silami kolmými.</p>
+      <div class="example-grid">
+        <div class="example-item">
+          <span class="example-tag">Stejný směr: rybáři vytahují loďku</span>
+          <div class="example-eq">\[F_\mathrm{v} = F_1 + F_2 = 240\ \mathrm{N} + 190\ \mathrm{N} = \mathbf{430\ \mathrm{N}}\]</div>
+          <div class="example-note">Dva rybáři táhnou lano loďky na břeh stejným směrem silami \(240\ \mathrm{N}\) a \(190\ \mathrm{N}\). Výslednice míří také k břehu.</div>
+        </div>
+        <div class="example-item">
+          <span class="example-tag">Opačný směr: tlačená bedna</span>
+          <div class="example-eq">\[F_\mathrm{v} = F_1 - F_\mathrm{t} = 150\ \mathrm{N} - 40\ \mathrm{N} = \mathbf{110\ \mathrm{N}}\]</div>
+          <div class="example-note">Bednu tlačíme silou \(150\ \mathrm{N}\), proti pohybu působí tření \(40\ \mathrm{N}\). Výslednice míří ve směru tlačení, protože tato síla je větší.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="cat-tag">Příklad z praxe</span>
+      <h2>Sáňky tažené dvěma lany</h2>
+      <p class="desc">Rozklikejte si postup krok po kroku — další krok se odemkne, jakmile otevřete ten předchozí.</p>
+      <div class="given-data">
+        <div class="given-line">Zadáno: dvě děti táhnou sáňky po ledě dvěma lany, která jsou na sebe kolmá. První táhne silou \(F_1 = 45\ \mathrm{N}\), druhé silou \(F_2 = 70\ \mathrm{N}\). Určete velikost a směr výslednice.</div>
+      </div>
+      <figure class="theory-fig" id="fig-sanky">
+        <svg viewBox="0 0 300 270" style="max-width:340px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sáňky tažené dvěma kolmými lany silami 45 N a 70 N. Postupně přibývá rovnoběžník sil, výslednice o velikosti 83 N a úhel 57° mezi výslednicí a silou F1.">
+          <defs>
+            <marker id="sk-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+            <marker id="sk-f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--focus)"/></marker>
+          </defs>
+          <g font-family="Work Sans, sans-serif" font-size="14" font-style="italic" fill="var(--ink)">
+            <g class="sk-layer" data-from="1" style="display:none">
+              <path d="M168,230 V62 M60,62 H168" fill="none" stroke="var(--ink-soft)" stroke-width="1.5" stroke-dasharray="5 4"/>
+            </g>
+            <line x1="60" y1="230" x2="168" y2="230" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round" marker-end="url(#sk-a)"/>
+            <line x1="60" y1="230" x2="60" y2="62" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round" marker-end="url(#sk-a)"/>
+            <g class="sk-layer" data-from="1" style="display:none">
+              <line x1="60" y1="230" x2="168" y2="62" stroke="var(--focus)" stroke-width="3.8" stroke-linecap="round" marker-end="url(#sk-f)"/>
+            </g>
+            <g class="sk-layer" data-from="2" style="display:none">
+              <text x="128" y="156" fill="var(--focus)" font-weight="700">F<tspan dy="3" font-size="10">v</tspan><tspan dy="-3"> = 83 N</tspan></text>
+            </g>
+            <g class="sk-layer" data-from="3" style="display:none">
+              <path d="M96,230 A36,36 0 0 0 79.4,199.7" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+              <text x="103" y="214">α ≐ 57°</text>
+            </g>
+            <circle cx="60" cy="230" r="4.5" fill="var(--ink)"/>
+            <text x="100" y="250">F<tspan dy="3" font-size="10">1</tspan><tspan dy="-3"> = 45 N</tspan></text>
+            <text x="68" y="90">F<tspan dy="3" font-size="10">2</tspan><tspan dy="-3"> = 70 N</tspan></text>
+          </g>
+        </svg>
+        <figcaption>Měřítko: \(10\ \mathrm{N}\) odpovídá \(1\ \mathrm{cm}\). Obrázek se doplňuje podle toho, jak rozbalujete kroky příkladu.</figcaption>
+      </figure>
+      <div class="stepper" data-reset="reset-sanky">
+        <div class="step" data-step="1">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">1</span>
+            <span class="step-title">Nakreslete síly a rovnoběžník</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <p>Zvolte měřítko, například \(10\ \mathrm{N}\) odpovídá \(1\ \mathrm{cm}\). Ze společného působiště nakreslete šipky dlouhé \(4{,}5\ \mathrm{cm}\) a \(7{,}0\ \mathrm{cm}\) kolmo na sebe a doplňte je na obdélník. Jeho úhlopříčka z působiště je výslednice.</p>
+          </div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">2</span>
+            <span class="step-title">Spočtěte velikost výslednice</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <p>Síly jsou kolmé, použijeme Pythagorovu větu:</p>
+            <div class="step-result"><div class="line-scroll">\(F_\mathrm{v} = \sqrt{F_1^2 + F_2^2}\)</div></div>
+            <div class="step-result"><div class="line-scroll">\(F_\mathrm{v} = \sqrt{(45\ \mathrm{N})^2 + (70\ \mathrm{N})^2} \doteq 83\ \mathrm{N}\)</div></div>
+          </div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-connector"></div>
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">3</span>
+            <span class="step-title">Určete směr výslednice</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <p>Úhel \(\alpha\), který výslednice svírá se silou \(\boldsymbol{F}_1\), získáme z pravoúhlého trojúhelníku:</p>
+            <div class="step-result"><div class="line-scroll">\(\mathrm{tg}\,\alpha = \dfrac{F_2}{F_1} = \dfrac{70\ \mathrm{N}}{45\ \mathrm{N}} \doteq 1{,}56\)</div></div>
+            <div class="step-result"><div class="line-scroll">\(\alpha \doteq 57^\circ\)</div></div>
+          </div>
+        </div>
+        <div class="step" data-step="4">
+          <button class="step-head" type="button" aria-expanded="false">
+            <span class="step-num">4</span>
+            <span class="step-title">Zapište výsledek a zkontrolujte ho</span>
+            <span class="step-chevron">▸</span>
+          </button>
+          <div class="step-body" hidden>
+            <div class="result-box"><div class="line-scroll">\(F_\mathrm{v} \doteq 83\ \mathrm{N}\), \(\alpha \doteq 57^\circ\)</div></div>
+            <p>Výslednice má velikost přibližně \(83\ \mathrm{N}\) a svírá se silou \(\boldsymbol{F}_1\) úhel přibližně \(57^\circ\).</p>
+            <p>Kontrola: výslednice je větší než každá z obou sil, ale menší než jejich součet (\(45\ \mathrm{N} + 70\ \mathrm{N} = 115\ \mathrm{N}\)) a míří blíž k větší síle \(\boldsymbol{F}_2\). Souhlasí to s nákresem z prvního kroku.</p>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="reset-sanky">Zopakovat postup od začátku</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Shrnutí</div>
+      <p>• Dynamika zkoumá příčiny změn pohybu; příčinou je síla.</p>
+      <p>• Síla \(\boldsymbol{F}\) popisuje vzájemné působení dvou těles (stykem nebo polem), jednotkou je newton \(\mathrm{N}\).</p>
+      <p>• Účinky síly: deformační, posuvný a otáčivý.</p>
+      <p>• Síla je vektor: určíme působiště, směr, velikost a dvojici těles.</p>
+      <p>• Výslednice \(\boldsymbol{F}_\mathrm{v}\) je vektorový součet všech sil; při nulové výslednici se síly ruší.</p>
+      <p>• Do nákresu patří jen síly, které působí na zvolené těleso.</p>
+    </div>
+
+  </div>
+
+
+  <!-- ============ KVÍZ ============ -->
+  <div id="kviz-section" class="tab-section" hidden>
+    <div class="panel">
+      <div class="section-block">
+        <div class="panel-title">Okruh otázek</div>
+        <div class="row" id="kviz-type-row"></div>
+      </div>
+      <div class="settings-foot" style="justify-content:flex-end;">
+        <button class="linklike" id="kviz-reset-stats">vynulovat statistiku</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="kviz-q">
+      <span class="cat-tag" id="kviz-cat-tag">Otázka</span>
+      <p class="kviz-task" id="kviz-task-text"></p>
+      <figure class="theory-fig" id="kviz-fig" hidden>
+        <svg id="kviz-graph" viewBox="0 0 480 260" role="img" aria-label="Obrázek k otázce"></svg>
+      </figure>
+      <div class="opt-grid wide-opts" id="kviz-opt-grid"></div>
+      <div class="actions">
+        <button class="btn primary" id="kviz-btn-check">Zkontrolovat</button>
+        <button class="btn ghost" id="kviz-btn-skip">Nevím / Zobrazit řešení</button>
+      </div>
+      <details class="navod">
+        <summary>Návod</summary>
+        <p class="hint">Vyberte jednu ze čtyř odpovědí kliknutím nebo klávesami A až D (případně 1 až 4) a potvrďte tlačítkem Zkontrolovat nebo klávesou Enter; dalším Enterem přejdete na další otázku. Po kontrole se správná odpověď obarví zeleně, chybně vybraná červeně a pod otázkou se objeví vysvětlení. Okruh otázek vyberete nahoře; otázky se neopakují, dokud neprojdete celý okruh. Pak se zobrazí, kolik otázek jste zodpověděli správně, a otázky můžete zamíchat a projít znovu.</p>
+      </details>
+      <div class="feedback" id="kviz-feedback" hidden>
+        <div class="headline" id="kviz-feedback-headline"></div>
+        <div class="steps" id="kviz-feedback-steps"></div>
+      </div>
+      </div>
+      <div id="kviz-end" hidden>
+        <div class="feedback ok kviz-end-box"><div class="headline">Hotovo, prošli jste všechny otázky!</div></div>
+        <p class="kviz-task" id="kviz-end-text"></p>
+        <div class="actions">
+          <button class="btn primary" id="kviz-btn-restart">Zamíchat otázky a začít znovu</button>
+        </div>
+        <p class="hint kviz-end-hint">Můžete také nahoře vybrat jiný okruh otázek.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TRÉNINK ============ -->
+  <div id="trenink-section" class="tab-section" hidden>
+    <div class="panel">
+      <div class="section-block">
+        <div class="panel-title">Úroveň</div>
+        <div class="row" id="tr-level-row"></div>
+        <details class="navod">
+          <summary>Návod</summary>
+          <p>Přečtěte si popis situace a prohlédněte si silový diagram. Šipky v něm jsou síly, které už jsou nakreslené (plná čára). Přerušovaná šipka s písmenem <i>v</i> ukazuje jen směr pohybu a není to síla.</p>
+          <p>Ve druhé části si vyberte z nabídky síly, které do diagramu patří. Vybrané síly se hned objeví v diagramu přerušovanou čarou. Šipka u každé nabídky ukazuje její směr a přibližnou velikost v diagramu. Nabídky se mohou lišit nejen směrem a názvem, ale i velikostí (menší, stejná nebo větší než jiná síla). Správně je jen tehdy, když vyberete <b>všechny</b> potřebné síly a žádnou navíc.</p>
+          <p>V úrovni 1 chybí právě jedna síla. V úrovni 2 chybí jedna nebo více sil. V úrovni 3 je diagram prázdný a síly si vybíráte sami. Za správnou odpověď dostanete 10, 15 nebo 25 bodů, podle úrovně. Série se přeruší chybou nebo tlačítkem Nevím. Délky šipek jsou jen přibližné.</p>
+        </details>
+      </div>
+      <div class="settings-foot">
+        <span class="hint">Nejlepší série: <b id="tr-best">0</b></span>
+        <button class="linklike" id="tr-reset">vynulovat statistiku</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="cat-tag" id="tr-cat">Úroveň 1</span>
+      <p class="task" id="tr-task"></p>
+      <p class="task-note" id="tr-note"></p>
+      <figure class="given-graph">
+        <span class="graph-badge" id="tr-badge">Neúplný diagram</span>
+        <div id="tr-diagram"></div>
+      </figure>
+      <div class="choices-title" id="tr-opt-title"></div>
+      <div class="choice-grid" id="tr-options"></div>
+      <div class="hint" style="margin-top:12px;">Enter vyhodnotí odpověď a po vyhodnocení posune na další úlohu.</div>
+      <div class="actions">
+        <button class="btn primary" id="tr-check">Zkontrolovat</button>
+        <button class="btn ghost" id="tr-skip">Nevím / Zobrazit řešení</button>
+      </div>
+      <div class="feedback" id="tr-feedback" hidden>
+        <div class="headline" id="tr-headline"></div>
+        <div class="steps" id="tr-steps"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Fyzika — Kvinta/1. ročník</footer>
+</div>
+
+<script src="../spolecne/reseni.js?v=1"></script>
+<script src="../spolecne/spolecne.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ---- záložky: tlačítko .toptab[data-tab="x"] ↔ sekce #x-section (Teorie = #theory-section) ----
+  var tabs = {}, sections = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.toptab[data-tab]'), function(btn){
+    var name = btn.getAttribute('data-tab');
+    tabs[name] = btn;
+    sections[name] = document.getElementById(name === 'teorie' ? 'theory-section' : name + '-section');
+  });
+  function showTab(name){
+    for(var k in tabs){
+      tabs[k].classList.toggle('on', k === name);
+      if(sections[k]) sections[k].hidden = k !== name;
+    }
+    // skóre, série a úspěšnost v hlavičce jen u tréninku
+    var readout = document.getElementById('header-readout');
+    if(readout) readout.hidden = name !== 'trenink';
+  }
+  Object.keys(tabs).forEach(function(k){ tabs[k].addEventListener('click', function(){ showTab(k); }); });
+  var hash = location.hash.replace('#', '');
+  if(hash && tabs[hash]) showTab(hash);
+
+  // ---- příklady: postupně odemykané steppery ----
+  Array.prototype.forEach.call(document.querySelectorAll('.stepper'), function(wrap){
+    var steps = Array.prototype.slice.call(wrap.querySelectorAll('.step'));
+    var unlockedUpTo = 1;
+
+    function refreshLocks(){
+      steps.forEach(function(st){
+        var idx = parseInt(st.getAttribute('data-step'), 10);
+        var locked = idx > unlockedUpTo;
+        st.classList.toggle('locked', locked);
+        st.classList.toggle('unlocked', !locked && !st.classList.contains('done'));
+        st.querySelector('.step-head').setAttribute('aria-disabled', locked ? 'true' : 'false');
+      });
+    }
+
+    steps.forEach(function(st){
+      var idx = parseInt(st.getAttribute('data-step'), 10);
+      var head = st.querySelector('.step-head');
+      var body = st.querySelector('.step-body');
+      head.addEventListener('click', function(){
+        if(idx > unlockedUpTo) return;
+        var wasOpen = st.classList.contains('open');
+        st.classList.toggle('open', !wasOpen);
+        body.hidden = wasOpen;
+        head.setAttribute('aria-expanded', (!wasOpen).toString());
+        if(!wasOpen){
+          st.classList.add('done');
+          if(idx === unlockedUpTo && unlockedUpTo < steps.length){ unlockedUpTo++; }
+          refreshLocks();
+        }
+      });
+    });
+
+    var resetBtn = document.getElementById(wrap.getAttribute('data-reset'));
+    if(resetBtn){
+      resetBtn.addEventListener('click', function(){
+        unlockedUpTo = 1;
+        steps.forEach(function(st){
+          st.classList.remove('open', 'done');
+          st.querySelector('.step-body').hidden = true;
+          st.querySelector('.step-head').setAttribute('aria-expanded', 'false');
+        });
+        refreshLocks();
+      });
+    }
+
+    refreshLocks();
+  });
+
+  // ---- obrázek k příkladu se doplňuje podle rozbalených kroků ----
+  (function(){
+    var fig = document.getElementById('fig-sanky');
+    var wrap = document.querySelector('.stepper[data-reset="reset-sanky"]');
+    if(!fig || !wrap) return;
+    function refresh(){
+      var max = 0;
+      Array.prototype.forEach.call(wrap.querySelectorAll('.step.done'), function(st){
+        max = Math.max(max, parseInt(st.getAttribute('data-step'), 10));
+      });
+      Array.prototype.forEach.call(fig.querySelectorAll('.sk-layer'), function(g){
+        g.style.display = parseInt(g.getAttribute('data-from'), 10) <= max ? '' : 'none';
+      });
+    }
+    wrap.addEventListener('click', function(){ setTimeout(refresh, 0); });
+    var r = document.getElementById('reset-sanky');
+    if(r) r.addEventListener('click', function(){ setTimeout(refresh, 0); });
+  })();
+
+  // ---- DATA START ----
+  // Knihovna sil: značka, název, kdo na koho, výchozí směr (stupně, 0 = doprava, 90 = nahoru) a délka šipky v obrázku.
+  // col: ink = tíha, focus = podpora (podložka, lano, voda, pružina), accent = činné síly, danger = odporové, soft = „síly“, které neexistují.
+  var LIB = {
+    G:  { sym:['F','G'],  name:'Tíhová síla',                who:'Země na těleso',                a:270, l:56, col:'ink' },
+    N:  { sym:['F','N'],  name:'Tlaková síla podložky',      who:'podložka na těleso',            a:90,  l:56, col:'focus' },
+    t:  { sym:['F','t'],  name:'Třecí síla',                 who:'podložka na těleso',            a:180, l:40, col:'danger' },
+    o:  { sym:['F','o'],  name:'Odpor vzduchu',              who:'vzduch na těleso',              a:180, l:30, col:'danger' },
+    T:  { sym:['F','T'],  name:'Tahová síla lana',           who:'lano na těleso',                a:90,  l:56, col:'focus' },
+    pr: { sym:['F','pr'], name:'Síla pružnosti pružiny',     who:'pružina na těleso',             a:90,  l:56, col:'focus' },
+    h:  { sym:['F','h'],  name:'Hnací síla motoru',          who:'motor (přes kola) na auto',     a:0,   l:60, col:'accent' },
+    r:  { sym:['F','r'],  name:'Síla ruky',                  who:'ruka na těleso',                a:0,   l:60, col:'accent' },
+    vz: { sym:['F','vz'], name:'Vztlaková síla',             who:'voda na těleso',                a:90,  l:56, col:'focus' },
+    m:  { sym:['F','m'],  name:'Magnetická síla',            who:'dvířka na magnet',              a:180, l:40, col:'accent' },
+    pohybu: { sym:['F','p'],  name:'„Síla pohybu“',          who:'pohyb tělesa',   a:0,   l:50, col:'soft' },
+    setr:   { sym:['F','s'],  name:'„Setrvačná síla“',       who:'setrvačnost tělesa',   a:180, l:40, col:'soft' },
+    odst:   { sym:['F','od'], name:'„Odstředivá síla“',      who:'otáčení tělesa',   a:90,  l:50, col:'soft' },
+    comp:   { sym:['F','∥'],  name:'Složka tíhové síly podél svahu', who:'tíhová síla (její část)', a:0, l:24, col:'soft' }
+  };
+
+  var WHY_POHYBU = 'Žádná „síla pohybu“ neexistuje. Sílu vždy způsobuje nějaké těleso, které na zkoumané těleso působí, a tady takové těleso není. Pohyb se udržuje setrvačností, ta ale není síla.';
+  var WHY_SETR = 'Setrvačnost je vlastnost těles, ne síla. Žádné těleso takovou sílu nezpůsobuje, proto ji do diagramu nekreslíme.';
+
+  // Úloha: lv = úroveň, scene = schematický obrázek (viz sceneSvg), alpha = sklon svahu, tyc = tyč tlačí bednu,
+  // v = směr rychlosti ve stupních (čárkovaná šipka, jen pomůcka, není to síla),
+  // forces: k = klíč z knihovny, a/l/p = směr/délka/posunutí počátku šipky, given = už je nakreslená,
+  // ok = do diagramu patří, why = vysvětlení, name/sym/who = přepsání údajů z knihovny.
+  var SCENARIOS = [
+    // ===== Úroveň 1: chybí jedna síla =====
+    { lv:1, scene:'stul',
+      text:'Učebnice fyziky leží v klidu na vodorovném stole.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, rel:'stejně velká jako F_G', why:'Stůl se knihy dotýká a podpírá ji. Tlačí na ni kolmo vzhůru stejně velkou silou, jakou Země táhne knihu dolů, proto kniha neklesá.' },
+        { k:'N', a:90, l:28, rel:'menší než F_G', why:'Podpora by nestačila vyrovnat tíhu a kniha by se propadala dolů. V klidu musí být výslednice nulová.' },
+        { k:'N', a:90, l:90, rel:'větší než F_G', why:'Stůl by tlačil víc, než Země táhne dolů, a kniha by se zrychlovala vzhůru. V klidu musí být výslednice nulová.' },
+        { k:'pohybu', a:0, why:WHY_POHYBU } ] },
+    { lv:1, scene:'podlaha', tyc:true, v:0,
+      text:'Krabici tlačíte tyčí po podlaze doprava a ona se rozjíždí (zrychluje).',
+      forces:[
+        { k:'G', given:true, ok:true }, { k:'N', given:true, ok:true },
+        { k:'r', given:true, ok:true, sym:['F','ty'], name:'Síla tyče', who:'tyč na těleso', a:0, l:80 },
+        { k:'t', ok:true, a:180, l:40, rel:'menší než F_ty', why:'Podlaha se o krabici tře a brzdí ji, proto třecí síla míří proti pohybu (doleva). Je menší než síla tyče, takže se krabice rozjíždí.' },
+        { k:'t', a:180, l:80, rel:'stejně velká jako F_ty', why:'Obě síly by se vyrovnaly, výslednice by byla nulová a krabice by se nerozjížděla. Ona se ale rozjíždí, takže tření musí být menší než síla tyče.' },
+        { k:'t', a:180, l:120, rel:'větší než F_ty', why:'Tření by bylo větší než síla tyče a krabice by se vůbec nerozjela. Ona se rozjíždí, takže tření musí být menší.' },
+        { k:'t', a:0, l:40, rel:'menší než F_ty', why:'Tření míří vždy proti pohybu, ne po pohybu. Tady by mířilo opačně, než je správné.' } ] },
+    { lv:1, scene:'most', v:270,
+      text:'Kámen padá z mostu. Je chvíli po upuštění a rychlost má zatím malou.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'o', ok:true, a:90, l:14, rel:'mnohem menší než F_G', why:'Padající kámen naráží do vzduchu, a ten ho brzdí směrem vzhůru. Při malé rychlosti je odpor slabý, proto je šipka krátká.' },
+        { k:'o', a:90, l:56, rel:'stejně velký jako F_G', why:'Při stejně velkém odporu by kámen padal stálou rychlostí. Kámen je ale chvíli po upuštění, odpor roste s rychlostí, a proto je zatím mnohem menší než tíha.' },
+        { k:'o', a:90, l:100, rel:'větší než F_G', why:'Kámen by se zastavoval a letěl vzhůru. Padá ale dolů a zrychluje.' },
+        { k:'r', a:270, l:40, why:'Kámen jste pustili, ruka už se ho nedotýká, a proto na něj nepůsobí.' } ] },
+    { lv:1, scene:'auto', v:0,
+      text:'Auto jede po vodorovné silnici na neutrál (motor netáhne) a zpomaluje.',
+      forces:[
+        { k:'G', given:true, ok:true }, { k:'N', given:true, ok:true },
+        { k:'o', given:true, ok:true, a:180, l:50 },
+        { k:'t', ok:true, a:180, l:30, name:'Valivý odpor (tření) vozovky', why:'Pneumatiky se po vozovce valí a ta je brzdí. Tato síla míří proti pohybu, a proto auto spolu s odporem vzduchu zpomaluje.' },
+        { k:'h', a:0, l:60, why:'Je zařazen neutrál, motor kola netáhne, hnací síla tedy nepůsobí.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'t', a:0, l:30, name:'Valivý odpor (tření) vozovky', why:'Tření by pak pomáhalo pohybu. Ve skutečnosti ale působí proti němu.' } ] },
+    { lv:1, scene:'svah', alpha:25, v:205,
+      text:'Sáňkař sjíždí po sněhovém svahu se sklonem 25° a zrychluje. Odpor vzduchu zanedbejte.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', given:true, ok:true, a:115, l:51 },
+        { k:'t', ok:true, a:25, l:15, why:'Sníh sáňky brzdí. Třecí síla míří proti pohybu, tedy podél svahu nahoru, a je menší než složka tíhy podél svahu, proto sáňkař zrychluje.' },
+        { k:'t', a:205, l:15, why:'Tření míří proti pohybu. Sáňkař jede dolů, takže tření musí mířit nahoru po svahu.' },
+        { k:'comp', a:205, l:24, why:'Složka tíhy je jen část síly F_G. Kdybyste ji nakreslili spolu s F_G, započítali byste tíhu dvakrát.' },
+        { k:'pohybu', a:205, l:30, why:WHY_POHYBU } ] },
+    { lv:1, scene:'lampa',
+      text:'Lampa visí v klidu na lanu ze stropu.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'T', ok:true, rel:'stejně velká jako F_G', why:'Lampu drží lano. Táhne ji kolmo vzhůru stejně velkou silou, jakou Země táhne lampu dolů, proto lampa visí v klidu.' },
+        { k:'T', a:90, l:28, rel:'menší než F_G', why:'Lano by lampu neudrželo a lampa by padala dolů. Visí v klidu, takže tahová síla musí vyrovnat tíhu.' },
+        { k:'T', a:90, l:90, rel:'větší než F_G', why:'Lano by táhlo lampu vzhůru víc, než ji táhne Země dolů, a lampa by se zrychlovala nahoru. Visí v klidu.' },
+        { k:'N', a:90, why:'Lampa nestojí na podložce, nese ji lano. Tlaková síla podložky tu nevzniká.' } ] },
+    { lv:1, scene:'korek',
+      text:'Korek plave v klidu na hladině vody.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'vz', ok:true, rel:'stejně velká jako F_G', why:'Voda tlačí na ponořenou část korku zdola nahoru. Je to vztlaková síla a je stejně velká jako tíha, proto korek plave a neklesá.' },
+        { k:'vz', a:90, l:28, rel:'menší než F_G', why:'Voda by korek neunesla a korek by se potápěl. Plave, takže vztlaková síla musí vyrovnat tíhu.' },
+        { k:'vz', a:90, l:90, rel:'větší než F_G', why:'Korek by se zrychloval vzhůru a vyskočil by z vody. Plave v klidu, takže síly jsou stejně velké.' },
+        { k:'o', a:180, l:30, why:'Korek stojí. Odpor vody vzniká jen při pohybu.' } ] },
+    { lv:1, scene:'dvirka',
+      text:'Magnetek drží na svislých dvířkách ledničky a nesklouzává.',
+      forces:[
+        { k:'G', given:true, ok:true, l:50 },
+        { k:'m', given:true, ok:true, a:180, l:40 },
+        { k:'N', given:true, ok:true, a:0, l:40 },
+        { k:'t', ok:true, a:90, l:50, rel:'stejně velká jako F_G', why:'Magnetek se dvířek dotýká a tíha ho táhne dolů. Dvířka mu brání v klouzání klidovou třecí silou směrem vzhůru. Je stejně velká jako tíha.' },
+        { k:'t', a:90, l:25, rel:'menší než F_G', why:'Magnetek by klouzal dolů. Držet ho může jen tření stejně velké jako tíha.' },
+        { k:'t', a:90, l:80, rel:'větší než F_G', why:'Magnetek by se zrychloval vzhůru. Klidové tření se vždy přizpůsobí a jen právě vyrovná tíhu.' },
+        { k:'t', a:270, l:50, rel:'stejně velká jako F_G', why:'Tření brání pohybu. Magnetek by klouzal dolů, takže tření musí mířit nahoru.' } ] },
+
+    // ===== Úroveň 2: chybí jedna nebo víc sil =====
+    { lv:2, scene:'led', v:0,
+      text:'Hokejista tlačí holí puk po vodorovném ledu doprava a puk se rozjíždí. Tření zanedbejte.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, rel:'stejně velká jako F_G', why:'Led puk podpírá a tlačí ho kolmo vzhůru stejně silou, jako je tíha.' },
+        { k:'N', a:90, l:28, rel:'menší než F_G', why:'Led by tíhu nevyrovnal a puk by se propadal dolů. Puk se pohybuje jen vodorovně.' },
+        { k:'r', ok:true, a:0, l:70, sym:['F','H'], name:'Síla hole', who:'hůl na puk', why:'Hůl se puku dotýká a tlačí ho doprava, proto se puk rozjíždí.' },
+        { k:'t', a:180, l:30, why:'Podle zadání tření zanedbáváme.' },
+        { k:'setr', a:180, l:40, why:WHY_SETR },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU } ] },
+    { lv:2, scene:'beton', v:270,
+      text:'Kámen dopadl na beton. V okamžiku dopadu prudce brzdí. Odpor vzduchu zanedbejte.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, l:110, rel:'mnohem větší než F_G', why:'Beton kámen prudce zastavuje, proto na něj tlačí nahoru mnohem větší silou, než je tíha. Právě ta způsobuje silné brzdění.' },
+        { k:'N', a:90, l:56, rel:'stejně velká jako F_G', why:'Tak velká síla by kámen jen podepřela, kdyby ležel. On ale prudce brzdí, takže potřebuje mnohem větší sílu.' },
+        { k:'o', a:90, l:30, why:'Odpor vzduchu podle zadání zanedbáváme.' },
+        { k:'pohybu', a:270, l:60, why:WHY_POHYBU },
+        { k:'t', a:0, l:30, why:'Kámen nic nebrzdí ve vodorovném směru a nic ho tam ani netlačí, tření tu nevzniká.' },
+        { k:'setr', a:90, l:60, why:WHY_SETR } ] },
+    { lv:2, scene:'auto', v:0,
+      text:'Auto jede po vodorovné silnici na neutrál a zpomaluje.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, rel:'stejně velká jako F_G', why:'Vozovka auto podpírá, takže tlačí na něj kolmo vzhůru. Je stejně velká jako tíha.' },
+        { k:'N', a:90, l:28, rel:'menší než F_G', why:'Vozovka by tíhu nevyrovnala a auto by se zabořovalo do vozovky. Svisle se auto nepohybuje.' },
+        { k:'t', ok:true, a:180, l:30, name:'Valivý odpor (tření) vozovky', why:'Pneumatiky se po vozovce valí a ta je brzdí. Tato síla míří proti pohybu.' },
+        { k:'o', ok:true, a:180, l:50, why:'Auto naráží do vzduchu, který ho brzdí proti pohybu.' },
+        { k:'h', a:0, l:60, why:'Je zařazen neutrál, motor kola netáhne, hnací síla tedy nepůsobí.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'t', a:0, l:30, name:'Valivý odpor (tření) vozovky', why:'Tření by pak pomáhalo pohybu. Ve skutečnosti ale působí proti němu.' } ] },
+    { lv:2, scene:'svah', alpha:30, v:210,
+      text:'Sáňkař sjíždí po svahu se sklonem 30° a zrychluje.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, a:120, l:49, rel:'menší než F_G', why:'Svah sáňkaře podpírá, a tlačí na něj kolmo ke svahu, ne svisle nahoru. Je o něco menší než tíha, protože část tíhy míří podél svahu.' },
+        { k:'N', a:120, l:56, rel:'stejně velká jako F_G', why:'Kolmo ke svahu je tlaková síla menší než tíha, protože část tíhy míří podél svahu. Stejně velká by byla jen na vodorovné rovině.' },
+        { k:'t', ok:true, a:30, l:14, why:'Sníh sáňkaře brzdí. Třecí síla míří proti pohybu, tedy podél svahu nahoru.' },
+        { k:'o', ok:true, a:30, l:9, why:'Sáňkař naráží do vzduchu, který ho brzdí proti pohybu, podél svahu nahoru.' },
+        { k:'N', a:90, l:56, rel:'stejně velká jako F_G', name:'Tlaková síla podložky (svisle)', why:'Svah tlačí kolmo ke svahu, ne svisle nahoru.' },
+        { k:'comp', a:210, l:28, why:'Složka tíhy je jen část síly F_G. Kdybyste ji nakreslili spolu s F_G, započítali byste tíhu dvakrát.' },
+        { k:'pohybu', a:210, l:30, why:WHY_POHYBU } ] },
+    { lv:2, scene:'mic', v:50,
+      text:'Fotbalový míč letí šikmo vzhůru po kopnutí. Odpor vzduchu zanedbejte.',
+      forces:[
+        { k:'G', ok:true, why:'Míč přitahuje Země. Tíhová síla je tu jediná, proto míč letí po oblouku a dopadne.' },
+        { k:'r', a:50, l:50, name:'Síla nohy', who:'noha na míč', why:'Noha se míče dotýkala jen v okamžiku kopu. Míč už letí, a proto na něj noha nepůsobí.' },
+        { k:'pohybu', a:50, l:50, why:WHY_POHYBU },
+        { k:'N', a:90, l:56, why:'Míč neleží na podložce, tlaková síla podložky nevzniká.' },
+        { k:'o', a:230, l:20, why:'Odpor vzduchu podle zadání zanedbáváme.' } ] },
+    { lv:2, scene:'podlaha', v:0,
+      text:'Bedna klouže po podlaze doprava, nikdo ji netlačí a ona zpomaluje.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, rel:'stejně velká jako F_G', why:'Podlaha bednu podpírá, a tlačí na ni kolmo vzhůru. Je stejně velká jako tíha.' },
+        { k:'N', a:90, l:28, rel:'menší než F_G', why:'Podlaha by tíhu nevyrovnala a bedna by se propadala. Svisle se bedna nepohybuje.' },
+        { k:'t', ok:true, a:180, l:40, why:'Podlaha bednu brzdí. Třecí síla míří proti pohybu, a proto bedna zpomaluje.' },
+        { k:'t', a:0, l:40, why:'Tření míří proti pohybu, ne po pohybu.' },
+        { k:'h', a:0, l:60, name:'Hnací síla', who:'motor na těleso', why:'Bedna nemá motor, a nikdo ji netlačí.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU } ] },
+    { lv:2, scene:'sane', v:0,
+      text:'Chlapec táhne lanem sáně šikmo vzhůru po rovném sněhu stálou rychlostí doprava. Odpor vzduchu zanedbejte.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'T', ok:true, a:30, l:60, why:'Lano táhne sáně šikmo vzhůru podél lana. Vodorovná část síly táhne sáně vpřed, svislá část je částečně nadlehčuje.' },
+        { k:'N', ok:true, l:26, rel:'menší než F_G', why:'Sníh sáně podpírá, ale lano je zvedá, a proto je tlaková síla podložky menší než tíha. Svislé síly se vyrovnávají.' },
+        { k:'N', a:90, l:56, rel:'stejně velká jako F_G', why:'Lano sáně nadlehčuje, proto na ně sníh tlačí méně, než je tíha.' },
+        { k:'t', ok:true, a:180, l:52, why:'Sníh sáně brzdí, třecí síla míří proti pohybu. Sáně jedou stálou rychlostí, proto je stejně velká jako vodorovná část tahové síly.' },
+        { k:'r', a:0, l:60, why:'Ruka táhne za lano, ne za sáně. Na sáně působí lano, ne ruka.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'o', a:180, l:20, why:'Odpor vzduchu podle zadání zanedbáváme.' } ] },
+    { lv:2, scene:'vytah', v:90,
+      text:'Žák stojí ve výtahu, který se právě rozjíždí směrem nahoru.',
+      forces:[
+        { k:'G', given:true, ok:true },
+        { k:'N', ok:true, l:70, rel:'větší než F_G', why:'Podlaha kabiny žáka podpírá a při rozjezdu tlačí silněji, než je tíha. Právě rozdíl sil žáka urychluje směrem vzhůru.' },
+        { k:'N', a:90, l:56, rel:'stejně velká jako F_G', why:'Tak velká by byla při klidu nebo stálé rychlosti. Při rozjezdu nahoru žák zrychluje vzhůru, takže podlaha musí tlačit víc.' },
+        { k:'N', a:90, l:30, rel:'menší než F_G', why:'Žák by zrychloval dolů, tedy by kabina klesala. Kabina se rozjíždí nahoru.' },
+        { k:'T', a:90, l:70, why:'Lano táhne kabinu výtahu, ne žáka. Na žáka přímo působí podlaha kabiny.' },
+        { k:'setr', a:270, l:30, why:WHY_SETR },
+        { k:'pohybu', a:90, l:50, why:WHY_POHYBU },
+        { k:'pr', a:90, l:70, why:'Žádná pružina tu není, žáka podpírá podlaha kabiny.' } ] },
+
+    // ===== Úroveň 3: celý diagram =====
+    { lv:3, scene:'podlaha', tyc:true,
+      text:'Bedna stojí na podlaze. Tlačíte ji tyčí doprava, ale ještě se nepohnula.',
+      forces:[
+        { k:'G', ok:true, why:'Zemi táhne bednu dolů.' },
+        { k:'N', ok:true, why:'Podlaha bednu podpírá a tlačí ji nahoru stejně silou, jako je tíha.' },
+        { k:'r', ok:true, a:0, l:50, sym:['F','ty'], name:'Síla tyče', who:'tyč na těleso', why:'Tyč se bedny dotýká a tlačí ji doprava.' },
+        { k:'t', ok:true, a:180, l:50, rel:'stejně velká jako F_ty', name:'Klidová třecí síla', why:'Bedna se nehýbe, protože podlaha působí proti tlaku tyče stejně velkou klidovou třecí silou. Obě síly se vyrovnají.' },
+        { k:'t', a:180, l:25, rel:'menší než F_ty', name:'Klidová třecí síla', why:'Výslednice by nebyla nulová a bedna by se rozjela doprava. Ona stojí, takže tření musí tlak tyče přesně vyrovnat.' },
+        { k:'t', a:0, l:50, rel:'stejně velká jako F_ty', name:'Třecí síla (opačný směr)', why:'Tření brání pohybu, a proto míří proti síle tyče.' },
+        { k:'N', a:270, l:56, name:'Tlaková síla bedny na podlahu', who:'bedna na podlahu', why:'Tuto sílu působí bedna na podlahu, ne podlaha na bednu. Do diagramu bedny patří jen síly, které působí na bednu.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'setr', a:180, l:40, why:'Bedna stojí. Setrvačnost není síla.' } ] },
+    { lv:3, scene:'utes', v:270,
+      text:'Kámen padá z útesu. Je chvíli po upuštění a rychlost má zatím malou.',
+      forces:[
+        { k:'G', ok:true, why:'Zemi táhne kámen dolů.' },
+        { k:'o', ok:true, a:90, l:14, rel:'mnohem menší než F_G', why:'Kámen naráží do vzduchu, který ho brzdí vzhůru. Při malé rychlosti je odpor slabý.' },
+        { k:'o', a:90, l:56, rel:'stejně velký jako F_G', why:'Kámen by padal stálou rychlostí. Je ale chvíli po upuštění, odpor roste s rychlostí, a proto je zatím mnohem menší než tíha.' },
+        { k:'o', a:270, l:14, rel:'mnohem menší než F_G', name:'Odpor vzduchu (dolů)', why:'Odpor vzduchu brání pohybu, takže míří proti pohybu, tedy nahoru.' },
+        { k:'r', a:270, l:40, why:'Kámen jste pustili, ruka už na něj nepůsobí.' },
+        { k:'N', a:90, l:56, why:'Kámen nikde neleží, nic ho nepodpírá.' },
+        { k:'pohybu', a:270, l:50, why:WHY_POHYBU },
+        { k:'setr', a:90, l:40, why:WHY_SETR } ] },
+    { lv:3, scene:'auto', v:0,
+      text:'Auto jede po rovné silnici stálou rychlostí a motor běží.',
+      forces:[
+        { k:'G', ok:true, why:'Země táhne auto dolů.' },
+        { k:'N', ok:true, why:'Vozovka auto podpírá a tlačí je nahoru stejně silou, jako je tíha.' },
+        { k:'h', ok:true, a:0, l:80, rel:'stejně velká jako obě odporové síly dohromady', why:'Motor přes kola žene auto vpřed. Auto jede stálou rychlostí, proto je hnací síla stejně velká jako obě odporové síly dohromady.' },
+        { k:'h', a:0, l:40, rel:'menší než obě odporové síly dohromady', why:'Auto by zpomalovalo. Jede ale stálou rychlostí, takže hnací síla musí odpor vyrovnat.' },
+        { k:'t', ok:true, a:180, l:30, name:'Valivý odpor (tření) vozovky', why:'Pneumatiky se po vozovce valí a ta je brzdí proti pohybu.' },
+        { k:'o', ok:true, a:180, l:50, why:'Auto naráží do vzduchu, který ho brzdí proti pohybu.' },
+        { k:'h', a:180, l:80, rel:'stejně velká jako obě odporové síly dohromady', name:'Hnací síla (dozadu)', why:'Hnací síla by auto brzdila. Ve skutečnosti míří dopředu.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'setr', a:180, l:40, why:WHY_SETR } ] },
+    { lv:3, scene:'auto', v:0,
+      text:'Auto jede po vodorovné silnici na neutrál a zpomaluje.',
+      forces:[
+        { k:'G', ok:true, why:'Země táhne auto dolů.' },
+        { k:'N', ok:true, why:'Vozovka auto podpírá a tlačí je nahoru stejně silou, jako je tíha.' },
+        { k:'t', ok:true, a:180, l:30, name:'Valivý odpor (tření) vozovky', why:'Pneumatiky se po vozovce valí a ta je brzdí proti pohybu.' },
+        { k:'o', ok:true, a:180, l:50, why:'Auto naráží do vzduchu, který ho brzdí proti pohybu.' },
+        { k:'h', a:0, l:60, why:'Je zařazen neutrál, motor kola netáhne, hnací síla tedy nepůsobí.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'setr', a:0, l:40, why:WHY_SETR },
+        { k:'t', a:0, l:30, name:'Valivý odpor (tření) vozovky', why:'Tření by pak pomáhalo pohybu. Ve skutečnosti ale působí proti němu.' } ] },
+    { lv:3, scene:'svah', alpha:30, v:210,
+      text:'Sáňkař sjíždí po sněhovém svahu se sklonem 30° a zrychluje. Odpor vzduchu zanedbejte.',
+      forces:[
+        { k:'G', ok:true, why:'Země táhne sáňkaře svisle dolů. Právě část tíhy směřující podél svahu ho urychluje.' },
+        { k:'N', ok:true, a:120, l:49, why:'Svah sáňkaře podpírá, a tlačí na něj kolmo ke svahu.' },
+        { k:'t', ok:true, a:30, l:14, why:'Sníh sáňkaře brzdí. Třecí síla míří proti pohybu, tedy podél svahu nahoru.' },
+        { k:'comp', a:210, l:28, why:'Složka tíhy je jen část síly F_G. Kdybyste ji nakreslili spolu s F_G, započítali byste tíhu dvakrát.' },
+        { k:'N', a:90, l:56, name:'Tlaková síla podložky (svisle)', why:'Svah tlačí kolmo ke svahu, ne svisle nahoru.' },
+        { k:'t', a:210, l:14, name:'Třecí síla (opačný směr)', why:'Tření míří proti pohybu. Sáňkař jede dolů, takže tření míří nahoru po svahu.' },
+        { k:'pohybu', a:210, l:30, why:WHY_POHYBU },
+        { k:'o', a:30, l:10, why:'Odpor vzduchu podle zadání zanedbáváme.' } ] },
+    { lv:3, scene:'sonda', v:0,
+      text:'Kosmická sonda obíhá Zemi ve výšce 400 km nad Zemí. Motory jsou vypnuté.',
+      forces:[
+        { k:'G', ok:true, l:40, name:'Gravitační síla Země', why:'Země sondu přitahuje a síla míří do středu Země. Je to jediná síla, která na sondu působí, proto sonda místo přímého letu krouží kolem Země.' },
+        { k:'odst', a:90, l:50, why:'Žádné těleso takovou sílu nezpůsobuje. Sonda obíhá proto, že ji Země přitahuje.' },
+        { k:'h', a:0, l:50, why:'Motory jsou vypnuté, hnací síla tedy nepůsobí.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'o', a:180, l:30, why:'Ve výšce 400 km je vzduch tak řídký, že je odpor vzduchu proti gravitační síle zanedbatelný.' } ] },
+    { lv:3, scene:'clun', v:0,
+      text:'Motorový člun pluje po klidném jezeře stálou rychlostí doprava a vrtule běží.',
+      forces:[
+        { k:'G', ok:true, why:'Země táhne člun dolů.' },
+        { k:'vz', ok:true, rel:'stejně velká jako F_G', why:'Voda tlačí na ponořenou část člunu nahoru. Člun neklesá, proto je vztlaková síla stejně velká jako tíha.' },
+        { k:'vz', a:90, l:28, rel:'menší než F_G', why:'Voda by člun neunesla a člun by se potápěl. Pluje, takže vztlaková síla musí vyrovnat tíhu.' },
+        { k:'h', ok:true, a:0, l:50, rel:'stejný jako odpor vody', name:'Tah vrtule', who:'voda (přes vrtuli) na člun', why:'Vrtule odhazuje vodu dozadu, a voda tlačí člun vpřed. Člun jede stálou rychlostí, proto je tah stejně velký jako odpor vody.' },
+        { k:'h', a:0, l:25, rel:'menší než odpor vody', name:'Tah vrtule', who:'voda (přes vrtuli) na člun', why:'Člun by zpomaloval. Jede ale stálou rychlostí, takže tah musí odpor vody vyrovnat.' },
+        { k:'o', ok:true, a:180, l:50, name:'Odpor vody', who:'voda na člun', why:'Voda brání pohybu člunu. Člun jede stálou rychlostí, proto je odpor vody stejně velký jako tah vrtule.' },
+        { k:'N', a:90, l:56, why:'Člun nestojí na pevné podložce. Nahoru ho tlačí voda, a ta působí vztlakovou silou.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU },
+        { k:'setr', a:180, l:40, why:WHY_SETR } ] },
+    { lv:3, scene:'dvirka',
+      text:'Magnetek drží na svislých dvířkách ledničky a nesklouzává.',
+      forces:[
+        { k:'G', ok:true, l:50, why:'Země táhne magnetek dolů.' },
+        { k:'m', ok:true, a:180, l:40, why:'Železná dvířka magnetek přitahují, a to směrem ke dvířkám.' },
+        { k:'N', ok:true, a:0, l:40, why:'Magnetek tlačí na dvířka a ta tlačí zpět, kolmo od dvířek. Magnetická a tlaková síla se vyrovnávají.' },
+        { k:'t', ok:true, a:90, l:50, why:'Dvířka brání magnetku v klouzání klidovou třecí silou směrem vzhůru. Je stejně velká jako tíha.' },
+        { k:'t', a:270, l:50, name:'Třecí síla (opačný směr)', why:'Tření brání pohybu. Magnetek by klouzal dolů, takže tření míří nahoru.' },
+        { k:'pr', a:90, l:50, why:'Žádná pružina tu není.' },
+        { k:'r', a:90, l:50, why:'Magnetek drží sám, nikdo ho rukou nepodpírá.' },
+        { k:'pohybu', a:90, l:50, why:WHY_POHYBU } ] },
+    { lv:3, scene:'vozik', v:0,
+      text:'Vozík na vodorovném stole je tažen provázkem se závažím a rozjíždí se doprava. Tření zanedbejte.',
+      forces:[
+        { k:'G', ok:true, why:'Země táhne vozík dolů.' },
+        { k:'N', ok:true, why:'Stůl vozík podpírá a tlačí ho nahoru stejně silou, jako je tíha.' },
+        { k:'T', ok:true, a:0, l:60, name:'Tahová síla provázku', why:'Provázek táhne vozík k závaží, a proto se vozík rozjíždí.' },
+        { k:'G', a:270, l:40, name:'Tíhová síla závaží', who:'Země na závaží', why:'Tato síla působí na závaží, ne na vozík. Na vozík působí až přes provázek tahová síla.' },
+        { k:'t', a:180, l:30, why:'Podle zadání tření zanedbáváme.' },
+        { k:'pohybu', a:0, l:50, why:WHY_POHYBU } ] }
+  ];
+  // ---- DATA END ----
+
+  // ---- trénink: silový diagram ----
+  var HRA_KEY = 'fyzika:sila:stats';
+  var HRA_LEVELS = [
+    { lv:1, name:'1 — doplňte jednu sílu',          points:10, note:'Vyberte jednu sílu, která v diagramu chybí.' },
+    { lv:2, name:'2 — doplňte chybějící síly',      points:15, note:'V diagramu chybí jedna nebo více sil. Vyberte všechny.' },
+    { lv:3, name:'3 — sestavte celý diagram',       points:25, note:'Diagram je prázdný. Vyberte všechny síly, které na těleso působí.' }
+  ];
+  var VB_W = 440, VB_H = 260, CX = 220, CY = 145;
+
+  function colorOf(c){
+    return { ink:'var(--ink)', focus:'var(--focus)', accent:'var(--accent)', danger:'var(--danger)', soft:'var(--ink-soft)' }[c] || 'var(--ink)';
+  }
+  function rad(d){ return d*Math.PI/180; }
+  function r1(x){ return Math.round(x*10)/10; }
+
+  // Údaje síly = výchozí hodnoty z knihovny přepsané údaji úlohy.
+  function resolve(f){
+    var d = LIB[f.k];
+    return {
+      k:f.k, sym:f.sym || d.sym, name:f.name || d.name, who:f.who || d.who, rel:f.rel || '',
+      a:(f.a !== undefined ? f.a : d.a), l:(f.l !== undefined ? f.l : d.l),
+      col:d.col, given:!!f.given, ok:!!f.ok, why:f.why || ''
+    };
+  }
+
+  function symHtml(sym){ return '<i>F</i><sub>' + sym[1] + '</sub>'; }
+  function relHtml(rel){ return rel.replace(/F_([A-Za-z]+)/g, '<i>F</i><sub>$1</sub>'); }
+  function optTitle(f){ return symHtml(f.sym) + ' — ' + f.name + (f.rel ? ', ' + relHtml(f.rel) : ''); }
+  function symSvg(sym, size, color, x, y, anchor){
+    return '<text x="' + r1(x) + '" y="' + r1(y) + '" text-anchor="' + anchor + '" font-family="Work Sans, sans-serif" font-size="' + size +
+      '" font-weight="700" fill="' + color + '" stroke="var(--graph-bg)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><tspan font-style="italic">' + sym[0] + '</tspan><tspan font-size="' + (size-5) + '" dy="4">' + sym[1] + '</tspan></text>';
+  }
+
+  // Šipka od bodu (sx, sy) ve směru a (stupně), délka l (px).
+  function arrowSvg(sx, sy, a, l, color, dashed, width){
+    var ux = Math.cos(rad(a)), uy = -Math.sin(rad(a));
+    var ex = sx + l*ux, ey = sy + l*uy;
+    var hl = Math.min(10, l*0.55);
+    var bx = ex - hl*ux, by = ey - hl*uy;
+    var px = -uy, py = ux;
+    var s = '<line x1="' + r1(sx) + '" y1="' + r1(sy) + '" x2="' + r1(bx) + '" y2="' + r1(by) + '" stroke="' + color + '" stroke-width="' + (width||3) + '"' +
+      (dashed ? ' stroke-dasharray="6 4" opacity="0.8"' : '') + ' stroke-linecap="round"/>';
+    s += '<polygon points="' + r1(ex) + ',' + r1(ey) + ' ' + r1(bx+hl*0.55*px) + ',' + r1(by+hl*0.55*py) + ' ' + r1(bx-hl*0.55*px) + ',' + r1(by-hl*0.55*py) + '" fill="' + color + '"' + (dashed ? ' opacity="0.8"' : '') + '/>';
+    return { svg:s, ex:ex, ey:ey, ux:ux, uy:uy };
+  }
+  // hint: kam dát popisek, aby nepřekrýval obrázek ({ left:'above' } = šipka doleva má popisek nad hrotem, { up:'right' } = šipka nahoru vpravo od hrotu)
+  function labelPos(ar, size, hint){
+    var x = ar.ex + ar.ux*10, y = ar.ey + ar.uy*10, anchor = 'middle';
+    hint = hint || {};
+    if(ar.ux < -0.9 && hint.left === 'above'){ return { x:ar.ex + 2, y:ar.ey - 10, anchor:'middle' }; }
+    if(ar.uy < -0.9 && hint.up === 'right'){ return { x:ar.ex + 9, y:ar.ey + 14, anchor:'start' }; }
+    if(ar.ux > 0.4){ anchor = 'start'; x += 4; y += 5; }
+    else if(ar.ux < -0.4){ anchor = 'end'; x -= 4; y += 5; }
+    else if(ar.uy < 0){ y -= 4; }
+    else { y += size; }
+    return { x:x, y:y, anchor:anchor };
+  }
+
+  // Silový diagram: schematický obrázek situace, přes něj šipky sil a jejich značky. Síly různých směrů vycházejí z jednoho bodu,
+  // síly téhož směru se skládají za sebe (každá začíná tam, kde končí předchozí).
+  // items: [{ f:(resolved), style:'given'|'sel'|'sol' }]
+  // Nápovědy pro umístění popisků (viz labelPos) a měřítko délek šipek podle scény.
+  var SCENE_HINT = { podlaha:{ left:'above' }, lampa:{ up:'right' }, svah:{ chainDown:30 }, auto:{ chainUp:38 } };  // chainDown: popisky vnitřních šipek za sebou pod šipkou (mimo sáně)
+  var SCENE_DY = { auto:{ 0:-24 }, clun:{ 0:-18, 180:10 } };   // svislý posun vodorovných šipek podle směru (stupně), aby se šipky navzájem nepřekrývaly
+  var SCENE_SCALE = { svah:1.5 };   // na svahu jsou tření a odpor malé, šipky se proto kreslí delší
+  function drawDiagram(scn, items){
+    var s = sceneSvg(scn), labels = '', chain = {}, size = {}, seen = {};
+    var x0 = sceneX0, x1 = 370, y0 = 0, y1 = VB_H, k = SCENE_SCALE[scn.scene] || 1, hint = SCENE_HINT[scn.scene] || {};
+    function keyOf(f){ return String(((Math.round(f.a) % 360) + 360) % 360); }
+    // síly téhož směru: delší blíž k působišti (pořadí různých směrů se nemění)
+    items = items.map(function(it, i){ return { it:it, i:i }; })
+      .sort(function(p, q){ return (keyOf(p.it.f) === keyOf(q.it.f) ? q.it.f.l - p.it.f.l : 0) || p.i - q.i; })
+      .map(function(p){ return p.it; });
+    items.forEach(function(it){ var kk = keyOf(it.f); size[kk] = (size[kk] || 0) + 1; });
+    items.forEach(function(it){
+      var f = it.f, col = colorOf(f.col), key = keyOf(f), L = f.l*k;
+      var off = chain[key] || 0, idx = seen[key] || 0;
+      seen[key] = idx + 1;
+      var sx = CX + off*Math.cos(rad(f.a)), sy = CY - off*Math.sin(rad(f.a)) + ((SCENE_DY[scn.scene] || {})[key] || 0);
+      chain[key] = off + L;
+      var ar = arrowSvg(sx, sy, f.a, L, col, it.style === 'sel', 3.2);
+      s += ar.svg;
+      var lx, ly, anchor;
+      if(size[key] > 1 && idx < size[key] - 1){
+        // síly za sebou: vnitřní šipky mají popisek těsně nad (u svislých vpravo od) šipky, blíž ke konci; poslední u hrotu
+        var nx = -ar.uy, ny = ar.ux;
+        if(ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)){ nx = -nx; ny = -ny; }
+        var mx = sx + (ar.ex - sx)*0.65, my = sy + (ar.ey - sy)*0.65;
+        if(hint.chainDown){ anchor = 'middle'; lx = mx - nx*hint.chainDown; ly = my - ny*hint.chainDown + 6; }
+        else if(hint.chainUp){ anchor = 'middle'; lx = mx - 8; ly = my - hint.chainUp; }
+        else if(Math.abs(nx) > 0.5){ anchor = nx > 0 ? 'start' : 'end'; lx = mx + nx*9; ly = my + 5; }
+        else { anchor = 'middle'; lx = mx + nx*9; ly = my - 8; }
+      }else{
+        var lp = labelPos(ar, 16, hint);
+        lx = lp.x; ly = lp.y; anchor = lp.anchor;
+      }
+      labels += symSvg(f.sym, 17, col, lx, ly, anchor);
+      // plátno se rozšíří jen tehdy, když by se šipka s popiskem nevešla
+      x0 = Math.min(x0, ar.ex - 40); x1 = Math.max(x1, ar.ex + 40);
+      y0 = Math.min(y0, ar.ey - 30); y1 = Math.max(y1, ar.ey + 36);
+    });
+    return '<svg viewBox="' + r1(x0) + ' ' + r1(y0) + ' ' + r1(x1 - x0) + ' ' + r1(y1 - y0) + '" role="img" aria-label="Silový diagram: ' + scn.text.replace(/"/g, '') + '">' + s + labels + '</svg>';
+  }
+
+  // Ikona nabídky: šipka stejného směru a úměrné délky jako v diagramu.
+  function iconSvg(f){
+    var L = Math.max(7, Math.min(56, f.l*0.5)), u = [Math.cos(rad(f.a)), -Math.sin(rad(f.a))];
+    var ar = arrowSvg(32 - u[0]*L/2, 32 - u[1]*L/2, f.a, L, colorOf(f.col), false, 3);
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + ar.svg + '</svg>';
+  }
+
+  // ---------- schematický obrázek situace ----------
+  // Kreslí se pod šipky sil; těžiště tělesa (působiště sil) je vždy v bodě (CX, CY).
+  // scn.scene = typ obrázku, scn.alpha = sklon svahu, scn.tyc = tyč tlačí zleva,
+  // scn.v = směr rychlosti ve stupních (čárkovaná šipka v rohu, jen pomůcka, není to síla).
+  var SC_INK = 'var(--ink)', SC_SOFT = 'var(--ink-soft)', SC_FILL = 'var(--surface-2)', SC_SURF = 'var(--surface)';
+  function scLine(x1, y1, x2, y2, col, w, extra){
+    return '<line x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '" stroke="' + (col||SC_INK) + '" stroke-width="' + (w||1.6) + '"' + (extra||'') + '/>';
+  }
+  function scRect(x, y, w, h, fill, stroke, sw, rx){
+    return '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + (rx||0) + '" fill="' + (fill||SC_FILL) + '" stroke="' + (stroke||SC_INK) + '" stroke-width="' + (sw||1.6) + '"/>';
+  }
+  function scCircle(cx, cy, r, fill, stroke, sw){
+    return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(r) + '" fill="' + (fill||SC_FILL) + '" stroke="' + (stroke||SC_INK) + '" stroke-width="' + (sw||1.6) + '"/>';
+  }
+  function scPath(d, fill, stroke, sw, extra){
+    return '<path d="' + d + '" fill="' + (fill||'none') + '" stroke="' + (stroke||SC_INK) + '" stroke-width="' + (sw||1.6) + '" stroke-linejoin="round"' + (extra||'') + '/>';
+  }
+  // vodorovná podložka s šrafováním dolů
+  function scGround(x0, x1, y){
+    var s = scLine(x0, y, x1, y, SC_INK, 2.2);
+    for(var x = x0 + 6; x <= x1; x += 14) s += scLine(x, y, x - 7, y + 7, SC_SOFT, 1);
+    return s;
+  }
+  // strop s šrafováním nahoru
+  function scCeiling(x0, x1, y){
+    var s = scLine(x0, y, x1, y, SC_INK, 2.2);
+    for(var x = x0 + 4; x <= x1; x += 12) s += scLine(x, y, x - 7, y - 7, SC_SOFT, 1);
+    return s;
+  }
+  function scWater(x0, x1, y, y2){
+    return '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="' + (y2 - y) + '" fill="var(--focus)" fill-opacity="0.12" stroke="none"/>' +
+      scLine(x0, y, x1, y, 'var(--focus)', 1.6);
+  }
+  function scBox(){ return scRect(CX - 25, CY - 20, 50, 40, SC_FILL, SC_INK, 1.8, 3); }
+  function scStone(r){ return scPath('M' + (CX - r) + ',' + (CY + 3) + ' Q' + (CX - r + 1) + ',' + (CY - r + 2) + ' ' + (CX - 2) + ',' + (CY - r) + ' Q' + (CX + r) + ',' + (CY - r + 1) + ' ' + (CX + r) + ',' + (CY + 1) +
+    ' Q' + (CX + r - 1) + ',' + (CY + r) + ' ' + (CX + 1) + ',' + (CY + r) + ' Q' + (CX - r) + ',' + (CY + r - 1) + ' ' + (CX - r) + ',' + (CY + 3) + ' Z', SC_FILL, SC_INK, 1.8); }
+  function scCar(){
+    var s = scPath('M174,158 L174,138 Q174,132 180,132 L192,132 L203,116 L240,116 L253,132 L262,132 Q268,132 268,138 L268,158 Z', SC_FILL, SC_INK, 1.8);
+    s += scPath('M197,131 L206,120 L219,120 L219,131 Z M224,131 L224,120 L237,120 L247,131 Z', SC_SURF, SC_SOFT, 1.2);
+    s += scCircle(195, 160, 10, SC_SURF, SC_INK, 2) + scCircle(195, 160, 3, SC_INK, SC_INK, 1);
+    s += scCircle(247, 160, 10, SC_SURF, SC_INK, 2) + scCircle(247, 160, 3, SC_INK, SC_INK, 1);
+    return s + scGround(70, 370, 170);
+  }
+  function scRod(){
+    // vodorovná tyč zleva, opírá se o levou stěnu bedny pod osou sil (šipka i popisek třecí síly zůstanou volné)
+    return scRect(112, CY + 6, 83, 9, SC_FILL, SC_INK, 1.6, 2);
+  }
+  function scSlope(alpha){
+    var sa = Math.sin(rad(alpha)), ca = Math.cos(rad(alpha)), ta = Math.tan(rad(alpha)), h = 12;
+    var xc = CX + h*sa, yc = CY + h*ca, yB = 262;               // dotykový bod tělesa se svahem, úroveň země
+    var xL = xc - (yB - yc)/ta, xR = 362, yR = yc - (xR - xc)*ta;
+    sceneX0 = Math.min(70, xL - 10);
+    var s = scPath('M' + r1(xL) + ',' + yB + ' L' + xR + ',' + r1(yR) + ' L' + xR + ',' + yB + ' Z', SC_FILL, SC_INK, 1.6);
+    s += scLine(Math.min(xL, 60) - 10, yB, 370, yB, SC_INK, 2.2);
+    var R = 34;
+    s += scPath('M' + r1(xL + R) + ',' + yB + ' A' + R + ',' + R + ' 0 0 0 ' + r1(xL + R*ca) + ',' + r1(yB - R*sa), 'none', SC_SOFT, 1.2);
+    s += '<text x="' + r1(xL + R + 6) + '" y="' + (yB - 6) + '" font-family="Work Sans, sans-serif" font-size="12" fill="' + SC_SOFT + '">' + alpha + '°</text>';
+    // sáně (těleso) natočené podle svahu
+    s += '<g transform="translate(' + CX + ',' + CY + ') rotate(' + (-alpha) + ')">' +
+      scRect(-23, -12, 46, 20, SC_FILL, SC_INK, 1.8, 3) +
+      scPath('M26,12 L-22,12 Q-30,12 -29,4', 'none', SC_INK, 2) +
+      scLine(-14, 8, -14, 12, SC_INK, 1.6) + scLine(12, 8, 12, 12, SC_INK, 1.6) + '</g>';
+    return s;
+  }
+  function scVelocity(a){
+    var L = 40, VX = 322, VY = 58, u = [Math.cos(rad(a)), -Math.sin(rad(a))];
+    var ar = arrowSvg(VX - u[0]*L/2, VY - u[1]*L/2, a, L, SC_SOFT, true, 2.2);
+    var nx = -u[1], ny = u[0];                                  // kolmice k šipce, popisek nad ni nebo vpravo
+    if(ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)){ nx = -nx; ny = -ny; }
+    var lx = VX + nx*13, ly = VY + ny*13 + 5;
+    var anchor = nx > 0.5 ? 'start' : (nx < -0.5 ? 'end' : 'middle');
+    return ar.svg + '<text x="' + r1(lx) + '" y="' + r1(ly) + '" text-anchor="' + anchor + '" font-family="Work Sans, sans-serif" font-size="15" font-weight="700" font-style="italic" fill="' + SC_SOFT + '">v</text>';
+  }
+
+  var sceneX0 = 70;   // levý okraj plátna; svah ho může posunout, aby byl vidět celý i s úhlem
+  function sceneSvg(scn){
+    var s = '';
+    sceneX0 = 70;
+    switch(scn.scene){
+      case 'stul':        // kniha na stole
+        s += scRect(90, CY + 10, 260, 8, SC_FILL, SC_INK, 1.6) + scRect(104, CY + 18, 8, 80, SC_FILL, SC_INK, 1.4) + scRect(328, CY + 18, 8, 80, SC_FILL, SC_INK, 1.4);
+        s += scRect(CX - 32, CY - 10, 64, 20, SC_FILL, SC_INK, 1.8, 2) + scLine(CX - 26, CY + 4, CX + 28, CY + 4, SC_SOFT, 1);
+        break;
+      case 'podlaha':     // bedna na podlaze
+        s += scGround(70, 370, CY + 20) + (scn.tyc ? scRod() : '') + scBox();
+        break;
+      case 'most':        // kámen padá z mostu
+        s += scRect(74, 70, 116, 12, SC_FILL, SC_INK, 1.6) + scRect(118, 82, 18, 154, SC_FILL, SC_INK, 1.4);
+        s += scLine(78, 70, 78, 54, SC_SOFT, 1.4) + scLine(186, 70, 186, 54, SC_SOFT, 1.4) + scLine(74, 54, 190, 54, SC_SOFT, 1.4);
+        s += scWater(70, 370, 236, 262) + scStone(13);
+        break;
+      case 'utes':        // kámen padá z útesu
+        s += scWater(40, 370, 236, 262);
+        s += scPath('M40,262 L40,72 L176,72 L172,98 L180,128 L168,170 L176,212 L164,262', SC_FILL, SC_INK, 1.6);
+        s += scStone(13);
+        break;
+      case 'auto':
+        s += scCar();
+        break;
+      case 'svah':
+        s += scSlope(scn.alpha);
+        break;
+      case 'lampa':
+        s += scCeiling(160, 280, 26) + scLine(CX, 26, CX, CY - 16, SC_INK, 1.6);
+        s += scPath('M' + (CX - 9) + ',' + (CY - 16) + ' L' + (CX + 9) + ',' + (CY - 16) + ' L' + (CX + 30) + ',' + (CY + 10) + ' L' + (CX - 30) + ',' + (CY + 10) + ' Z', SC_FILL, SC_INK, 1.8);
+        s += scPath('M' + (CX - 10) + ',' + (CY + 10) + ' A10,10 0 0 0 ' + (CX + 10) + ',' + (CY + 10), SC_SURF, SC_INK, 1.4);
+        break;
+      case 'korek':
+        s += scWater(70, 370, CY + 6, 248) + scRect(CX - 16, CY - 12, 32, 24, SC_FILL, SC_INK, 1.8, 3);
+        break;
+      case 'dvirka':      // magnetek na svislých dvířkách (dvířka vlevo)
+        s += scRect(CX - 24, 44, 14, 200, SC_FILL, SC_INK, 1.6);
+        s += scRect(CX - 10, CY - 14, 20, 28, 'var(--danger-bg)', SC_INK, 1.8, 3);
+        break;
+      case 'led':         // puk na ledu a hokejka zleva
+        s += scWater(70, 370, CY + 6, 176);
+        s += scPath('M110,62 L178,' + (CY + 2) + ' L' + (CX - 21) + ',' + (CY + 2), 'none', SC_SOFT, 4.5, ' stroke-linecap="round"');
+        s += scRect(CX - 20, CY - 6, 40, 12, SC_FILL, SC_INK, 1.8, 4);
+        break;
+      case 'beton':       // kámen dopadá na beton
+        s += scRect(70, CY + 14, 300, 28, SC_FILL, SC_INK, 1.6);
+        [96, 132, 168, 270, 306, 342, 114, 150, 288, 324].forEach(function(x, i){ s += scCircle(x, CY + 22 + (i % 3)*6, 1.8, SC_SOFT, 'none', 0); });
+        s += scStone(14);
+        break;
+      case 'mic':         // míč letí po parabole
+        var pts = [], k = 0.006, t50 = Math.tan(rad(50));
+        for(var d = -62; d <= 150; d += 4) pts.push(r1(CX + d) + ',' + r1(CY - t50*d + k*d*d));
+        s += scGround(80, 370, 238) + '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + SC_SOFT + '" stroke-width="1.4" stroke-dasharray="4 5"/>';
+        s += scCircle(CX, CY, 12, SC_FILL, SC_INK, 1.8) + scPath('M' + (CX - 12) + ',' + CY + ' Q' + CX + ',' + (CY + 6) + ' ' + (CX + 12) + ',' + CY + ' M' + CX + ',' + (CY - 12) + ' Q' + (CX - 5) + ',' + CY + ' ' + CX + ',' + (CY + 12), 'none', SC_SOFT, 1);
+        break;
+      case 'sane':        // sáně tažené lanem šikmo vzhůru
+        s += scGround(70, 370, CY + 15);
+        s += scLine(CX + 26, CY - 3, CX + 100, CY - 3 - 74*Math.tan(rad(30)), SC_SOFT, 1.6);
+        s += scRect(CX - 24, CY - 14, 48, 20, SC_FILL, SC_INK, 1.8, 3);
+        s += scPath('M' + (CX - 30) + ',' + (CY + 14) + ' L' + (CX + 26) + ',' + (CY + 14) + ' Q' + (CX + 36) + ',' + (CY + 14) + ' ' + (CX + 34) + ',' + (CY + 4), 'none', SC_INK, 2);
+        s += scLine(CX - 16, CY + 6, CX - 16, CY + 14, SC_INK, 1.6) + scLine(CX + 16, CY + 6, CX + 16, CY + 14, SC_INK, 1.6);
+        break;
+      case 'vytah':       // žák v kabině výtahu
+        s += scLine(CX, 4, CX, 40, SC_INK, 1.8) + scRect(160, 40, 120, 138, 'none', SC_INK, 1.6, 2) + scLine(160, 178, 280, 178, SC_INK, 3);
+        s += scCircle(CX, 104, 9, SC_FILL, SC_INK, 1.6);
+        s += scLine(CX - 10, 120, CX - 16, 146, SC_INK, 3, ' stroke-linecap="round"') + scLine(CX + 10, 120, CX + 16, 146, SC_INK, 3, ' stroke-linecap="round"');
+        s += scLine(CX - 5, 150, CX - 7, 177, SC_INK, 3.4, ' stroke-linecap="round"') + scLine(CX + 5, 150, CX + 7, 177, SC_INK, 3.4, ' stroke-linecap="round"');
+        s += scRect(CX - 10, 115, 20, 38, SC_FILL, SC_INK, 1.6, 5);
+        break;
+      case 'sonda':       // sonda na oběžné dráze nad Zemí
+        // poloměr Země 1300 px, výška dráhy 1300 · 400/6378 ≈ 81,5 px (v měřítku)
+        s += '<circle cx="' + CX + '" cy="' + (CY + 81.5 + 1300) + '" r="1300" fill="var(--focus)" fill-opacity="0.14" stroke="var(--focus)" stroke-width="1.6"/>';
+        s += '<circle cx="' + CX + '" cy="' + (CY + 81.5 + 1300) + '" r="1381.5" fill="none" stroke="' + SC_SOFT + '" stroke-width="1.2" stroke-dasharray="4 5"/>';
+        s += scRect(CX - 34, CY - 4, 22, 8, 'var(--focus)', SC_INK, 1.2) + scRect(CX + 12, CY - 4, 22, 8, 'var(--focus)', SC_INK, 1.2);
+        s += scRect(CX - 10, CY - 8, 20, 16, SC_FILL, SC_INK, 1.6, 2);
+        break;
+      case 'clun':        // motorový člun na vodě
+        s += scWater(70, 370, CY + 7, 248);
+        s += scLine(188, CY + 15, 186, CY + 28, SC_INK, 2) + scPath('M181,' + (CY + 24) + ' L191,' + (CY + 32), 'none', SC_INK, 3, ' stroke-linecap="round"');
+        s += scRect(196, CY - 26, 38, 16, SC_SURF, SC_INK, 1.4, 2);
+        s += scPath('M166,' + (CY - 10) + ' L276,' + (CY - 10) + ' L256,' + (CY + 15) + ' L180,' + (CY + 15) + ' Z', SC_FILL, SC_INK, 1.8);
+        break;
+      case 'vozik':       // vozík na stole tažený přes kladku závažím
+        s += scRect(60, CY + 20, 260, 8, SC_FILL, SC_INK, 1.6) + scRect(72, CY + 28, 8, 70, SC_FILL, SC_INK, 1.4) + scRect(300, CY + 28, 8, 70, SC_FILL, SC_INK, 1.4);
+        s += scLine(316, CY + 20, 328, CY + 10, SC_INK, 2) + scCircle(332, CY + 8, 8, SC_SURF, SC_INK, 1.6) + scCircle(332, CY + 8, 2, SC_INK, SC_INK, 1);
+        s += scLine(CX + 26, CY, 332, CY, SC_SOFT, 1.4) + scLine(340, CY + 8, 340, CY + 58, SC_SOFT, 1.4) + scRect(328, CY + 58, 24, 24, SC_FILL, SC_INK, 1.6, 2);
+        s += scRect(CX - 26, CY - 12, 52, 24, SC_FILL, SC_INK, 1.8, 3);
+        s += scCircle(CX - 15, CY + 14, 6, SC_SURF, SC_INK, 1.6) + scCircle(CX + 15, CY + 14, 6, SC_SURF, SC_INK, 1.6);
+        break;
+    }
+    if(scn.v !== undefined) s += scVelocity(scn.v);
+    return s;
+  }
+
+  function shuffle(a){
+    for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // ---------- jedna „herní plocha“ (trénink) ----------
+  // px = předpona id prvků (px-diagram, px-options, …); hooks.result(ok, skipped, points) vrací nadpis zpětné vazby.
+  function makeBoard(px, hooks){
+    function $(id){ return document.getElementById(px + '-' + id); }
+    var B = { lv:1, scn:null, opts:[], sel:{}, locked:false, touched:false, last:-1, decks:{} };
+
+    function nextScenario(){
+      var d = B.decks[B.lv];
+      if(!d || !d.length){
+        var ids = [];
+        SCENARIOS.forEach(function(s, i){ if(s.lv === B.lv) ids.push(i); });
+        d = B.decks[B.lv] = shuffle(ids);
+        if(d.length > 1 && d[d.length-1] === B.last){ d.unshift(d.pop()); } // nezačne stejnou úlohou jako právě skončená
+      }
+      B.last = d.pop();
+      return SCENARIOS[B.last];
+    }
+    function givenItems(){
+      var out = [];
+      B.scn.forces.forEach(function(f){ var r = resolve(f); if(r.given){ out.push({ f:r, style:'given' }); } });
+      return out;
+    }
+    function redraw(){
+      var items = givenItems();
+      B.opts.forEach(function(f){ if(B.sel[f.id]){ items.push({ f:f, style:'sel' }); } });
+      $('diagram').innerHTML = drawDiagram(B.scn, items);
+    }
+    function showSolution(){
+      var items = givenItems();
+      B.opts.forEach(function(f){ if(f.ok){ items.push({ f:f, style:'sol' }); } });
+      $('diagram').innerHTML = drawDiagram(B.scn, items);
+    }
+    function selectedCount(){ var n = 0; for(var k in B.sel){ if(B.sel[k]) n++; } return n; }
+
+    function buildOptions(){
+      var grid = $('options');
+      grid.innerHTML = '';
+      B.opts.forEach(function(f){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn';
+        b.setAttribute('aria-pressed', 'false');
+        b.setAttribute('data-id', f.id);
+        b.innerHTML = iconSvg(f) + '<b>' + optTitle(f) + '</b><span>' + f.who + '</span>';
+        b.addEventListener('click', function(){ toggle(f.id); });
+        grid.appendChild(b);
+      });
+      $('opt-title').textContent = B.lv === 1 ? 'Která síla chybí? (jedna)' : B.lv === 2 ? 'Které síly chybí? (jedna nebo více)' : 'Které síly na těleso působí? (jedna nebo více)';
+    }
+
+    function toggle(id){
+      if(B.locked) return;
+      B.touched = true;
+      if(B.lv === 1){
+        var was = !!B.sel[id];
+        B.sel = {};
+        if(!was) B.sel[id] = true;
+      }else{
+        if(B.sel[id]) delete B.sel[id]; else B.sel[id] = true;
+      }
+      Array.prototype.forEach.call($('options').querySelectorAll('.choice-btn'), function(b){
+        var on = !!B.sel[b.getAttribute('data-id')];
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      redraw();
+    }
+
+    B.newTask = function(){
+      var scn = nextScenario();
+      B.scn = scn;
+      B.sel = {}; B.locked = false; B.touched = false;
+      B.opts = scn.forces.map(resolve).map(function(f, i){ f.id = i; return f; }).filter(function(f){ return !f.given; });
+      shuffle(B.opts);
+      $('cat').textContent = 'Úroveň ' + B.lv;
+      $('task').textContent = scn.text;
+      $('note').textContent = HRA_LEVELS[B.lv-1].note;
+      $('feedback').hidden = true;
+      $('badge').textContent = B.lv === 3 ? 'Situace' : 'Neúplný diagram';
+      $('check').textContent = 'Zkontrolovat';
+      $('skip').hidden = false;
+      buildOptions();
+      redraw();
+      if(hooks.onNewTask) hooks.onNewTask(B);
+    };
+
+    function finish(correct, skipped){
+      B.locked = true;
+      var pts = HRA_LEVELS[B.lv-1].points;
+      var fb = $('feedback');
+      fb.className = 'feedback ' + (correct ? 'ok' : 'bad');
+      $('headline').textContent = hooks.result(correct, skipped, pts);
+      var good = '', other = '';
+      B.opts.forEach(function(f){
+        var picked = !!B.sel[f.id];
+        if(f.ok){
+          good += '<p><b>' + (picked ? '✓ ' : '✗ Chybělo: ') + optTitle(f) + '</b> (' + f.who + '). ' + f.why + '</p>';
+        }else{
+          other += '<p><b>' + (picked ? '✗ Nepatří: ' : 'Nepatří: ') + optTitle(f) + '</b>. ' + f.why + '</p>';
+        }
+        var b = $('options').querySelector('.choice-btn[data-id="' + f.id + '"]');
+        if(b){
+          b.classList.remove('selected');
+          b.disabled = true;
+          if(f.ok) b.classList.add('correct');
+          else if(picked) b.classList.add('wrong');
+        }
+      });
+      $('steps').innerHTML = '<p><b>Do diagramu patří:</b></p>' + good + (other ? '<p style="margin-top:8px"><b>Ostatní nabídky:</b></p>' + other : '');
+      fb.hidden = false;
+      showSolution();
+      $('check').textContent = 'Další úloha →';
+      $('skip').hidden = true;
+    }
+
+    B.check = function(){
+      if(B.locked){ B.newTask(); return; }
+      if(selectedCount() === 0){
+        if(!confirm('Nic jste nevybrali. Opravdu chcete odpověď zkontrolovat?')) return;
+      }
+      var ok = true;
+      B.opts.forEach(function(f){ if(!!B.sel[f.id] !== f.ok) ok = false; });
+      finish(ok, false);
+    };
+    B.skip = function(){
+      if(B.locked){ B.newTask(); return; }
+      B.sel = {};
+      finish(false, true);
+    };
+
+    $('check').addEventListener('click', B.check);
+    $('skip').addEventListener('click', B.skip);
+    return B;
+  }
+
+  // ---------- Trénink: bez času, bez záporných bodů ----------
+  var tr = { score:0, streak:0, bestStreak:0, answered:0, correct:0 };
+  function trLoad(){
+    try{ var raw = localStorage.getItem(HRA_KEY); if(raw){ tr.bestStreak = JSON.parse(raw).bestStreak || 0; } }catch(e){}
+  }
+  function trSave(){
+    try{ localStorage.setItem(HRA_KEY, JSON.stringify({bestStreak: tr.bestStreak})); }catch(e){}
+  }
+  function updateTrStats(){
+    document.getElementById('stat-score').textContent = tr.score;
+    document.getElementById('stat-streak').textContent = tr.streak;
+    document.getElementById('stat-accuracy').textContent = tr.answered ? Math.round(tr.correct*100/tr.answered) + ' %' : '—';
+    document.getElementById('tr-best').textContent = tr.bestStreak;
+  }
+  var trBoard = makeBoard('tr', {
+    result:function(ok, skipped, pts){
+      tr.answered++;
+      if(ok){
+        tr.correct++; tr.streak++; tr.score += pts;
+        if(tr.streak > tr.bestStreak){ tr.bestStreak = tr.streak; trSave(); }
+      }else{
+        tr.streak = 0;
+      }
+      updateTrStats();
+      return ok ? 'Správně! +' + pts + ' bodů' : (skipped ? 'Správné řešení' : 'Zatím ne');
+    }
+  });
+  (function(){
+    var row = document.getElementById('tr-level-row');
+    HRA_LEVELS.forEach(function(l){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip accented' + (l.lv === trBoard.lv ? ' on' : '');
+      b.textContent = l.name;
+      b.addEventListener('click', function(){
+        if(l.lv === trBoard.lv) return;
+        var graded = false;
+        if(!trBoard.locked && trBoard.touched){ // rozpracovanou úlohu nejdřív vyhodnotíme
+          trBoard.check();
+          if(!trBoard.locked) return;
+          graded = true;
+        }
+        trBoard.lv = l.lv;
+        Array.prototype.forEach.call(row.children, function(el, i){ el.classList.toggle('on', HRA_LEVELS[i].lv === trBoard.lv); });
+        if(!graded) trBoard.newTask(); // po vyhodnocení se úroveň změní až další úlohou
+      });
+      row.appendChild(b);
+    });
+  })();
+  document.getElementById('tr-reset').addEventListener('click', function(){
+    tr.score = 0; tr.streak = 0; tr.answered = 0; tr.correct = 0; tr.bestStreak = 0;
+    try{ localStorage.removeItem(HRA_KEY); }catch(e){}
+    updateTrStats();
+  });
+
+  // Enter vyhodnotí odpověď a po vyhodnocení posune na další úlohu (na tlačítku ho obslouží samo tlačítko).
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if(t && (t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SUMMARY')) return;
+    if(!document.getElementById('trenink-section').hidden){ e.preventDefault(); trBoard.check(); }
+  });
+  document.addEventListener('fyzika:scores-updated', function(){
+    tr.bestStreak = 0; trLoad(); updateTrStats();
+  });
+
+  trLoad();
+  updateTrStats();
+  trBoard.newTask();
+
+  // ---- vzorce (KaTeX) ----
+  if(window.renderMathInElement){
+    try{
+      renderMathInElement(document.getElementById('theory-section'), {
+        delimiters: [{left:'\\(', right:'\\)', display:false}, {left:'\\[', right:'\\]', display:true}]
+      });
+    }catch(e){}
+  }
+
+  // ---- sbalovací panely v teorii ----
+  try{ makePanelsCollapsible(document.getElementById('theory-section')); }catch(e){}
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  // ================= KVÍZ: otázky s výběrem ze čtyř odpovědí (A–D) =================
+  // Samostatný skript (stejný kvíz jako u Grafů rovnoměrného pohybu a u Pohybu po kružnici).
+  // Položka banky: c = okruh, t = zadání (HTML), r = správná odpověď, w = tři špatné,
+  // e = vysvětlení; fixed = možnosti se nemíchají, jen seřadí.
+  var LETTERS = ['A','B','C','D'];
+  // ---- pomůcky pro obrázky k otázkám (SVG ve viewBoxu 480 × 260, barvy z proměnných stránky) ----
+  var KV_COL = { ink:'var(--ink)', soft:'var(--ink-soft)', acc:'var(--accent)', foc:'var(--focus)' };
+  var KV_DEFS = '<defs>' + ['ink','soft','acc','foc'].map(function(k){
+    return '<marker id="kv-' + k + '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + KV_COL[k] + '"/></marker>';
+  }).join('') + '</defs>';
+  function kvA(x1, y1, x2, y2, c, w, dash){
+    c = c || 'ink';
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + KV_COL[c] + '" stroke-width="' + (w || 2.6) + '" stroke-linecap="round" marker-end="url(#kv-' + c + ')"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  function kvL(x1, y1, x2, y2, c, w, dash){
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + KV_COL[c || 'soft'] + '" stroke-width="' + (w || 1.6) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  function kvT(x, y, txt, anchor, size, c, italic){
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" font-family="' + (italic ? "STIX Two Text, Georgia, serif" : "Work Sans, sans-serif") + '" font-size="' + (size || 13) + '"' + (italic ? ' font-style="italic"' : '') + ' fill="' + KV_COL[c || 'ink'] + '">' + txt + '</text>';
+  }
+  function kvC(x, y, r, fill, stroke){
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (fill || 'none') + '" stroke="' + (stroke ? KV_COL[stroke] : 'none') + '" stroke-width="1.6"/>';
+  }
+  function kvR(x, y, w, h, fill, stroke, rot){
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="' + (fill || 'var(--surface-2)') + '" stroke="' + KV_COL[stroke || 'soft'] + '" stroke-width="1.6"' + (rot ? ' transform="rotate(' + rot[0] + ' ' + rot[1] + ' ' + rot[2] + ')"' : '') + '/>';
+  }
+  function kvP(d, c, w, dash, fill){
+    return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + KV_COL[c || 'ink'] + '" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  // očíslovaný kroužek u špičky šipky (n = číslo), směr (dx, dy) od špičky ven
+  function kvN(x, y, n, dx, dy){
+    var lx = x + dx, ly = y + dy;
+    return kvC(lx, ly, 10, 'var(--surface-2)', 'soft') + '<text x="' + lx + '" y="' + (ly + 4.5) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="var(--ink)">' + n + '</text>';
+  }
+  // šipka s číslem: z (x1, y1) do (x2, y2), kroužek za špičkou
+  function kvAN(x1, y1, x2, y2, n, c){
+    var dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx*dx + dy*dy);
+    return kvA(x1, y1, x2, y2, c || 'ink') + kvN(x2, y2, n, dx/l*16, dy/l*16);
+  }
+  var KVIZ_TYPES = [
+    { key:'all', name:'Vše' },
+    { key:'pojem', name:'Pojem síly', tag:'Síla jako vzájemné působení' },
+    { key:'ucinky', name:'Účinky síly', tag:'Účinky síly' },
+    { key:'vektor', name:'Síla jako vektor', tag:'Síla jako vektor' },
+    { key:'vysl', name:'Výslednice sil', tag:'Výslednice sil' },
+    { key:'kresba', name:'Silový diagram', tag:'Jak kreslit síly' }
+  ];
+  var KVIZ_BANK = [
+    // ----- pojem síly -----
+    { c:'pojem', t:'Co vyjadřuje fyzikální veličina síla?',
+      r:'Vzájemné působení těles.',
+      w:['Vlastnost tělesa, kterou si nese s sebou.', 'Množství látky v tělese.', 'Schopnost tělesa se pohybovat.'],
+      e:'Síla popisuje vzájemné působení (interakci) dvou těles. Není to předmět ani vlastnost, která by se v tělese ukrývala a „letěla s ním“. Vždy ji způsobuje nějaké jiné těleso.' },
+    { c:'pojem', t:'Jaká je jednotka síly v soustavě SI?',
+      r:'newton (N)',
+      w:['joule (J)', 'kilogram (kg)', 'watt (W)'],
+      e:'Sílu značíme <i>F</i> a její jednotkou je newton, 1&nbsp;N = 1&nbsp;kg·m·s⁻². Joule je jednotka práce a energie, watt jednotka výkonu a kilogram jednotka hmotnosti.' },
+    { c:'pojem', t:'Kterým způsobem na sebe mohou tělesa působit silou?',
+      r:'Přímým stykem i prostřednictvím silového pole.',
+      w:['Jen přímým stykem.', 'Jen prostřednictvím silového pole.', 'Jen tehdy, když se alespoň jedno z nich pohybuje.'],
+      e:'Při přímém styku působí například ruka na míč. Bez dotyku působí těleso prostřednictvím pole: gravitačního (Země a kámen), magnetického (dva magnety) nebo elektrického (dvě nabitá tělesa). Na pohybu těles působení nezávisí.' },
+    { c:'pojem', t:'Která z uvedených sil působí na těleso <i>bez dotyku</i>, prostřednictvím silového pole?',
+      r:'Tíhová síla, kterou Země přitahuje padající kámen.',
+      w:['Síla, kterou ruka zvedá tašku.', 'Tlaková síla, kterou stůl nadnáší knihu.', 'Síla, kterou lokomotiva táhne vagon.'],
+      e:'Země přitahuje kámen gravitačním polem i tehdy, když se ho nedotýká. V ostatních případech se tělesa dotýkají: ruka s taškou, stůl s knihou, lokomotiva s vagonem.' },
+    { c:'pojem', t:'Která věta o síle je správně?',
+      r:'U každé síly umíme říct, které těleso působí na které.',
+      w:['Síla je vlastnost pohybujícího se tělesa, kterou „vezme s sebou“.', 'Síla může působit i bez jakéhokoli tělesa, které by ji způsobovalo.', 'Těleso, které se pohybuje, vždy obsahuje sílu, která ho pohání.'],
+      e:'Síla vzniká jako působení jednoho tělesa na druhé, proto u každé síly určíme dvojici těles, například „Země působí na kámen“. Síla, která by tělesu zůstala „uložená“ v pohybu a nikdo ji nezpůsoboval, neexistuje.' },
+    { c:'pojem', t:'Čím v dynamice nahrazujeme tělesa, když u nich zkoumáme jen posuvný účinek síly?',
+      r:'Do hmotných bodů.',
+      w:['Do nehmotných bodů.', 'Do tuhých kvádrů.', 'Do soustav bez hmotnosti.'],
+      e:'Stejně jako v kinematice nahrazujeme těleso hmotným bodem. Hmotný bod nemá rozměry, a proto se u něj zabýváme jen posuvným účinkem síly.' },
+    // ----- účinky síly -----
+    { c:'ucinky', t:'Stlačená houba mění tvar. Jaký účinek síly se projevuje?',
+      r:'Deformační.',
+      w:['Posuvný.', 'Otáčivý.', 'Setrvačný.'],
+      e:'Deformační účinek síly mění tvar nebo objem tělesa (stlačená houba, natažená pružina). Posuvný mění rychlost, otáčivý roztáčí těleso kolem osy. „Setrvačný účinek“ mezi účinky síly není.' },
+    { c:'ucinky', t:'Vozík, do kterého strčíme, se rozjede. Jaký účinek síly se projevil?',
+      r:'Posuvný.',
+      w:['Deformační.', 'Otáčivý.', 'Magnetický.'],
+      e:'Posuvný účinek síly mění rychlost tělesa, tedy jeho pohybový stav. Vozík byl v klidu a po strčení se pohybuje.' },
+    { c:'ucinky', t:'Dveře se otáčejí na pantech, když za kliku zatlačíme. Jaký účinek síly se projevuje?',
+      r:'Otáčivý.',
+      w:['Posuvný.', 'Deformační.', 'Pružný.'],
+      e:'Otáčivý účinek síly roztáčí těleso kolem osy. Dveře jsou upevněny na pantech, takže se mohou jen otáčet.' },
+    { c:'ucinky', t:'Který účinek síly se u hmotného bodu neprojeví a nezkoumáme ho?',
+      r:'Otáčivý.',
+      w:['Posuvný.', 'Změna rychlosti.', 'Změna pohybového stavu.'],
+      e:'Hmotný bod nemá rozměry, nemá tedy osu, kolem které by se mohl otáčet. U hmotného bodu zkoumáme jen posuvný účinek, který mění rychlost, tedy pohybový stav.' },
+    { c:'ucinky', t:'Dveře otevřeme snadno tlakem u kliky, ale těsně u pantů je téměř neotočíme. Proč?',
+      r:'Stejně velká síla má různý účinek podle toho, kde na těleso působí.',
+      w:['Síla u pantů je menší než síla u kliky.', 'Dveře mají u pantů větší hmotnost.', 'U pantů na dveře síla vůbec nepůsobí.'],
+      e:'Účinek síly závisí nejen na její velikosti a směru, ale i na působišti. Stejná síla u kliky dveře snadno otočí, u pantů téměř neotočí.' },
+    { c:'ucinky', t:'Při prudkém úderu do volejbalového míče se míč zároveň zdeformuje i vyletí. Co to ukazuje?',
+      r:'Účinky síly se často objevují společně.',
+      w:['Síla má vždy jen jediný účinek.', 'Míč se zdeformuje jen proto, že letí.', 'Posuvný účinek vylučuje deformační.'],
+      e:'Při úderu se míč deformuje (deformační účinek) a současně mění rychlost (posuvný účinek). Účinky se často vyskytují společně.' },
+    // ----- síla jako vektor -----
+    { c:'vektor', t:'Jakou veličinou je síla?',
+      r:'Vektorovou: má velikost, směr a působiště.',
+      w:['Skalární: stačí znát jen její velikost.', 'Skalární: stačí znát velikost a jednotku.', 'Vektorovou: stačí znát směr a působiště.'],
+      e:'Sílu znázorňujeme orientovanou úsečkou (šipkou). Musíme znát velikost, směr s orientací, působiště a také dvojici těles, která na sebe působí.' },
+    { c:'vektor', t:'Co určuje působiště síly?',
+      r:'Bod, ve kterém síla na těleso působí (začátek šipky).',
+      w:['Délka šipky v daném měřítku.', 'Přímku, na které šipka leží.', 'Těleso, které sílu způsobuje.'],
+      e:'Působiště je začátek šipky, tedy bod, v němž síla na těleso působí. Délka šipky určuje velikost, přímka a orientace směr, a těleso, které sílu způsobuje, určuje dvojici těles.' },
+    { c:'vektor', t:'Šipka představující sílu 30&nbsp;N je dlouhá 3&nbsp;cm. Jak dlouhá bude šipka síly 50&nbsp;N ve stejném měřítku?',
+      r:'5&nbsp;cm',
+      w:['1,5&nbsp;cm', '3&nbsp;cm', '15&nbsp;cm'],
+      e:'Měřítko je 30&nbsp;N : 3&nbsp;cm, tedy 10&nbsp;N odpovídá 1&nbsp;cm. Síla 50&nbsp;N má délku 50/10&nbsp;cm = 5&nbsp;cm. Kontrola poměrem: 3&nbsp;cm · (50/30) = 5&nbsp;cm.' },
+    { c:'vektor', t:'Proč mají být šipky dvou sil v nákresu kresleny ve stejném měřítku?',
+      r:'Aby se jejich velikosti daly správně porovnat.',
+      w:['Aby měly stejný směr.', 'Aby měly stejné působiště.', 'Aby se vždy navzájem vyrušily.'],
+      e:'Délka šipky odpovídá velikosti síly. Jen při stejném měřítku platí, že delší šipka znamená větší sílu. Směr ani působiště se měřítkem nemění.' },
+    { c:'vektor', t:'Na vozík působí síla o velikosti 40&nbsp;N vodorovně doprava. Co z toho ještě <i>není</i> zadáno, abychom sílu úplně popsali?',
+      r:'Působiště a těleso, které sílu způsobuje.',
+      w:['Jednotka síly.', 'Velikost síly.', 'Orientace síly.'],
+      e:'Velikost (40&nbsp;N), směr a orientace (vodorovně doprava) jsou zadány. Chybí působiště a také to, které těleso na které působí. Jednotku síly (newton) známe.' },
+    // ----- výslednice -----
+    { c:'vysl', t:'Co je výslednice sil?',
+      r:'Jediná síla, která má stejný účinek jako všechny síly dohromady.',
+      w:['Největší z působících sil.', 'Aritmetický průměr všech působících sil.', 'Síla, která působí jen na hmotný bod.'],
+      e:'Působí-li na těleso více sil, můžeme je nahradit jedinou silou se stejným účinkem. Je to jejich vektorový součet, ne největší síla ani průměr.' },
+    { c:'vysl', t:'Dva rybáři táhnou lano stejným směrem silami 240&nbsp;N a 190&nbsp;N. Jaká je výslednice?',
+      r:'430&nbsp;N ve směru obou sil',
+      w:['50&nbsp;N ve směru větší síly', '215&nbsp;N ve směru obou sil', '305&nbsp;N ve směru větší síly'],
+      e:'U sil stejného směru se velikosti sčítají: <i>F</i><sub>v</sub> = 240&nbsp;N + 190&nbsp;N = 430&nbsp;N. Kontrola: výslednice musí být větší než každá z obou sil. Hodnota 50 vznikne chybným odečtením.' },
+    { c:'vysl', t:'Bednu tlačíme silou 150&nbsp;N, proti pohybu působí třecí síla 40&nbsp;N. Jaká je výslednice?',
+      r:'110&nbsp;N ve směru tlačení',
+      w:['190&nbsp;N ve směru tlačení', '110&nbsp;N proti směru tlačení', '40&nbsp;N ve směru tlačení'],
+      e:'Síly mají opačný směr, velikosti se odečítají: <i>F</i><sub>v</sub> = 150&nbsp;N − 40&nbsp;N = 110&nbsp;N. Výslednice má směr větší síly, tedy ve směru tlačení.' },
+    { c:'vysl', t:'Dvě navzájem kolmé síly mají velikosti 3&nbsp;N a 4&nbsp;N. Jaká je velikost výslednice?',
+      r:'5&nbsp;N',
+      w:['7&nbsp;N', '1&nbsp;N', '3,5&nbsp;N'],
+      e:'U kolmých sil platí Pythagorova věta: <i>F</i><sub>v</sub> = √(3² + 4²)&nbsp;N = √25&nbsp;N = 5&nbsp;N. Součet 7&nbsp;N platí jen pro síly stejného směru, rozdíl 1&nbsp;N jen pro opačný směr.' },
+    { c:'vysl', t:'Dvě kolmé síly mají velikosti 45&nbsp;N a 70&nbsp;N. Která velikost výslednice je správně?',
+      r:'Přibližně 83&nbsp;N',
+      w:['115&nbsp;N', '25&nbsp;N', 'Přibližně 58&nbsp;N'],
+      e:'<i>F</i><sub>v</sub> = √(45² + 70²)&nbsp;N = √6&nbsp;925&nbsp;N ≈ 83&nbsp;N. Kontrola: výslednice musí být větší než každá ze sil a menší než jejich součet 115&nbsp;N. Hodnota 58 je aritmetický průměr (115/2).' },
+    { c:'vysl', t:'Na těleso působí dvě stejně velké síly opačného směru, které leží na jedné přímce. Jak se těleso chová?',
+      r:'Jako by na něj žádná síla nepůsobila.',
+      w:['Zrychluje ve směru jedné z obou sil.', 'Deformuje se, ale nikdy se nepohybuje.', 'Otáčí se kolem svého působiště.'],
+      e:'Výslednice je nulová, síly se vyrušily a těleso se chová stejně, jako by na ně žádná síla nepůsobila. Deformace může u skutečného tělesa nastat, ale „nikdy se nepohybuje“ obecně neplatí.' },
+    { c:'vysl', t:'Který vztah platí <i>obecně</i> pro velikost výslednice dvou sil?',
+      r:'<i>F</i><sub>v</sub> ≤ <i>F</i><sub>1</sub> + <i>F</i><sub>2</sub>',
+      w:['<i>F</i><sub>v</sub> = <i>F</i><sub>1</sub> + <i>F</i><sub>2</sub>', '<i>F</i><sub>v</sub> ≥ <i>F</i><sub>1</sub> + <i>F</i><sub>2</sub>', '<i>F</i><sub>v</sub> = <i>F</i><sub>1</sub> − <i>F</i><sub>2</sub>'],
+      e:'Velikosti se sčítají jen u sil stejného směru; u jiných sil je výslednice menší. Proto obecně platí <i>F</i><sub>v</sub> ≤ <i>F</i><sub>1</sub> + <i>F</i><sub>2</sub>. Rozdíl velikostí platí jen pro opačný směr.' },
+    // ----- kreslení sil -----
+    { c:'kresba', t:'Co patří do nákresu sil působících na krabici?',
+      r:'Jen síly, které působí na krabici.',
+      w:['I síly, kterými krabice působí na podlahu.', 'I „síla pohybu“ ve směru rychlosti.', 'Všechny síly, které v okolí působí na jakákoli tělesa.'],
+      e:'Do nákresu patří jen síly působící na zvolené těleso, ne síly, kterými působí ono na okolí (například tlak krabice na podlahu). Sílu „ve směru pohybu“ do obrázku nekreslíme.' },
+    { c:'kresba', t:'Krabice leží na vodorovném stole v klidu. Které síly na ni působí a jaká je jejich výslednice?',
+      r:'Tíhová síla a tlaková síla stolu, výslednice je nulová.',
+      w:['Jen tíhová síla, výslednice míří dolů.', 'Tíhová síla a síla pohybu, výslednice míří vzhůru.', 'Tíhová a tlaková síla, výslednice je nenulová a míří dolů.'],
+      e:'Na krabici působí Země (tíhová síla <b><i>F</i></b><sub>G</sub>) a stůl (tlaková síla <b><i>F</i></b><sub>N</sub>). Obě mají stejnou velikost a opačný směr, výslednice je nulová, takže krabice je v klidu.' },
+    { c:'kresba', t:'Ruka tlačila krabici po podlaze a pak ji pustila; krabice ještě klouže. Jaké vodorovné síly na ni působí?',
+      r:'Jen třecí síla proti pohybu.',
+      w:['Síla ruky ve směru pohybu.', 'Síla ruky i tření, obě ve směru pohybu.', 'Žádná vodorovná síla nepůsobí.'],
+      e:'Ruka už krabici netlačí, takže žádná síla od ruky není. Krabice se pohybuje setrvačností a zpomaluje ji jen třecí síla podlahy. „Sílu pohybu“ do obrázku nekreslíme.' },
+    { c:'kresba', t:'Na jedno těleso působí tři síly o velikostech 3&nbsp;N, 4&nbsp;N a 7&nbsp;N. Která velikost <i>nemůže</i> být výslednicí těchto tří sil?',
+      r:'15&nbsp;N',
+      w:['0&nbsp;N', '14&nbsp;N', '6&nbsp;N'],
+      e:'Největší možná výslednice vznikne při stejném směru všech sil: 3 + 4 + 7 = 14&nbsp;N. Hodnota 15&nbsp;N je tedy nemožná. Nula je možná (3 + 4 = 7 při opačném směru), 6&nbsp;N také.' },
+    { c:'kresba', t:'Podle jakého hlediska rozhodujeme, které síly do obrázku nakreslíme?',
+      r:'Podle toho, které těleso zkoumáme.',
+      w:['Podle toho, kolik sil umíme spočítat.', 'Podle toho, které síly jsou největší.', 'Podle toho, v jakém směru se těleso pohybuje.'],
+      e:'Nejprve vybereme jediné těleso, které zkoumáme, a nakreslíme všechny síly, které na něj působí (nejdřív ty od dotýkajících se těles, pak od polí, vždy Země). Směr pohybu o výběru sil nerozhoduje.' },
+    // ----- otázky s obrázkem -----
+    { c:'vysl', fa:'Dvě síly se společným působištěm na jedné přímce, opačné směry, měřítko 10 N',
+      f: kvC(200,125,5,'var(--ink)') + kvA(200,125,320,125,'ink') + kvA(200,125,120,125,'acc') +
+         kvT(262,112,'<tspan font-style="italic">F</tspan>₁','middle',15,'ink') + kvT(160,112,'<tspan font-style="italic">F</tspan>₂','middle',15,'acc') +
+         kvL(60,220,100,220,'ink',2.4) + kvL(60,214,60,226,'ink',2) + kvL(100,214,100,226,'ink',2) + kvT(80,243,'10&nbsp;N','middle',13,'ink'),
+      t:'Obrázek ukazuje dvě síly působící na tentýž bod, obě ve stejném měřítku. Úsečka vlevo dole odpovídá síle 10&nbsp;N. Jaká je výslednice?',
+      r:'10&nbsp;N doprava', w:['50&nbsp;N doprava', '10&nbsp;N doleva', '25&nbsp;N doprava'],
+      e:'Šipka <i>F</i><sub>1</sub> je 3krát delší než měřítko, tedy 30&nbsp;N, šipka <i>F</i><sub>2</sub> je 2krát delší, tedy 20&nbsp;N. Síly mají opačný směr, takže se odečítají: 30&nbsp;N − 20&nbsp;N = 10&nbsp;N a výslednice míří ve směru větší síly (doprava).' },
+    { c:'vysl', fa:'Dvě navzájem kolmé síly 30 N a 40 N, měřítko 10 N',
+      f: kvC(150,200,5,'var(--ink)') + kvA(150,200,270,200,'ink') + kvA(150,200,150,40,'acc') +
+         kvT(215,188,'<tspan font-style="italic">F</tspan>₁','middle',15,'ink') + kvT(132,125,'<tspan font-style="italic">F</tspan>₂','middle',15,'acc') +
+         kvL(340,220,380,220,'ink',2.4) + kvL(340,214,340,226,'ink',2) + kvL(380,214,380,226,'ink',2) + kvT(360,243,'10&nbsp;N','middle',13,'ink'),
+      t:'Na bod působí dvě navzájem kolmé síly zakreslené ve stejném měřítku (úsečka vpravo dole odpovídá 10&nbsp;N). Jaká je velikost výslednice?',
+      r:'50&nbsp;N', w:['70&nbsp;N', '35&nbsp;N', '10&nbsp;N'],
+      e:'Vodorovná šipka měří 3 jednotky měřítka (30&nbsp;N), svislá 4 jednotky (40&nbsp;N). Síly jsou kolmé, použijeme Pythagorovu větu: <i>F</i><sub>v</sub> = √(30² + 40²)&nbsp;N = 50&nbsp;N. Součet 70&nbsp;N by platil jen pro síly stejného směru.' },
+    { c:'kresba', fixed:true, fa:'Kniha na stole a čtyři očíslované šipky',
+      f: kvR(190,70,100,36,'var(--surface-2)','soft') + kvR(110,106,260,20,'var(--surface-2)','soft') + kvT(198,102,'kniha','start',12,'soft') + kvT(120,121,'stůl','start',12,'soft') +
+         kvAN(240,88,380,88,1) + kvAN(240,88,240,40,2) + kvAN(240,88,240,200,3) + kvAN(240,88,110,88,4),
+      t:'Kniha leží na vodorovném stole v klidu. Která šipka znázorňuje tlakovou sílu, kterou působí stůl na knihu?',
+      r:'Šipka 2', w:['Šipka 1', 'Šipka 3', 'Šipka 4'],
+      e:'Tlaková síla stolu míří kolmo od podložky, tedy svisle nahoru: šipka 2. Šipka 3 (svisle dolů) je tíhová síla Země. Vodorovné šipky 1 a 4 nepatří k žádné síle, která by na knihu působila.' },
+    { c:'kresba', fixed:true, fa:'Kniha na stole a čtyři očíslované šipky',
+      f: kvR(190,70,100,36,'var(--surface-2)','soft') + kvR(110,106,260,20,'var(--surface-2)','soft') + kvT(198,102,'kniha','start',12,'soft') + kvT(120,121,'stůl','start',12,'soft') +
+         kvAN(240,88,380,88,1) + kvAN(240,88,240,40,2) + kvAN(240,88,240,200,3) + kvAN(240,88,110,88,4),
+      t:'Kniha leží na vodorovném stole v klidu. Která šipka znázorňuje tíhovou sílu, kterou působí Země na knihu?',
+      r:'Šipka 3', w:['Šipka 1', 'Šipka 2', 'Šipka 4'],
+      e:'Tíhová síla míří svisle dolů: šipka 3. Je stejně dlouhá jako šipka 2, protože výslednice sil na knihu v klidu je nulová.' }
+  ];
+// KVIZ_FIGS_MERGED
+
+
+  var KVIZ_KEY = 'fyzika:sila:kviz';
+  var section = document.getElementById('kviz-section');
+  var tabBtn = document.getElementById('top-tab-kviz');
+  var readout = document.getElementById('kviz-readout');
+  var pageReadout = document.getElementById('header-readout');
+  var kviz = {
+    type:'all', queue:[], current:null, sel:null, locked:false,
+    score:0, streak:0, bestStreak:0, answered:0, correct:0,
+    inRound:false, ended:false, roundTotal:0, roundCorrect:0
+  };
+  function $(id){ return document.getElementById(id); }
+  function kvizLoad(){
+    try{ var raw = localStorage.getItem(KVIZ_KEY); if(raw){ kviz.bestStreak = JSON.parse(raw).bestStreak || 0; } }catch(e){}
+  }
+  function kvizSave(){
+    try{ localStorage.setItem(KVIZ_KEY, JSON.stringify({bestStreak: kviz.bestStreak})); }catch(e){}
+  }
+  function kvizShuffled(a){
+    a = a.slice();
+    for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random()*(i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function typeOf(key){ return KVIZ_TYPES.filter(function(t){ return t.key === key; })[0]; }
+
+  // Otázky okruhu se berou v náhodném pořadí bez opakování. Po projití celého okruhu
+  // se zobrazí závěrečná hláška s výsledkem kola a nabídkou otázky zamíchat znovu.
+  function kvizNext(){
+    if(!kviz.queue.length){
+      if(kviz.inRound){ kvizShowEnd(); return; }
+      var pool = KVIZ_BANK.filter(function(b){ return kviz.type === 'all' || b.c === kviz.type; });
+      kviz.queue = kvizShuffled(pool);
+      if(kviz.current && kviz.queue.length > 1 && kviz.queue[0] === kviz.current.item){ kviz.queue.push(kviz.queue.shift()); }
+      kviz.inRound = true; kviz.roundTotal = pool.length; kviz.roundCorrect = 0;
+    }
+    var item = kviz.queue.shift();
+    var opts = item.fixed ? [item.r].concat(item.w).sort() : kvizShuffled([item.r].concat(item.w));
+    kviz.current = { item:item, choices:opts, correct:opts.indexOf(item.r) };
+    kvizRender();
+  }
+  function kvizShowEnd(){
+    kviz.ended = true; kviz.inRound = false;
+    var tp = typeOf(kviz.type);
+    var n = kviz.roundTotal, k = kviz.roundCorrect;
+    $('kviz-end-text').innerHTML =
+      'Prošli jste všech ' + n + ' otázek ' + (kviz.type === 'all' ? 'kvízu' : 'okruhu „' + tp.name + '“') + '. ' +
+      'Správně jste odpověděli na ' + k + ' z ' + n + ' (' + Math.round(100*k/n) + '&nbsp;%). Chcete otázky zamíchat a projít znovu?';
+    $('kviz-q').hidden = true;
+    $('kviz-end').hidden = false;
+    $('kviz-btn-restart').focus({ preventScroll:true });
+  }
+  function kvizRestart(){
+    kviz.queue = []; kviz.inRound = false;
+    kvizNext();
+  }
+  function kvizRender(){
+    var q = kviz.current;
+    kviz.ended = false;
+    $('kviz-q').hidden = false;
+    $('kviz-end').hidden = true;
+    var tp = typeOf(q.item.c);
+    $('kviz-cat-tag').innerHTML = tp ? tp.tag : 'Otázka';
+    $('kviz-task-text').innerHTML = q.item.t;
+    var fig = $('kviz-fig');
+    fig.hidden = !q.item.f;
+    if(q.item.f){ $('kviz-graph').innerHTML = KV_DEFS + q.item.f; $('kviz-graph').setAttribute('aria-label', q.item.fa || 'Obrázek k otázce'); }
+    var grid = $('kviz-opt-grid');
+    grid.innerHTML = '';
+    kviz.sel = null; kviz.locked = false;
+    q.choices.forEach(function(c, i){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt-btn';
+      b.innerHTML = '<b>' + LETTERS[i] + ')</b>&nbsp; ' + c;
+      b.addEventListener('click', function(){ kvizSelect(i); });
+      grid.appendChild(b);
+    });
+    var fb = $('kviz-feedback');
+    fb.hidden = true; fb.classList.remove('ok', 'bad', 'sol');
+    $('kviz-btn-check').textContent = 'Zkontrolovat';
+  }
+  function kvizSelect(i){
+    if(kviz.locked || kviz.ended) return;
+    kviz.sel = i;
+    Array.prototype.forEach.call($('kviz-opt-grid').children, function(el, j){ el.classList.toggle('selected', j === i); });
+    $('kviz-btn-check').focus({ preventScroll:true });
+  }
+  function kvizFinish(ok, headline){
+    var q = kviz.current;
+    Array.prototype.forEach.call($('kviz-opt-grid').children, function(el, j){
+      el.disabled = true;
+      el.classList.remove('selected');
+      if(j === q.correct) el.classList.add(kviz.sel === j ? 'correct' : 'missed');
+      else if(j === kviz.sel) el.classList.add('wrong');
+    });
+    var fb = $('kviz-feedback');
+    fb.hidden = false;
+    fb.classList.toggle('ok', ok); fb.classList.toggle('bad', !ok);
+    $('kviz-feedback-headline').textContent = headline;
+    var finalText = 'Správná odpověď: ' + LETTERS[q.correct] + ') ' + q.item.r;
+    if(window.FyzikaReseni && FyzikaReseni.show){
+      FyzikaReseni.show(fb, $('kviz-feedback-steps'), { raw:true, title:'Vysvětlení', steps:[q.item.e], final:finalText });
+    } else {
+      $('kviz-feedback-steps').innerHTML = q.item.e + '<br><b>' + finalText + '</b>';
+    }
+    kviz.locked = true;
+    var btn = $('kviz-btn-check');
+    btn.textContent = 'Další otázka →';
+    btn.focus({ preventScroll:true });
+    kvizStats();
+  }
+  function kvizCheck(){
+    if(kviz.ended){ kvizRestart(); return; }
+    if(kviz.locked){ kvizNext(); return; }
+    if(kviz.sel === null && !confirm('Není vybraná žádná možnost. Opravdu chcete zkontrolovat?')) return;
+    var ok = kviz.sel === kviz.current.correct;
+    kviz.answered++;
+    if(ok){
+      kviz.score += 10; kviz.streak++; kviz.correct++; kviz.roundCorrect++;
+      if(kviz.streak > kviz.bestStreak){ kviz.bestStreak = kviz.streak; kvizSave(); }
+    } else {
+      kviz.streak = 0;
+    }
+    kvizFinish(ok, ok ? 'Správně!' : (kviz.sel === null ? 'Vyberte odpověď.' : 'Bohužel špatně.'));
+  }
+  function kvizSkip(){
+    if(kviz.ended){ kvizRestart(); return; }
+    if(kviz.locked){ kvizNext(); return; }
+    kviz.streak = 0; kviz.answered++;
+    kvizFinish(false, 'Správná odpověď:');
+  }
+  function kvizStats(){
+    $('kviz-stat-score').textContent = kviz.score;
+    $('kviz-stat-streak').textContent = kviz.streak + (kviz.bestStreak > 0 ? ' / ' + kviz.bestStreak : '');
+    $('kviz-stat-accuracy').textContent = kviz.answered === 0 ? '—' : Math.round(100*kviz.correct/kviz.answered) + ' %';
+  }
+  (function kvizBuildTypeRow(){
+    var row = $('kviz-type-row');
+    KVIZ_TYPES.forEach(function(d){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip accented' + (d.key === kviz.type ? ' on' : '');
+      b.setAttribute('aria-pressed', d.key === kviz.type ? 'true' : 'false');
+      b.textContent = d.name;
+      b.addEventListener('click', function(){
+        if(d.key === kviz.type) return;
+        // rozpracovaná otázka s vybranou odpovědí se před změnou okruhu vyhodnotí
+        var settled = !kviz.locked && kviz.sel !== null;
+        if(settled) kvizCheck();
+        kviz.type = d.key; kviz.queue = []; kviz.inRound = false;
+        Array.prototype.forEach.call(row.children, function(el, i){
+          var on = KVIZ_TYPES[i].key === kviz.type;
+          el.classList.toggle('on', on);
+          el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        // vyhodnocená otázka zůstane i s vysvětlením vidět, další už bude z nového okruhu
+        if(!settled) kvizNext();
+      });
+      row.appendChild(b);
+    });
+  })();
+  $('kviz-btn-check').addEventListener('click', kvizCheck);
+  $('kviz-btn-skip').addEventListener('click', kvizSkip);
+  $('kviz-btn-restart').addEventListener('click', kvizRestart);
+  $('kviz-reset-stats').addEventListener('click', function(){
+    kviz.score = 0; kviz.streak = 0; kviz.answered = 0; kviz.correct = 0; kviz.bestStreak = 0;
+    try{ localStorage.removeItem(KVIZ_KEY); }catch(e){}
+    kvizStats();
+  });
+  // Klávesnice v kvízu: A–D nebo 1–4 vybere odpověď, Enter zkontroluje / posune dál.
+  document.addEventListener('keydown', function(e){
+    if(section.hidden) return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.key === 'Enter'){
+      if(e.target && e.target.tagName === 'BUTTON') return;
+      e.preventDefault(); kvizCheck(); return;
+    }
+    var idx = 'abcd'.indexOf(e.key.toLowerCase());
+    if(idx === -1) idx = '1234'.indexOf(e.key);
+    if(idx !== -1 && e.key.length === 1) kvizSelect(idx);
+  });
+
+  // ---- záložka Kvíz ----
+  // Skript je samostatný: otevření Kvízu i návrat na ostatní záložky řeší sám, ať stránka přepíná
+  // záložky jakkoli. Skóre kvízu má vlastní pole v hlavičce (skóre tréninku se tím nemění).
+  function activate(){
+    var teorieBtn = $('top-tab-teorie'), theory = $('theory-section');
+    if(!tabBtn.classList.contains('on') && teorieBtn && !teorieBtn.classList.contains('on')){
+      // nejdřív „kliknutím“ opustíme dosavadní záložku obsluhou stránky (u hry na čas s potvrzením)
+      teorieBtn.click();
+      if(theory && theory.hidden) return;   // stránka odmítla opustit dosavadní záložku (např. běžící hra)
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-section'), function(s){ s.hidden = s !== section; });
+    Array.prototype.forEach.call(document.querySelectorAll('.toptab'), function(t){ t.classList.toggle('on', t === tabBtn); });
+    if(pageReadout) pageReadout.hidden = true;
+    readout.hidden = false;
+    kvizStats();
+    if(!kviz.current) kvizNext();
+  }
+  tabBtn.addEventListener('click', activate);
+  Array.prototype.forEach.call(document.querySelectorAll('.toptab'), function(t){
+    if(t === tabBtn) return;
+    t.addEventListener('click', function(){ section.hidden = true; readout.hidden = true; tabBtn.classList.remove('on'); });
+  });
+  document.addEventListener('fyzika:scores-updated', function(){ kviz.bestStreak = 0; kvizLoad(); kvizStats(); });
+  kvizLoad();
+  kvizStats();
+  if(location.hash === '#kviz' && !tabBtn.classList.contains('on')) tabBtn.click();
+  else if(location.hash === '#kviz') activate();
+})();
+</script>
+
+</body>
+</html>
