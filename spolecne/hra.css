@@ -1,0 +1,116 @@
+/*
+ * Fyzika — herní režim (spolecne/hra.js). Barvy navazují na vzhled Laboratoř:
+ * jinak jsou všude proměnné z vzhled.css, takže herní prvky fungují ve světlém i tmavém vzhledu.
+ */
+:root{
+  --hra-zlata:#d99a1e;
+  --hra-zlata-bg:rgba(217,154,30,0.12);
+  --hra-ohen:#c8611c;
+  --hra-orbit-1:#2f5d8a;
+  --hra-orbit-2:#b23b2e;
+  --hra-orbit-3:#2b7a4b;
+}
+html[data-vzhled="tmavy"]{
+  --hra-zlata:#e8b856;
+  --hra-zlata-bg:rgba(232,184,86,0.13);
+  --hra-ohen:#ec9455;
+  --hra-orbit-1:#8db8b0;
+  --hra-orbit-2:#e08a7e;
+  --hra-orbit-3:#7fc08f;
+}
+
+/* tlačítko vedle přepínače vzhledu */
+.hra-btn .hra-atomik{ flex:none; margin:-2px 0; }
+.hra-btn.on{ color:var(--ink); border-color:var(--hra-zlata); background:var(--hra-zlata-bg); }
+
+/* lišta: Atomík · úroveň + XP · série dní · hvězdičky */
+.hra-lista{
+  clear:both; display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px;
+  margin:4px 0 16px; padding:8px 14px 8px 8px;
+  background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--hra-zlata); border-radius:6px;
+  font-family:'IBM Plex Sans', system-ui, sans-serif; font-size:0.86rem; color:var(--ink);
+}
+.hra-lista-ik{ display:flex; animation:hra-hup 3s ease-in-out infinite; }
+.hra-uroven{ display:flex; align-items:center; gap:10px; flex:1 1 260px; min-width:0; }
+.hra-uroven b{ white-space:nowrap; font-weight:700; }
+.hra-xp{ display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+.hra-xp-bar{ flex:1; min-width:60px; max-width:260px; height:10px; background:var(--surface-2); border-radius:99px; overflow:hidden; }
+.hra-xp-bar i{ display:block; height:100%; background:var(--hra-zlata); border-radius:99px; transition:width .6s ease; }
+.hra-xp-txt{ font-family:'IBM Plex Mono', monospace; font-size:0.78rem; color:var(--ink-soft); white-space:nowrap; }
+.hra-stat{ font-weight:600; white-space:nowrap; }
+.hra-ohen{ color:var(--hra-ohen); }
+.hra-hv{ color:var(--hra-zlata); }
+.hra-celkem{ font-family:'IBM Plex Mono', monospace; font-size:0.78rem; font-weight:500; color:var(--ink-soft); }
+
+/* hlavní rozcestník: Atomík s bublinou */
+.hra-uvod{ display:flex; align-items:center; gap:22px; margin:0 0 26px; }
+.hra-uvod-ik{ flex:none; display:flex; animation:hra-hup 3s ease-in-out infinite; }
+.hra-bublina{
+  position:relative; flex:1; min-width:0;
+  background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 20px;
+}
+.hra-bublina::before{
+  content:""; position:absolute; left:-9px; top:44px; width:16px; height:16px;
+  background:var(--surface); border-left:1px solid var(--line); border-bottom:1px solid var(--line); transform:rotate(45deg);
+}
+.hra-bublina h2{ margin:0 0 4px; font-size:1.15rem; }
+.hra-bublina p{ margin:0 0 4px; color:var(--ink-soft); }
+.hra-akce{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.hra-tl{
+  display:inline-flex; align-items:center; min-height:40px; padding:8px 16px; box-sizing:border-box;
+  font-family:'IBM Plex Mono', monospace; font-size:0.85rem; font-weight:600; line-height:1.3;
+  text-decoration:none; border-radius:4px; border:1px solid var(--accent);
+  background:var(--accent); color:var(--accent-ink);
+}
+.hra-tl:hover{ filter:brightness(1.08); }
+.hra-tl:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+.hra-vyzva{ background:var(--hra-zlata-bg); border-color:var(--hra-zlata); color:var(--ink); }
+.hra-vyzva::before{ content:"★\00a0"; color:var(--hra-zlata); }
+
+/* stránka tématu: hvězdičky tématu */
+.hra-tema{
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px;
+  margin:12px 0 4px; padding:8px 14px;
+  background:var(--hra-zlata-bg); border-radius:6px; font-size:0.88rem; color:var(--ink);
+}
+.hra-tema-hv{ color:var(--hra-zlata); font-size:1.15rem; letter-spacing:2px; line-height:1; }
+
+/* hvězdičky na kartách rozcestníků */
+.hra-karta{
+  align-self:flex-start; display:inline-block; margin:0 0 6px;
+  padding:1px 8px; border-radius:99px; background:var(--hra-zlata-bg);
+  color:var(--hra-zlata); font-weight:700; font-size:0.85rem; letter-spacing:1px; line-height:1.5;
+}
+.hra-karta.hotovo{ background:var(--hra-zlata); color:#fff; }
+html[data-vzhled="tmavy"] .hra-karta.hotovo{ color:#1b1406; }
+
+/* oznámení „+XP“ / „Nová úroveň“ */
+.hra-ozn{
+  position:fixed; right:18px; bottom:18px; z-index:2147483000;
+  display:flex; align-items:center; gap:10px; max-width:min(360px, calc(100vw - 36px));
+  padding:10px 16px 10px 10px; background:var(--surface); color:var(--ink);
+  border:1px solid var(--line); border-left:3px solid var(--hra-zlata); border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.18);
+  font-family:'IBM Plex Sans', system-ui, sans-serif; font-size:0.88rem;
+  opacity:0; transform:translateY(16px); pointer-events:none; transition:opacity .25s, transform .25s;
+}
+.hra-ozn.vidi{ opacity:1; transform:none; }
+.hra-ozn-ik{ display:flex; flex:none; }
+.hra-ozn-tx{ display:flex; flex-direction:column; }
+.hra-ozn-tx b{ font-size:1rem; }
+.hra-ozn-tx span{ color:var(--ink-soft); }
+
+@keyframes hra-hup{ 50%{ transform:translateY(-4px); } }
+@media (prefers-reduced-motion: reduce){
+  .hra-lista-ik, .hra-uvod-ik{ animation:none; }
+  .hra-ozn{ transition:none; }
+}
+@media (max-width:560px){
+  .hra-uvod{ gap:12px; }
+  .hra-uvod-ik svg{ width:72px; height:72px; }
+  .hra-bublina::before{ top:24px; }
+  .hra-celkem{ display:none; }
+}
+@media print{
+  .hra-lista, .hra-uvod, .hra-tema, .hra-karta, .hra-ozn, .hra-btn{ display:none !important; }
+}

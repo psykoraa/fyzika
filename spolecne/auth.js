@@ -1260,14 +1260,16 @@
     onChange: function (fn) { listeners.push(fn); },
     currentPage: currentPage,
     isLocalPage: function (p) { return RE_LOCAL_PAGE.test(String(p || '')); },
-    pageUrl: pageUrl
+    pageUrl: pageUrl,
+    pageDir: PAGE_DIR
   };
 
   window.FyzikaScores = {
     report: report,
     sync: sync,
     syncAll: syncAll,
-    pages: Object.keys(SCORE_MAP)
+    pages: Object.keys(SCORE_MAP),
+    map: SCORE_MAP
   };
 
   // Pro stránky: FyzikaStats.event('video', 'prehrani') zaznamená událost; setBusy(true) počítá
@@ -1282,6 +1284,15 @@
   injectCss();
   if (!ENABLED) return;
   statsInit();
+
+  // Herní režim (XP, úrovně, hvězdičky, Atomík) — samostatná vrstva navíc, jen pro přihlášené.
+  // Načítá se odsud, aby ho dostala každá stránka s přihlášením bez úprav jejího HTML.
+  if (SITE_ROOT) {
+    var hraJs = document.createElement('script');
+    hraJs.src = SITE_ROOT + 'spolecne/hra.js';
+    hraJs.async = true;
+    (document.head || document.documentElement).appendChild(hraJs);
+  }
 
   // Okamžitě podle uložené konfigurace (bez čekání na síť), pak znovu podle čerstvé.
   // Zablokovaná stránka se nesmí zastavit tady: uložená konfigurace může být stará
