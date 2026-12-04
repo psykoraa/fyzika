@@ -1043,24 +1043,77 @@
 
   // ---------- lišta a panely ----------
 
+  // Ročník žáka (1 = kvinta / 1. ročník … 4 = oktáva / 4. ročník) podle třídy zadané při registraci.
+  // Třída je volný text, proto se zkouší víc zápisů: „1.A“, „5.A“ (osmileté), „V.A“, „Kvinta“, „kvinta B“…
+  // Primu až kvartu (osmileté „1.–4.“ nižšího gymnázia) od čtyřletého studia rozlišit nejde,
+  // číslo 1–4 i římské I–IV se proto berou jako 1.–4. ročník čtyřletého studia.
+  // Nerozpoznaná třída vrátí null a výzva se pak vybírá jako dřív ze všech ročníků.
+  function rocnikZTridy(trida) {
+    var t = String(trida || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    if (!t) return null;
+    if (/kvint/.test(t)) return 1;
+    if (/sext/.test(t)) return 2;
+    if (/septim/.test(t)) return 3;
+    if (/oktav/.test(t)) return 4;
+    var m = /^(\d)/.exec(t);
+    if (m) { var n = +m[1]; return n >= 1 && n <= 4 ? n : n >= 5 && n <= 8 ? n - 4 : null; }
+    m = /^(viii|vii|vi|v|iv|iii|ii|i)(?![a-z])/.exec(t);
+    if (m) { var r = { i: 1, ii: 2, iii: 3, iv: 4, v: 1, vi: 2, vii: 3, viii: 4 }[m[1]]; return r || null; }
+    return null;
+  }
+
+  // Ročník, do kterého téma patří. Měření: laboratorní práce podle ročníku, ve kterém se dělají;
+  // návody (zaokrouhlování, zpracování měření…) patří všem od kvinty.
+  var ROCNIK_SLOZKY = { kvinta: 1, sexta: 2, septima: 3, oktava: 4, mereni: 1 };
+  var ROCNIK_MERENI = { 'va-charakteristika-diod.html': 3 };
+  function rocnikTematu(page) {
+    var d = slozky()[page];
+    if (d === 'mereni' && ROCNIK_MERENI[page]) return ROCNIK_MERENI[page];
+    return ROCNIK_SLOZKY[d] || null;
+  }
+
+  // Denní výzva: každý den (pro každého žáka jinak) jedno téma s tréninkem.
+  // Přihlášený žák s rozpoznanou třídou dostane jen téma svého ročníku, a když tam už nic
+  // k procvičení nezbývá, téma z nižšího ročníku. Nikdy ne z vyššího ročníku.
   function denniVyzva(s) {
     var kandidati = Object.keys(mapa()).filter(function (p) { return jeTema(p) && !skryta(p); });
     if (!kandidati.length) return null;
-    // Přednost má ročník, ve kterém žák naposledy byl.
-    var dir = s.posledni ? slozky()[s.posledni] : null;
-    var rocnik = kandidati.filter(function (p) { return slozky()[p] === dir; });
-    if (rocnik.length > 1) kandidati = rocnik;
-    // Nenabízet totéž, co tlačítko „Pokračovat“, pokud je z čeho vybírat.
-    var jine = kandidati.filter(function (p) { return p !== s.posledni; });
-    if (jine.length) kandidati = jine;
-    var nedodelane = kandidati.filter(function (p) { return tema(p, s).hv < 3; });
-    var navstivene = nedodelane.filter(function (p) { return s.navstevy[p]; });
-    var vyber = navstivene.length ? navstivene : nedodelane.length ? nedodelane : kandidati;
-    vyber.sort();
+    var rocnik = rocnikZTridy((uzivatel() || {}).className);
+    var skupiny;
+    if (rocnik) {
+      kandidati = kandidati.filter(function (p) { var r = rocnikTematu(p); return r && r <= rocnik; });
+      if (!kandidati.length) return null;
+      skupiny = [
+        kandidati.filter(function (p) { return rocnikTematu(p) === rocnik; }),
+        kandidati.filter(function (p) { return rocnikTematu(p) < rocnik; })
+      ];
+    } else {
+      // Bez známé třídy má přednost ročník, ve kterém žák naposledy byl.
+      var dir = s.posledni ? slozky()[s.posledni] : null;
+      skupiny = [kandidati.filter(function (p) { return slozky()[p] === dir; }), kandidati];
+    }
+    skupiny = skupiny.map(function (g) {
+      // Nenabízet totéž, co tlačítko „Pokračovat“, pokud je z čeho vybírat.
+      var jine = g.filter(function (p) { return p !== s.posledni; });
+      return jine.length ? jine : g;
+    }).filter(function (g) { return g.length; });
+    if (!skupiny.length) return null;
+    // První skupina, ve které ještě něco chybí do tří hvězdiček; jinak první neprázdná.
+    var vyber = null;
+    for (var i = 0; i < skupiny.length && !vyber; i++) {
+      var nedodelane = skupiny[i].filter(function (p) { return tema(p, s).hv < 3; });
+      if (nedodelane.length) {
+        var navstivene = nedodelane.filter(function (p) { return s.navstevy[p]; });
+        vyber = navstivene.length ? navstivene : nedodelane;
+      }
+    }
+    if (!vyber) vyber = skupiny[0];
+    vyber = vyber.slice().sort();
     var h = 0, d = dnes() + (uzivatel() || {}).id;
-    for (var i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) >>> 0;
+    for (var j = 0; j < d.length; j++) h = (h * 31 + d.charCodeAt(j)) >>> 0;
     return vyber[h % vyber.length];
   }
+
 
   function nazev(page, s) {
     var n = s.navstevy[page];
@@ -1252,6 +1305,8 @@
   window.FyzikaHra = {
     zapnuto: zapnuto,
     prepni: prepni,
+    _rocnikZTridy: function (t) { return rocnikZTridy(t); },
+    _vyzva: function () { var s = stav(); return s ? denniVyzva(s) : null; },
     prekresli: vykresli,
     pravidla: PRAVIDLA,
     _tema: function (p) { var s = stav(); return s ? tema(p, s) : null; },
