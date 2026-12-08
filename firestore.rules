@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// Bezpečnostní pravidla databáze Firestore pro web Fyzika.
+// Vložte celý tento soubor do konzole Firebase: Firestore Database → Rules → Publish.
+//
+// Kdo smí co:
+//  - konfiguraci stránek (config/pages) čte kdokoli, mění jen admin;
+//  - účet (users/{uid}) čte a mění jen jeho majitel se školním Google účtem, admin čte a spravuje všechny;
+//  - majitel nesmí sám měnit svou roli, e-mail ani stav (aktivní/deaktivovaný);
+//  - adminem se účet stane ručně v konzoli (pole role = "admin" v jeho dokumentu users/{uid}).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Školní Google účet s ověřeným e-mailem.
+    function school() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('^[^@]+@gym-kt[.]cz$');
+    }
+
+    function myDoc() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return school() && exists(myDoc())
+        && get(myDoc()).data.role == 'admin'
+        && get(myDoc()).data.active == true;
+    }
+
+    function validProfile(d) {
+      return d.name is string && d.name.size() <= 80
+        && d.className is string && d.className.size() <= 20
+        && (d.rocnik == null || (d.rocnik is int && d.rocnik >= 1 && d.rocnik <= 4))
+        && (d.rocnikRok == null || (d.rocnikRok is int && d.rocnikRok >= 2000 && d.rocnikRok <= 2200))
+        && d.results is map && d.results.size() <= 500;
+    }
+
+    match /config/pages {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['pages', 'tabs', 'disciplines'])
+        && request.resource.data.pages is list && request.resource.data.pages.size() <= 500
+        && request.resource.data.tabs is list && request.resource.data.tabs.size() <= 2000
+        && request.resource.data.disciplines is list && request.resource.data.disciplines.size() <= 1000;
+    }
+
+    match /users/{uid} {
+      allow get: if (school() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // Založení vlastního účtu při prvním přihlášení — vždy jako aktivní student.
+      allow create: if school() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'className', 'rocnik', 'rocnikRok',
+                                                 'role', 'active', 'created', 'lastLogin', 'results'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.role == 'student'
+        && request.resource.data.active == true
+        && request.resource.data.created is timestamp
+        && request.resource.data.lastLogin is timestamp
+        && validProfile(request.resource.data);
+
+      allow update: if (
+          // majitel: jen vlastní údaje a výsledky, a jen dokud je účet aktivní
+          school() && request.auth.uid == uid
+          && resource.data.active == true
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'className', 'rocnik', 'rocnikRok', 'lastLogin', 'results'])
+          && validProfile(request.resource.data)
+        ) || (
+          // admin: stav účtu a údaje žáka (ne roli ani e-mail)
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['active', 'name', 'className', 'rocnik', 'rocnikRok', 'results'])
+          && request.resource.data.active is bool
+          && validProfile(request.resource.data)
+        );
+
+      allow delete: if (school() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // Výsledky převedené ze starého serveru (klíčem je e-mail). Žák si přečte jen svůj záznam.
+    match /legacy/{email} {
+      allow get: if school() && request.auth.token.email.lower() == email;
+      allow list, write: if isAdmin();
+    }
+  }
+}

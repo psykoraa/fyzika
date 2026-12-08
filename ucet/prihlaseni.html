@@ -204,6 +204,21 @@ footer{ margin-top:40px; }
       <button class="toptab" type="button" data-tab="register" role="tab" aria-selected="false">Registrace</button>
     </div>
 
+    <!-- Přihlášení školním Google účtem (backend Firebase) -->
+    <form class="card" id="form-google" novalidate hidden>
+      <h2>Přihlásit se</h2>
+      <p class="lead">Přihlaste se svým školním Google účtem. Nejlepší výsledky se pak ukládají do cloudu
+        a uvidíte je na každém zařízení.</p>
+      <label class="check">
+        <input type="checkbox" id="google-remember">
+        <span>Zůstat přihlášen <span class="check-hint">— nezaškrtávejte na sdíleném počítači</span></span>
+      </label>
+      <div class="actions"><button class="btn primary" type="submit" id="btn-google">Přihlásit se školním Google účtem</button></div>
+      <p class="hint" id="google-hint" style="margin-top:12px">Otevře se okno Googlu. Použijte adresu končící <b id="google-domain">@gym-kt.cz</b>.
+        Registrace není potřeba — účet se založí sám při prvním přihlášení.</p>
+      <div class="feedback" role="alert" hidden></div>
+    </form>
+
     <form class="card" id="form-login" novalidate>
       <h2>Přihlásit se</h2>
       <p class="lead">Po přihlášení se vaše nejlepší výsledky ukládají i do cloudu a uvidíte je na každém zařízení.</p>
@@ -331,6 +346,36 @@ footer{ margin-top:40px; }
 
   <!-- Přihlášený -->
   <div id="view-user" hidden>
+    <!-- Údaje účtu (backend Firebase): po prvním přihlášení povinně, později přes „Upravit údaje“ -->
+    <form class="card" id="form-profile" novalidate hidden>
+      <h2 id="profile-title">Doplňte prosím údaje</h2>
+      <p class="lead" id="profile-lead">Podle třídy a ročníku vám web nabídne správné úlohy a vyučující uvidí vaše výsledky u své třídy.</p>
+      <div class="field">
+        <label for="prof-name">Jméno a příjmení</label>
+        <input id="prof-name" autocomplete="name" maxlength="60" required placeholder="např. Jana Nováková">
+      </div>
+      <div class="field">
+        <label for="prof-class">Třída</label>
+        <input id="prof-class" autocomplete="off" maxlength="20" required placeholder="např. 4.A">
+      </div>
+      <div class="field">
+        <label for="prof-rocnik">Ročník</label>
+        <select id="prof-rocnik" required>
+          <option value="">Vyberte ročník…</option>
+          <option value="1">Kvinta / 1. ročník</option>
+          <option value="2">Sexta / 2. ročník</option>
+          <option value="3">Septima / 3. ročník</option>
+          <option value="4">Oktáva / 4. ročník</option>
+        </select>
+        <div class="hint">Každého 1. září se ročník sám posune o jeden výš.</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="btn-profile-cancel" hidden>Zrušit</button>
+        <button class="btn primary" type="submit">Uložit</button>
+      </div>
+      <div class="feedback" role="alert" hidden></div>
+    </form>
+
     <form class="card" id="form-change" novalidate hidden>
       <h2>Změna hesla</h2>
       <p class="lead" id="change-lead">Zvolte si nové heslo.</p>
@@ -383,6 +428,7 @@ footer{ margin-top:40px; }
       <div id="results"><div class="empty">Načítám…</div></div>
 
       <div class="actions" style="justify-content:flex-start; margin-top:18px">
+        <button class="linklike" type="button" id="btn-show-profile" hidden>Upravit jméno a třídu</button>
         <button class="linklike" type="button" id="btn-show-change">Změnit heslo</button>
         <button class="linklike danger-link" type="button" id="btn-show-delete">Smazat účet</button>
       </div>
@@ -392,8 +438,8 @@ footer{ margin-top:40px; }
     <form class="card danger-card" id="form-delete" novalidate hidden>
       <h2>Smazat účet</h2>
       <p class="lead">Smazání je <b>nevratné</b>. Odstraní se váš účet i všechny uložené výsledky.
-        Pro potvrzení zadejte své heslo.</p>
-      <div class="field">
+        <span id="del-lead-pw">Pro potvrzení zadejte své heslo.</span></p>
+      <div class="field" id="del-password-field">
         <label for="del-password">Heslo</label>
         <input id="del-password" type="password" autocomplete="current-password" maxlength="128" required>
       </div>
@@ -441,6 +487,73 @@ footer{ margin-top:40px; }
   }
   if(next){ $('back-link').href = Auth.pageUrl(next); $('back-link').textContent = '← Zpět'; }
 
+  // ---- přihlášení školním Google účtem (Firebase) ----
+  var FB = !!Auth.firebase;
+  if(FB){
+    show(document.querySelector('#view-guest .top-tabs'), false);
+    ['form-login','form-register','form-reset'].forEach(function(id){ show($(id), false); });
+    show($('form-google'), true);
+    var dom = (window.FYZIKA_CONFIG || {}).SKOLNI_DOMENA;
+    if(dom) $('google-domain').textContent = '@' + dom;
+    show($('btn-show-change'), false);
+    show($('btn-show-profile'), true);
+    show($('del-lead-pw'), false);
+    show($('del-password-field'), false);
+    $('del-lead-pw').textContent = '';
+    if(!Auth.getUser()) Auth.preloadLogin();
+
+    $('form-google').addEventListener('submit', function(e){
+      e.preventDefault();
+      var f = this;
+      feedback(f); busy(f, true);
+      Auth.loginGoogle($('google-remember').checked).then(function(user){
+        afterAuth(user);
+      }, function(err){
+        if(err.code!=='cancelled') feedback(f, 'bad', err.message);
+      }).then(function(){ busy(f, false); });
+    });
+  }
+
+  // Chybí údaje, bez kterých účet nedává smysl (třída, ročník)? Jen u Firebase — při registraci
+  // přes Apps Script se zadávaly rovnou.
+  function profileMissing(user){
+    if(!FB || !user || user.role==='admin') return false;
+    return !user.className || !(Auth.getRocnik && Auth.getRocnik(user));
+  }
+  var profileOpen = false;
+  function openProfile(required){
+    var user = Auth.getUser();
+    profileOpen = true;
+    $('profile-title').textContent = required ? 'Doplňte prosím údaje' : 'Upravit údaje';
+    show($('profile-lead'), required);
+    show($('btn-profile-cancel'), !required);
+    $('prof-name').value = user.name || '';
+    $('prof-class').value = user.className || '';
+    var r = Auth.getRocnik ? Auth.getRocnik(user) : null;
+    $('prof-rocnik').value = r ? String(r) : '';
+    feedback($('form-profile'));
+    show($('form-profile'), true);
+  }
+  $('btn-show-profile').addEventListener('click', function(){ openProfile(false); $('prof-name').focus(); });
+  $('btn-profile-cancel').addEventListener('click', function(){ profileOpen = false; show($('form-profile'), false); });
+  $('form-profile').addEventListener('submit', function(e){
+    e.preventDefault();
+    var f = this;
+    var jmeno = $('prof-name').value.trim().replace(/\s+/g,' ');
+    var trida = $('prof-class').value.trim().replace(/\s+/g,' ');
+    var rocnik = +$('prof-rocnik').value || 0;
+    if(!jmeno || !trida || !rocnik){ feedback(f, 'bad', 'Vyplňte prosím všechna pole.'); return; }
+    if(jmeno.split(' ').length<2){ feedback(f, 'bad', 'Zadejte prosím jméno i příjmení (např. Jana Nováková).'); return; }
+    feedback(f); busy(f, true);
+    Auth.updateProfile(jmeno, trida, rocnik).then(function(user){
+      profileOpen = false;
+      show(f, false);
+      afterAuth(user);
+    }, function(err){
+      feedback(f, 'bad', err.message);
+    }).then(function(){ busy(f, false); });
+  });
+
   // ---- záložky ----
   // Panely 'login' a 'register' mají záložku, 'reset' (zapomenuté heslo) se otevírá odkazem.
   var PANEL_TITLE = { login:'Přihlášení', register:'Registrace', reset:'Zapomenuté heslo' };
@@ -454,6 +567,7 @@ footer{ margin-top:40px; }
       x.classList.toggle('on', on);
       x.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    if(FB) return; // jediný panel: přihlášení přes Google
     show($('form-login'), name==='login');
     show($('form-register'), name==='register');
     show($('form-reset'), name==='reset');
@@ -680,15 +794,15 @@ footer{ margin-top:40px; }
     e.preventDefault();
     var f = this;
     var p = $('del-password').value;
-    if(!p){ feedback(f, 'bad', 'Zadejte své heslo.'); return; }
+    if(!p && !FB){ feedback(f, 'bad', 'Zadejte své heslo.'); return; }
     if(!$('del-confirm').checked){ feedback(f, 'bad', 'Potvrďte prosím, že chcete účet nevratně smazat.'); return; }
     feedback(f); busy(f, true);
     Auth.deleteMyAccount(p).then(function(){
       $('del-password').value = '';
       show(f, false);
-      showPanel('login');
+      if(!FB) showPanel('login');
       render();
-      var fb = $('form-login').querySelector('.feedback');
+      var fb = $(FB ? 'form-google' : 'form-login').querySelector('.feedback');
       fb.className = 'feedback ok'; fb.textContent = 'Váš účet byl smazán.'; fb.hidden = false;
     }, function(err){
       feedback(f, 'bad', err.message);
@@ -696,7 +810,7 @@ footer{ margin-top:40px; }
   });
 
   function afterAuth(user){
-    if(user && !user.mustChangePassword && next){ location.href = Auth.pageUrl(next); return; }
+    if(user && !user.mustChangePassword && !profileMissing(user) && next){ location.href = Auth.pageUrl(next); return; }
     render();
   }
 
@@ -717,7 +831,15 @@ footer{ margin-top:40px; }
     var roc = Auth.getRocnik ? Auth.getRocnik(user) : null;
     $('acct-rocnik').value = roc ? String(roc) : '';
     show($('btn-show-delete'), user.role!=='admin');
-    if(next){ $('btn-continue').href = Auth.pageUrl(next); show($('btn-continue'), !user.mustChangePassword); }
+    if(next){ $('btn-continue').href = Auth.pageUrl(next); show($('btn-continue'), !user.mustChangePassword && !profileMissing(user)); }
+    // Po prvním přihlášení přes Google nejdřív údaje; účet a výsledky se ukážou (a načtou) až po uložení,
+    // aby starší odpověď serveru nepřepsala právě uložené údaje.
+    if(profileMissing(user)){
+      if(!profileOpen) openProfile(true);
+      show($('card-account'), false);
+      return;
+    }
+    if(profileOpen && $('btn-profile-cancel').hidden){ profileOpen = false; show($('form-profile'), false); }
 
     var mustChange = !!user.mustChangePassword;
     show($('card-account'), !mustChange);

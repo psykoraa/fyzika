@@ -1,8 +1,15 @@
 /*
  * Fyzika — klientská část přihlašování a ukládání výsledků.
  *
- * Neobsahuje žádné tajemství ani oprávnění: vše podstatné kontroluje server (Apps Script).
+ * Neobsahuje žádné tajemství ani oprávnění: vše podstatné kontroluje server.
  * Údaje o uživateli (jméno, role) jsou zde jen pro zobrazení — server roli vždy ověřuje sám.
+ *
+ * Dva možné servery (volí se v config.js položkou BACKEND):
+ *  - 'apps-script': Google Apps Script (vlastní hesla a registrace) — původní řešení,
+ *  - 'firebase': přihlášení školním Google účtem a databáze Firestore (spolecne/firebase-backend.js).
+ * Statistiky návštěv jdou v obou případech na Apps Script (API_URL).
+ * Pro vyzkoušení jde backend v tomto prohlížeči přepnout adresou s ?backend=firebase
+ * (zpět ?backend=apps-script); volba se pamatuje v localStorage.
  *
  * Vložení do stránky (do <head>, před skripty stránky):
  *   <script src="config.js"></script>
@@ -15,7 +22,18 @@
 
   var CFG = window.FYZIKA_CONFIG || {};
   var API_URL = String(CFG.API_URL || '').trim();
-  var ENABLED = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL);
+  var APPS_OK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL);
+  var BACKEND_KEY = 'fyzika-backend';
+  var BACKEND = (function () {
+    var fbOk = !!(CFG.FIREBASE && CFG.FIREBASE.projectId && CFG.FIREBASE.apiKey);
+    var def = CFG.BACKEND === 'firebase' ? 'firebase' : 'apps-script';
+    var m = /[?&]backend=(firebase|apps-script)(?:&|#|$)/.exec(location.search);
+    if (m) { if (m[1] === def) lsDel(BACKEND_KEY); else lsSet(BACKEND_KEY, m[1]); }
+    var b = lsGet(BACKEND_KEY) || def;
+    return b === 'firebase' && fbOk ? 'firebase' : (APPS_OK ? 'apps-script' : (fbOk ? 'firebase' : 'apps-script'));
+  })();
+  var FIREBASE = BACKEND === 'firebase';
+  var ENABLED = FIREBASE || APPS_OK;
   var ATTEMPT_TIMEOUT_MS = 20000; // úspěšný dotaz trvá obvykle 1–8 s; "ztracený" visí 30–60 s
   var PUBLIC_ACTIONS = { login: 1, registerStart: 1, registerFinish: 1, resetStart: 1, resetFinish: 1, getPageConfig: 1 };
   var RE_LOCAL_PAGE = /^[a-z0-9-]+\.html$/;
@@ -112,7 +130,10 @@
     pages: 'fyzika-page-config',
     owner: 'fyzika-scores-owner',
     results: 'fyzika-my-results',
-    visitor: 'fyzika-stats-visitor'
+    visitor: 'fyzika-stats-visitor',
+    backend: 'fyzika-auth-backend',     // ke kterému serveru patří uložené přihlášení
+    pending: 'fyzika-pending-results',  // neodeslané výsledky (Firebase) — odešlou se při příští návštěvě
+    legacy: 'fyzika-legacy-token'       // admin: přihlášení ke starému serveru (statistiky, převod dat)
   };
 
   // Kde si jednotlivé aplety drží nejlepší výsledky v localStorage.
@@ -324,8 +345,11 @@
   function sessionIsTemporary() { return !!ssGet(K.token); }
   function authGet(k) { return sessionIsTemporary() ? ssGet(k) : lsGet(k); }
 
+  // U Firebase je "token" jen náhodná značka, že je uživatel přihlášený; skutečné přihlášení
+  // drží knihovna Firebase. Přihlášení k jinému serveru, než je právě zvolený, se nepočítá.
   function getToken() {
     var t = authGet(K.token);
+    if ((authGet(K.backend) || 'apps-script') !== BACKEND) return null;
     return t && /^[A-Za-z0-9_-]{43}$/.test(t) ? t : null;
   }
   function getUser() {
@@ -339,9 +363,9 @@
     renderBar();
   }
   function setSession(token, user, remember) {
-    lsDel(K.token); lsDel(K.user); ssDel(K.token); ssDel(K.user);
-    if (remember) { lsSet(K.token, token); lsSet(K.user, JSON.stringify(user)); }
-    else { ssSet(K.token, token); ssSet(K.user, JSON.stringify(user)); }
+    lsDel(K.token); lsDel(K.user); ssDel(K.token); ssDel(K.user); lsDel(K.backend); ssDel(K.backend);
+    if (remember) { lsSet(K.token, token); lsSet(K.user, JSON.stringify(user)); lsSet(K.backend, BACKEND); }
+    else { ssSet(K.token, token); ssSet(K.user, JSON.stringify(user)); ssSet(K.backend, BACKEND); }
     notify();
   }
   function setUser(user) {
@@ -353,7 +377,7 @@
   }
   function clearSession() {
     var had = !!getToken();
-    lsDel(K.token); lsDel(K.user); ssDel(K.token); ssDel(K.user);
+    lsDel(K.token); lsDel(K.user); ssDel(K.token); ssDel(K.user); lsDel(K.backend); ssDel(K.backend);
     lsDel(K.results); ssDel(K.results);
     if (had) notify();
   }
@@ -386,10 +410,16 @@
 
   function api(action, data) {
     if (!ENABLED) return Promise.reject(apiError('disabled', 'Přihlašování zatím není nastavené.'));
+    if (FIREBASE) return LEGACY_ACTIONS[action] ? legacyApi(action, data) : fbApi(action, data);
+    return appsApi(action, data, getToken(), true);
+  }
+
+  // Dotaz na Apps Script. main = hlavní přihlášení webu (jinak admin u starého serveru při Firebase).
+  function appsApi(action, data, token, main) {
+    if (!APPS_OK) return Promise.reject(apiError('disabled', 'Starý server není nastavený.'));
     var body = {};
     if (data) for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) body[k] = data[k];
     body.action = action;
-    var token = getToken();
     if (token && !PUBLIC_ACTIONS[action] && body.token === undefined) body.token = token;
     body.rid = newRid();
     var payload = JSON.stringify(body);
@@ -406,11 +436,76 @@
     return attempt(0).then(function (res) {
       if (!res || typeof res !== 'object') throw apiError('network', 'Neplatná odpověď serveru.');
       if (res.ok) return res;
-      if (body.token && (res.error === 'auth_required' || res.error === 'session_expired' || res.error === 'inactive')) {
+      if (main && body.token && (res.error === 'auth_required' || res.error === 'session_expired' || res.error === 'inactive')) {
         clearSession();
       }
-      if (res.error === 'password_change_required') goToPasswordChange();
+      if (main && res.error === 'password_change_required') goToPasswordChange();
       throw apiError(res.error || 'error', res.message || 'Neznámá chyba.');
+    });
+  }
+
+  // ---------- Firebase ----------
+
+  // Modul se načítá až podle potřeby (přihlášený uživatel, přihlašovací stránka). Přes new Function,
+  // aby starší prohlížeč bez import() nespadl už při načtení tohoto souboru.
+  var fbModule = null;
+  function fb() {
+    if (!fbModule) {
+      fbModule = Promise.resolve().then(function () {
+        return new Function('u', 'return import(u)')(SITE_ROOT + 'spolecne/firebase-backend.js?v=1');
+      }).then(null, function (e) {
+        fbModule = null;
+        if (window.console) console.warn('[FyzikaAuth] firebase-backend.js: ' + (e && e.message));
+        setNetStatus('offline');
+        throw apiError('network', 'Nepodařilo se načíst přihlašování. Zkontrolujte připojení k internetu.');
+      });
+    }
+    return fbModule;
+  }
+
+  function fbApi(action, data) {
+    return fb().then(function (m) { return m.call(action, data || {}); }).then(function (res) {
+      setNetStatus('ok');
+      return res;
+    }, function (e) {
+      if (!e || !e.code) e = apiError('error', (e && e.message) || 'Neznámá chyba.');
+      if (e.kind === 'offline') setNetStatus('offline');
+      if (e.code === 'auth_required' || e.code === 'inactive') clearSession();
+      throw e;
+    });
+  }
+
+  // Značka přihlášení pro getToken() (43 znaků jako token Apps Scriptu).
+  function newSessionMark() {
+    var a = new Uint8Array(32);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    var s = '';
+    for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // ---------- starý server při Firebase (jen administrace) ----------
+  // Statistiky provozu zatím zůstávají na Apps Scriptu. Admin se k nim přihlásí starým účtem
+  // zvlášť; přihlášení platí do zavření prohlížeče (sessionStorage).
+  var LEGACY_ACTIONS = { adminTraffic: 1 };
+
+  function legacyApi(action, data) {
+    var t = ssGet(K.legacy);
+    if (!t) return Promise.reject(apiError('legacy_login_required', 'Pro tuto část se přihlaste starým administrátorským účtem.'));
+    return appsApi(action, data, t, false).then(null, function (e) {
+      if (e && (e.code === 'auth_required' || e.code === 'session_expired' || e.code === 'inactive' || e.code === 'forbidden')) {
+        ssDel(K.legacy);
+        e.code = 'legacy_login_required';
+      }
+      throw e;
+    });
+  }
+
+  function legacyLogin(username, password) {
+    return appsApi('login', { username: username, password: password, remember: false }, null, false).then(function (res) {
+      if (!res.user || res.user.role !== 'admin') throw apiError('forbidden', 'Tento účet starého serveru nemá administrátorská oprávnění.');
+      ssSet(K.legacy, res.token);
+      return res.user;
     });
   }
 
@@ -492,6 +587,36 @@
       if (mistni) ulozRocnik(getRocnik(user)).catch(function () {});
     }
     return Promise.resolve(user);
+  }
+
+  // Přihlášení školním Google účtem (jen Firebase). Volat přímo z obsluhy kliknutí — otevírá okno Googlu.
+  function loginGoogle(remember) {
+    if (!FIREBASE) return Promise.reject(apiError('disabled', 'Přihlášení přes Google není zapnuté.'));
+    remember = remember === true;
+    return fb().then(function (m) { return m.signIn(remember); }).then(function (res) {
+      setNetStatus('ok');
+      setSession(newSessionMark(), res.user, remember);
+      return afterLogin(res.user, res);
+    });
+  }
+
+  // Předem načíst knihovny Firebase, aby se okno Googlu otevřelo hned po kliknutí.
+  function preloadLogin() {
+    if (!FIREBASE) return Promise.resolve(false);
+    return fb().then(function (m) { return m.preload(); }, function () { return false; });
+  }
+
+  // Doplnění údajů po prvním přihlášení přes Google (jméno, třída, ročník).
+  function updateProfile(jmeno, trida, rocnik) {
+    var d = {};
+    if (jmeno !== undefined && jmeno !== null) d.jmeno = jmeno;
+    if (trida !== undefined && trida !== null) d.trida = trida;
+    if (rocnik) d.rocnik = +rocnik;
+    return api('updateProfile', d).then(function (res) {
+      if (rocnik && res.user) setRocnik(rocnik, res.user);
+      if (res.user) setUser(res.user);
+      return res.user;
+    });
   }
 
   function login(username, password, remember) {
@@ -607,7 +732,13 @@
   function logout() {
     var token = getToken();
     flush(false);
-    var p = token ? withTimeout(api('logout', { token: token }).catch(function () {}), 5000) : Promise.resolve();
+    var p;
+    if (FIREBASE) {
+      lsDel(K.pending);
+      p = withTimeout(fb().then(function (m) { return m.signOut(); }).catch(function () {}), 5000);
+    } else {
+      p = token ? withTimeout(api('logout', { token: token }).catch(function () {}), 5000) : Promise.resolve();
+    }
     return p.then(forgetLocalData);
   }
 
@@ -663,6 +794,7 @@
   // takový výsledek zatím neposílá (zůstává jen v localStorage) a dorovná se při příští synchronizaci,
   // jakmile ho vyučující přidá v Apps Scriptu (list Discipliny). Bez seznamu (starší backend) se posílá vše.
   function knownDiscipline(page, d) {
+    if (FIREBASE) return true; // Firestore přijme každou disciplínu ze SCORE_MAP
     var cfg = cachedPageConfig();
     var list = cfg && Array.isArray(cfg.disciplines) ? cfg.disciplines : [];
     if (!list.length) return true;
@@ -772,6 +904,16 @@
     var token = getToken();
     if (!token) { queue = []; return; }
     var batch = queue.splice(0, 20);
+    if (FIREBASE) {
+      // Beacon do Firestore poslat nejde: dávka se uloží a smaže, až ji server potvrdí.
+      // Když stránka mezitím skončí, odešle se při příští návštěvě (startPending).
+      var pend = lsJson(K.pending);
+      pend = pend && pend.uid === getUser().id && Array.isArray(pend.items) ? pend.items : [];
+      pend = pend.concat(batch).slice(-100);
+      lsSet(K.pending, JSON.stringify({ uid: getUser().id, items: pend }));
+      sendResults(batch).then(function () { removePending(batch); }, function () {});
+      return;
+    }
     if (useBeacon && navigator.sendBeacon) {
       try {
         var blob = new Blob([JSON.stringify({ action: 'saveResult', token: token, results: batch })], { type: 'text/plain;charset=utf-8' });
@@ -779,6 +921,29 @@
       } catch (e) {}
     }
     sendResults(batch).catch(function () {});
+  }
+
+  function removePending(batch) {
+    var p = lsJson(K.pending);
+    if (!p || !Array.isArray(p.items)) return;
+    var left = p.items.slice();
+    batch.forEach(function (b) {
+      for (var i = 0; i < left.length; i++) {
+        var x = left[i];
+        if (x.page === b.page && x.discipline === b.discipline && x.score === b.score && x.attempt === b.attempt) { left.splice(i, 1); break; }
+      }
+    });
+    if (left.length) lsSet(K.pending, JSON.stringify({ uid: p.uid, items: left })); else lsDel(K.pending);
+  }
+
+  // Firebase: výsledky, které se minule nestihly odeslat.
+  function startPending() {
+    var user = getUser();
+    var p = lsJson(K.pending);
+    if (!p) return;
+    if (!user || p.uid !== user.id || !Array.isArray(p.items)) { lsDel(K.pending); return; }
+    var items = p.items.slice(0, 50);
+    sendResults(items).then(function () { removePending(items); }, function () {});
   }
 
   window.addEventListener('pagehide', function () { flush(true); });
@@ -811,7 +976,7 @@
   }
 
   function statsOn() {
-    if (!ENABLED || !stats) return false;
+    if (!APPS_OK || !stats) return false;
     var user = getUser();
     if (user && user.role === 'admin') return false;
     if (document.documentElement.classList.contains('fz-blocked')) return false;
@@ -961,7 +1126,7 @@
         e: stats.events.map(function (ev) { return [ev.e, ev.x, ev.h, ev.z, now - ev.t]; })
       };
       var token = getToken();
-      if (token) body.token = token;
+      if (token && !FIREBASE) body.token = token; // token Firebase Apps Script nezná — návštěva je anonymní
       var payload = JSON.stringify(body);
       var sent = false;
       if (navigator.sendBeacon) {
@@ -1309,6 +1474,14 @@
 
   window.FyzikaAuth = {
     enabled: ENABLED,
+    backend: BACKEND,
+    firebase: FIREBASE,
+    loginGoogle: loginGoogle,
+    preloadLogin: preloadLogin,
+    updateProfile: updateProfile,
+    legacyLogin: legacyLogin,
+    legacyApi: legacyApi,
+    hasLegacyLogin: function () { return !!ssGet(K.legacy); },
     api: api,
     getUser: getUser,
     isLoggedIn: function () { return !!getUser(); },
@@ -1358,6 +1531,7 @@
   injectCss();
   if (!ENABLED) return;
   statsInit();
+  if (FIREBASE && getUser()) setTimeout(startPending, 1500);
 
   // Herní režim (XP, úrovně, hvězdičky, Atomík) — samostatná vrstva navíc, jen pro přihlášené.
   // Načítá se odsud, aby ho dostala každá stránka s přihlášením bez úprav jejího HTML.

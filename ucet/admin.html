@@ -204,6 +204,10 @@ table.grid.pages .badge.off{ background:var(--danger-bg); color:var(--danger); m
 }
 
 /* ---- Provoz ---- */
+.legacy{ margin-bottom:18px; }
+.legacy summary{ cursor:pointer; font-weight:600; font-size:0.92rem; }
+.legacy p{ margin:10px 0; font-size:0.86rem; line-height:1.55; color:var(--ink-soft); }
+.legacy .toolbar{ margin-top:8px; }
 .tr-note{ margin:4px 0 0; font-size:0.8rem; line-height:1.5; color:var(--ink-soft); }
 .tr-kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:18px; }
 .kpi{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; min-width:0; }
@@ -298,6 +302,25 @@ table.grid.pages .badge.off{ background:var(--danger-bg); color:var(--danger); m
     </div>
 
     <div id="msg" class="feedback" role="status" hidden></div>
+
+    <!-- Jen s backendem Firebase: přístup ke starému serveru (Apps Script) -->
+    <details class="panel legacy" id="legacy-panel" hidden>
+      <summary>Starý server (Apps Script): převod dat a statistiky provozu</summary>
+      <p>Statistiky provozu se zatím počítají na starém serveru a účty, výsledky i nastavení stránek z něj jde jednorázově
+        převést sem. K obojímu se přihlaste <b>starým</b> administrátorským účtem (e-mail a heslo z původního přihlašování).
+        Přihlášení platí do zavření prohlížeče.</p>
+      <form class="toolbar" id="legacy-form" novalidate>
+        <input id="legacy-user" autocomplete="username" placeholder="Školní e-mail" aria-label="E-mail starého účtu">
+        <input id="legacy-pass" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo starého účtu">
+        <button class="btn primary" type="submit">Přihlásit ke starému serveru</button>
+      </form>
+      <div id="legacy-on" hidden>
+        <p>Přihlášeno ke starému serveru. Převod přenese nastavení viditelnosti stránek a záložek, názvy disciplín
+          a výsledky všech žáků. Žák je dostane do svého účtu při prvním přihlášení přes Google (kdo už se přihlásil,
+          má je hned). Převod lze bez obav zopakovat — vyšší výsledek vždy zůstane.</p>
+        <div class="toolbar"><button class="btn primary" type="button" id="btn-legacy-import">Převést data ze starého serveru</button></div>
+      </div>
+    </details>
 
     <!-- Uživatelé -->
     <section id="tab-users">
@@ -543,6 +566,13 @@ table.grid.pages .badge.off{ background:var(--danger-bg); color:var(--danger); m
       fillResultFilters();
       renderResults();
       renderPages();
+      if(Auth.firebase){
+        $('legacy-panel').hidden = false;
+        if(!pageCfg.pages.length){
+          message('bad', 'Nastavení stránek je zatím prázdné. Převeďte prosím data ze starého serveru (panel „Starý server“).', true);
+          openLegacy();
+        } else addNewPages();
+      }
     }, function(err){
       if(err.code==='forbidden' || err.code==='auth_required' || err.code==='session_expired'){ handleError(err); return; }
       // Chybu ukázat na viditelném místě (administrace je zatím skrytá) a nabídnout nový pokus.
@@ -567,6 +597,124 @@ table.grid.pages .badge.off{ background:var(--danger-bg); color:var(--danger); m
     $('stat-users').textContent = users.length;
     $('stat-active').textContent = users.filter(function(u){ return u.active; }).length;
     $('stat-results').textContent = results.length;
+  }
+
+  // ---- starý server (jen s backendem Firebase) ----
+  function legacyState(){
+    var on = Auth.hasLegacyLogin && Auth.hasLegacyLogin();
+    $('legacy-form').hidden = on;
+    $('legacy-on').hidden = !on;
+  }
+  function openLegacy(){
+    if(!Auth.firebase) return;
+    $('legacy-panel').hidden = false;
+    $('legacy-panel').open = true;
+    legacyState();
+  }
+  if(Auth.firebase){
+    legacyState();
+    $('legacy-form').addEventListener('submit', function(e){
+      e.preventDefault();
+      var u = $('legacy-user').value.trim(), p = $('legacy-pass').value;
+      if(!u || !p){ message('bad', 'Vyplňte e-mail i heslo starého účtu.'); return; }
+      var b = this.querySelector('button'); b.disabled = true;
+      Auth.legacyLogin(u, p).then(function(){
+        $('legacy-pass').value = '';
+        legacyState();
+        message('ok', 'Přihlášeno ke starému serveru.');
+        trData = null;
+        if(!$('tab-traffic').hidden) loadTraffic(true);
+      }, function(err){ message('bad', err.message); }).then(function(){ b.disabled = false; });
+    });
+    $('btn-legacy-import').addEventListener('click', function(){
+      if(!confirm('Převést účty, výsledky a nastavení stránek ze starého serveru?\nNastavení viditelnosti stránek se přepíše stavem ze starého serveru.')) return;
+      var b = this; b.disabled = true;
+      message('ok', 'Načítám data ze starého serveru… (může to trvat i desítky sekund)', true);
+      legacyImport().then(function(r){
+        message('ok', 'Hotovo: převedeno ' + r.stored + ' účtů ze starého serveru' +
+          (r.merged ? ', z toho ' + r.merged + ' už přihlášených přes Google dostalo výsledky hned' : '') + '.', true);
+        return loadAll();
+      }, function(err){
+        if(err.code==='legacy_login_required') legacyState();
+        message('bad', 'Převod se nepodařil: ' + err.message, true);
+      }).then(function(){ b.disabled = false; });
+    });
+  }
+
+  function legacyImport(){
+    var load = Auth.legacyApi('adminOverview').then(null, function(err){
+      if(err.code!=='unknown_action') throw err;
+      return Promise.all([Auth.legacyApi('listUsers'), Auth.legacyApi('listResults'), Auth.legacyApi('getPageConfig')]).then(function(r){
+        return { users: r[0].users, results: r[1].results, pages: r[2].pages, tabs: r[2].tabs, disciplines: r[2].disciplines };
+      });
+    });
+    return load.then(function(d){
+      var cfg = { pages: d.pages || [], tabs: d.tabs || [], disciplines: d.disciplines || [], overwrite: true };
+      return Auth.api('mergeConfig', cfg).then(function(){ return d; });
+    }).then(function(d){
+      var byId = {};
+      (d.users || []).forEach(function(u){
+        var email = String(u.email || u.username || '').toLowerCase();
+        if(email.indexOf('@') < 1) return;
+        byId[u.id] = { email: email, name: u.name || '', className: u.className || '',
+                       rocnik: u.rocnik || null, rocnikRok: u.rocnikRok || null, results: {} };
+      });
+      (d.results || []).forEach(function(r){
+        var a = byId[r.userId];
+        if(!a || r.best===null || r.best===undefined) return;
+        a.results[r.page + '|' + r.discipline] = { best: r.best, bestAt: r.bestAt || null, last: r.last, attempts: r.attempts || 0 };
+      });
+      var accounts = Object.keys(byId).map(function(k){ return byId[k]; });
+      return Auth.api('importLegacy', { accounts: accounts });
+    });
+  }
+
+  // Stránky webu, které v nastavení chybí (přidané po převodu): doplní se s názvem a záložkami
+  // přečtenými přímo ze stránky a s disciplínami z FyzikaScores. Existující nastavení se nemění.
+  function addNewPages(){
+    var dir = Auth.pageDir || {};
+    var have = {}, haveDisc = {};
+    pageCfg.pages.forEach(function(p){ have[p.file] = true; });
+    (pageCfg.disciplines || []).forEach(function(d){ haveDisc[d.page + '|' + d.discipline] = true; });
+    var missing = Object.keys(dir).filter(function(f){ return dir[f] !== 'ucet' && !have[f]; });
+    var map = (window.FyzikaScores && window.FyzikaScores.map) || {};
+    var disc = [];
+    Object.keys(map).forEach(function(page){
+      (map[page] || []).forEach(function(e){
+        if(!haveDisc[page + '|' + e.d]) disc.push({ page: page, discipline: e.d, title: disciplineTitle(e.d) });
+      });
+    });
+    if(!missing.length && !disc.length) return;
+    var add = { pages: [], tabs: [], disciplines: disc };
+    Promise.all(missing.map(function(file){
+      return fetch(Auth.pageUrl(file), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
+        if(!html) return;
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var title = (doc.title || file).replace(/\s+[—–-]\s+Fyzika\s*$/, '').trim();
+        if(dir[file]==='rozcestniky') title += ' (rozcestník)';
+        add.pages.push({ file: file, title: title, visible: true, requiresLogin: false });
+        Array.prototype.forEach.call(doc.querySelectorAll('.toptab[data-tab]'), function(b){
+          add.tabs.push({ page: file, tab: b.getAttribute('data-tab'), title: b.textContent.trim(), visible: true });
+        });
+      }).catch(function(){});
+    })).then(function(){
+      if(!add.pages.length && !add.disciplines.length) return;
+      return Auth.api('mergeConfig', add).then(function(res){
+        applyPageConfig(res);
+        renderPages();
+        fillResultFilters();
+        if(add.pages.length) message('ok', 'Do nastavení stránek přibylo ' + add.pages.length + ' nových stránek webu: ' +
+          add.pages.map(function(p){ return p.title; }).join(', ') + '.');
+      });
+    }).catch(function(err){ if(window.console) console.warn('Doplnění nových stránek: ' + (err && err.message)); });
+  }
+  // Název disciplíny podle jejího kódu (serie, hra-60s, hra-u2-120s…), stejně jako na starém serveru.
+  function disciplineTitle(d){
+    var m;
+    if(d==='serie') return 'Trénink — nejdelší série';
+    if((m = /^hra-(\d+)s$/.exec(d))) return 'Hra na čas ' + (+m[1] / 60) + ' min';
+    if((m = /^hra-u(\d+)-(\d+)s$/.exec(d))) return 'Hra na čas úroveň ' + m[1] + ', ' + (+m[2] / 60) + ' min';
+    return d;
   }
 
   // ---- uživatelé ----
@@ -618,6 +766,7 @@ table.grid.pages .badge.off{ background:var(--danger-bg); color:var(--danger); m
       acts.appendChild(bAct); acts.appendChild(document.createTextNode(' '));
 
       var bPw = el('button','btn','Reset hesla'); bPw.type = 'button';
+      if(Auth.firebase) bPw.hidden = true; // s Google účty se hesla nespravují
       bPw.addEventListener('click', function(){
         if(!confirm('Vygenerovat nové dočasné heslo pro „' + u.name + '“?\nUživatel bude odhlášen ze všech zařízení.')) return;
         bPw.disabled = true;
@@ -1164,6 +1313,11 @@ table.grid.pages .badge.off{ background:var(--danger-bg); color:var(--danger); m
       renderTraffic();
     }, function(err){
       if(req !== trReq) return;
+      if(err.code==='legacy_login_required'){
+        trStatus('Statistiky provozu jsou zatím na starém serveru. Přihlaste se k němu nahoře v panelu „Starý server“ a klikněte na Obnovit.');
+        openLegacy();
+        return;
+      }
       if(err.code==='unknown_action'){
         trStatus('Backend zatím statistiky neumí — vložte do Apps Scriptu novou verzi Code.gs, spusťte setup() a nasaďte novou verzi.');
         return;
