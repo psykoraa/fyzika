@@ -980,7 +980,13 @@
     txt(xo - 30, CY + 58, 'malý otvor', { 'text-anchor':'end' });
     mk('line', { x1:CX + 0.7 * R, y1:CY - 0.7 * R, x2:CX + 0.7 * R + 34, y2:CY - 0.7 * R - 26, stroke:'var(--ink-soft)', 'stroke-width':'1' }, svg);
     txt(CX + 0.7 * R + 37, CY - 0.7 * R - 28, 'zčernalá stěna', {});
-    txt(14, 22, 'dopadající záření', { fill:'var(--t2)' });
+    var inLab = txt(0, 0, 'dopadající záření', { fill:'var(--t2)' });
+    function placeLab(r){   // popisek nad dopadajícím paprskem, natočený podél něj
+      var sg = r.segs[0], L = Math.sqrt((sg.x2 - sg.x1) * (sg.x2 - sg.x1) + (sg.y2 - sg.y1) * (sg.y2 - sg.y1));
+      var ux = (sg.x2 - sg.x1) / L, uy = (sg.y2 - sg.y1) / L, x = sg.x1 + 16 * ux + 10 * uy, y = sg.y1 + 16 * uy - 10 * ux;
+      inLab.setAttribute('x', f1(x)); inLab.setAttribute('y', f1(y));
+      inLab.setAttribute('transform', 'rotate(' + f1(Math.atan2(uy, ux) * 180 / Math.PI) + ' ' + f1(x) + ' ' + f1(y) + ')');
+    }
     var outN = txt(14, 248, '', { fill:'var(--ink)' }), outE = txt(14, 270, '', { fill:'var(--ink)' });
     mk('rect', { x:14, y:280, width:150, height:9, rx:2, fill:'none', stroke:'var(--ink-soft)', 'stroke-width':'1' }, svg);
     var bar = mk('rect', { x:14, y:280, width:150, height:9, rx:2, fill:'var(--t2)' }, svg);
@@ -999,7 +1005,7 @@
       for(;;){
         if(hx < CX && Math.abs(hy - CY) < HH){                   // trefil otvor → uniká ven
           segs[segs.length - 1].hit = false;
-          segs.push({ x1:hx, y1:hy, x2:hx + 260 * dx, y2:hy + 260 * dy, E:E, hit:false, out:true });
+          segs.push({ x1:hx, y1:hy, x2:hx + 100 * dx, y2:hy + 100 * dy, E:E, hit:false, out:true });
           return { segs:segs, n:n, E:E, out:true };
         }
         nx = hx - CX; ny = hy - CY; dn = Math.sqrt(nx * nx + ny * ny); nx /= dn; ny /= dn;
@@ -1018,7 +1024,7 @@
     function newRay(){
       var r, k;
       for(k = 0; k < 60; k++){
-        r = trace((12 + Math.random() * 18) * Math.PI / 180, (Math.random() - 0.5) * 4);
+        r = trace((12 + Math.random() * 12) * Math.PI / 180, (Math.random() - 0.5) * 4);
         if(!r.out || r.E < 0.02) return r;   // nezobrazovat paprsky, které se hned vrátí otvorem ven
       }
       return r;
@@ -1041,7 +1047,7 @@
       while(pathG.firstChild) pathG.removeChild(pathG.firstChild);
       while(flashG.firstChild) flashG.removeChild(flashG.firstChild);
       flashes = []; outEnd.textContent = '';
-      ray = newRay(); lines = []; dist = 0; segIdx = 0;
+      ray = newRay(); lines = []; dist = 0; segIdx = 0; placeLab(ray);
       ray.segs.forEach(function(sg){
         lines.push(mk('line', { x1:f1(sg.x1), y1:f1(sg.y1), x2:f1(sg.x1), y2:f1(sg.y1), stroke:'var(--t2)', 'stroke-width':'2.6',
           'stroke-linecap':'round', opacity:Math.max(0.07, Math.pow(sg.E, 0.75)).toFixed(2) }, pathG));
@@ -1094,7 +1100,7 @@
     document.getElementById('ct-dut-play').addEventListener('click', start);
     btnSlow.addEventListener('click', function(){ slow = !slow; setToggle(btnSlow, slow); });
     // výchozí stav: hotová dráha jednoho paprsku bez animace
-    ray = newRay(); lines = [];
+    ray = newRay(); lines = []; placeLab(ray);
     ray.segs.forEach(function(sg){
       lines.push(mk('line', { x1:f1(sg.x1), y1:f1(sg.y1), x2:f1(sg.x2), y2:f1(sg.y2), stroke:'var(--t2)', 'stroke-width':'2.6',
         'stroke-linecap':'round', opacity:Math.max(0.07, Math.pow(sg.E, 0.75)).toFixed(2) }, pathG));
