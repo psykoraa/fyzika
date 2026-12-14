@@ -1023,8 +1023,13 @@ button.btn:disabled{ opacity:0.5; cursor:default; }
             check:function(p, S){
               var err = extra ? extra(p, S) : '';
               if(err) return bad(err);
+              // Řád se bere ze SPRÁVNĚ zaokrouhlené odchylky, ne z toho, co žák zapsal
+              // (jinak by s nezaokrouhlenou odchylkou 0,025 prošla i hodnota na tisíciny).
               var dx = m(S).dx;
-              if(dx && p.decimals !== dx.decimals) return bad('Hodnotu zapište na stejný řád jako odchylku.');
+              if(dx){
+                var dec = Math.max(0, roundDev(dx.value).dec);
+                if(p.decimals !== dec) return bad('Hodnotu zaokrouhlete na stejný řád jako odchylku zaokrouhlenou na jednu platnou cifru (' + orderText(dec) + ').');
+              }
               return ok();
             } },
           { valid:function(p){ return p.value > 0 ? '' : 'Odchylka musí být kladná.'; },
@@ -1035,12 +1040,19 @@ button.btn:disabled{ opacity:0.5; cursor:default; }
             } },
           { store:function(p, S){ m(S).rel = p; },
             check:function(p, S){
-              var q = relDev(m(S).dx.value, m(S).x.value);
+              // Relativní odchylka se počítá ze zaokrouhlené odchylky (0,03, ne 0,025).
+              var dx = m(S).dx.value, dxr = roundDev(dx).d;
+              var q = relDev(dxr, m(S).x.value);
               if(exact(p, q.rel, q.dec)) return ok();
+              if(!same(dx, dxr)){
+                var qr = relDev(dx, m(S).x.value);
+                if(exact(p, qr.rel, qr.dec) || Math.abs(p.value - qr.raw) <= qr.raw*0.05)
+                  return bad('Relativní odchylku počítejte z odchylky zaokrouhlené na jednu platnou cifru.');
+              }
               if(Math.abs(p.value - q.raw) <= q.raw*0.05) return bad('Relativní odchylku zaokrouhlete na dvě platné cifry.');
               return bad('Relativní odchylka je odchylka vydělená hodnotou krát 100 %.');
             },
-            answer:function(S){ var q = relDev(m(S).dx.value, m(S).x.value); return fmt(q.rel, q.dec) + ' %'; } }
+            answer:function(S){ var q = relDev(roundDev(m(S).dx.value).d, m(S).x.value); return fmt(q.rel, q.dec) + ' %'; } }
         ]
       };
     }
