@@ -88,6 +88,28 @@ svg.chart .pt-unstable{ fill:var(--ink-soft); fill-opacity:0.45; }
 svg.chart .sel-guide{ stroke:var(--danger); stroke-width:1.2; stroke-dasharray:4 4; }
 svg.chart .sel-dot{ fill:var(--danger); stroke:var(--surface); stroke-width:2; }
 svg.chart .sel-label{ fill:var(--danger); font-weight:600; font-size:18px; }
+#g-ctrl{ margin-top:0; padding-top:0; border-top:none; }
+
+/* ---- graf na celou obrazovku (stejně jako obrázky na stránce Záření černého tělesa) ---- */
+.applet-head{ display:flex; gap:16px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+.applet-card:fullscreen{ width:100%; height:100%; }
+#g-card:not(.is-full) .applet-head{ justify-content:flex-end; margin-bottom:6px; }
+#g-card:not(.is-full) .applet-head-text{ display:none; }
+#g-card.is-full .applet-head{ flex:none; flex-wrap:nowrap; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--surface); }
+#g-card.is-full h2{ font-family:'IBM Plex Sans', sans-serif; font-weight:700; color:var(--ink); text-transform:none; }
+#g-card.is-full #g-ctrl{ flex:none; flex-wrap:wrap; margin:0; padding:8px 14px; border-bottom:1px solid var(--line); }
+#g-card.is-full svg.chart{ flex:1 1 auto; min-height:0; width:100%; height:100%; }
+#g-card.is-full .applet-out{ flex:none; margin:0; padding:8px 14px; gap:4px 18px; border-top:1px solid var(--line); }
+#g-card.is-full .applet-note{ display:none; }
+/* nízká obrazovka (telefon na šířku): tlačítko v rohu, ovládání a údaje v jednom řádku, graf dostane zbytek místa */
+#g-card.is-full.rotated .applet-head{ position:absolute; top:6px; right:10px; z-index:2; padding:0; border:0; background:none; }
+#g-card.is-full.rotated #g-ctrl{ flex-wrap:nowrap; padding:6px 230px 6px 14px; }
+#g-card.is-full.rotated .applet-out{ flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; font-size:0.8rem; padding:4px 14px; }
+@media (max-height:500px){
+  #g-card.is-full .applet-head{ position:absolute; top:6px; right:10px; z-index:2; padding:0; border:0; background:none; }
+  #g-card.is-full #g-ctrl{ flex-wrap:nowrap; padding:6px 230px 6px 14px; }
+  #g-card.is-full .applet-out{ flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; font-size:0.8rem; padding:4px 14px; }
+}
 .legend i.sq-stable{ --c:var(--accent); }
 .legend i.sq-unstable{ --c:var(--ink-soft); opacity:0.55; }
 .legend i.sq-sel{ --c:var(--danger); }
@@ -368,12 +390,19 @@ svg.chart .sel-label{ fill:var(--danger); font-weight:600; font-size:18px; }
       <p>Graf ukazuje podíl <span class="nw">\(E_\mathrm{v}/A\)</span> pro všechna jádra od vodíku po uran&nbsp;238, u kterých byla změřena hmotnost (celkem <b id="g-count">…</b> nuklidů). Vyberte izotop, nebo klikněte přímo do grafu: bod se zvýrazní a pod grafem se zobrazí jeho údaje.</p>
       <details class="navod">
         <summary>Návod</summary>
-        <p class="hint">Izotop vyberte dvěma nabídkami (prvek a nukleonové číslo), tlačítky <b>−1</b> a <b>+1</b> se posunete na sousední izotop téhož prvku. Klepnutím do grafu se vybere nejbližší bod. Modré body jsou stabilní izotopy, šedé nestabilní (radioaktivní nebo částicově nestabilní). Zobrazeny jsou jen jádra v základním stavu s experimentálně změřenou hmotností; extrapolované hodnoty nejsou zahrnuty.</p>
+        <p class="hint">Izotop vyberte dvěma nabídkami (prvek a nukleonové číslo), tlačítky <b>−1</b> a <b>+1</b> se posunete na sousední izotop téhož prvku. Klepnutím do grafu se vybere nejbližší bod. Tlačítkem <b>Celá obrazovka</b> graf zvětšíte přes celou obrazovku (na telefonu se otočí na šířku); zavřete ho stejným tlačítkem nebo klávesou Esc. Modré body jsou stabilní izotopy, šedé nestabilní (radioaktivní nebo částicově nestabilní). Zobrazeny jsou jen jádra v základním stavu s experimentálně změřenou hmotností; extrapolované hodnoty nejsou zahrnuty.</p>
       </details>
     </div>
 
-    <div class="card applet-card">
-      <div class="mode-row" style="margin-top:0;padding-top:0;border-top:none">
+    <div class="card applet-card" id="g-card">
+      <div class="applet-head">
+        <div class="applet-head-text"><h2>Vazebná energie na jeden nukleon</h2></div>
+        <button class="btn ghost fs-btn" id="g-fs" type="button" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path id="g-fs-icon" d="M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="g-fs-label">Celá obrazovka</span>
+        </button>
+      </div>
+      <div class="mode-row" id="g-ctrl">
         <span class="mode-row-label">Izotop</span>
         <select class="sel" id="g-el" aria-label="Prvek"></select>
         <select class="sel" id="g-a" aria-label="Nukleonové číslo"></select>
@@ -383,13 +412,16 @@ svg.chart .sel-label{ fill:var(--danger); font-weight:600; font-size:18px; }
         </div>
       </div>
 
-      <div class="canvas-wrap">
-        <svg class="chart" id="g-svg" viewBox="0 0 640 420" role="img" aria-label="Graf vazebné energie na nukleon v závislosti na nukleonovém čísle"></svg>
-        <div class="legend">
-          <span><i class="sq-stable"></i>stabilní izotop</span>
-          <span><i class="sq-unstable"></i>nestabilní izotop</span>
-          <span><i class="sq-sel"></i>vybraný izotop</span>
+      <div class="applet-stage">
+        <div class="canvas-wrap">
+          <svg class="chart" id="g-svg" viewBox="0 0 640 420" role="img" aria-label="Graf vazebné energie na nukleon v závislosti na nukleonovém čísle"></svg>
+          <div class="legend">
+            <span><i class="sq-stable"></i>stabilní izotop</span>
+            <span><i class="sq-unstable"></i>nestabilní izotop</span>
+            <span><i class="sq-sel"></i>vybraný izotop</span>
+          </div>
         </div>
+        <p class="hint fs-hint">Pro čitelnost popisků otevřete graf na celou obrazovku.</p>
       </div>
 
       <div class="applet-out" id="g-out" aria-live="polite"></div>
@@ -957,8 +989,12 @@ svg.chart .sel-label{ fill:var(--danger); font-weight:600; font-size:18px; }
 
   // klepnutí do grafu: nejbližší bod
   svg.addEventListener('click', function(ev){
-    var r = svg.getBoundingClientRect(), s = W / r.width;
-    var cx = (ev.clientX - r.left) * s, cy = (ev.clientY - r.top) * s;
+    // přepočet do souřadnic viewBoxu (funguje i na celé obrazovce, kde je graf zarovnaný na střed nebo otočený)
+    var m = svg.getScreenCTM(), pt = svg.createSVGPoint();
+    if(!m) return;
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    pt = pt.matrixTransform(m.inverse());
+    var cx = pt.x, cy = pt.y;
     var best = null, bd = 18 * 18, k, dx, dy;
     for(k = 0; k < DATA.length; k++){
       dx = px(DATA[k][1]) - cx; dy = py(DATA[k][2] / 1000) - cy;
@@ -966,6 +1002,79 @@ svg.chart .sel-label{ fill:var(--danger); font-weight:600; font-size:18px; }
     }
     if(best) select(best[0], best[1]);
   });
+
+  // ---- celá obrazovka (stejně jako na stránce Záření černého tělesa) ----
+  function initFullscreen(cardId, btnId, labelId, iconId){
+    var card = document.getElementById(cardId), fsBtn = document.getElementById(btnId), fsLabel = document.getElementById(labelId), fsIcon = document.getElementById(iconId);
+    if(!card || !fsBtn) return;
+    var ICON_ENTER = 'M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5';
+    var ICON_EXIT = 'M5.5 1.5V5.5H1.5M14.5 5.5H10.5V1.5M10.5 14.5V10.5H14.5M1.5 10.5H5.5V14.5';
+    var isPhone = window.matchMedia && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    var portraitMq = window.matchMedia ? matchMedia('(orientation:portrait)') : null;
+    var orientLocked = false, keepFull = false;
+    function fsElement(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+    function updateRotated(){
+      var on = card.classList.contains('is-full') && isPhone && !orientLocked && !!portraitMq && portraitMq.matches;
+      if(on === card.classList.contains('rotated')) return;
+      card.classList.toggle('rotated', on);
+    }
+    if(portraitMq){
+      if(portraitMq.addEventListener) portraitMq.addEventListener('change', updateRotated);
+      else if(portraitMq.addListener) portraitMq.addListener(updateRotated);
+    }
+    function lockFailed(){
+      if(isPhone && portraitMq && portraitMq.matches && fsElement()){
+        keepFull = true;
+        try{ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }catch(e){ keepFull = false; }
+      }
+      updateRotated();
+    }
+    function lockLandscape(){
+      var so = screen.orientation;
+      if(!isPhone){ updateRotated(); return; }
+      if(!so || !so.lock){ lockFailed(); return; }
+      try{ so.lock('landscape').then(function(){ orientLocked = true; updateRotated(); }, lockFailed); }catch(e){ lockFailed(); }
+    }
+    function setFullClass(on){
+      card.classList.toggle('is-full', on);
+      if(!on){
+        if(orientLocked){ try{ screen.orientation.unlock(); }catch(e){} }
+        orientLocked = false;
+      }
+      updateRotated();
+      document.documentElement.style.overflow = on ? 'hidden' : '';
+      fsLabel.textContent = on ? 'Zavřít celou obrazovku' : 'Celá obrazovka';
+      fsIcon.setAttribute('d', on ? ICON_EXIT : ICON_ENTER);
+      fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    fsBtn.addEventListener('click', function(){
+      if(card.classList.contains('is-full')){
+        if(fsElement()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+        else setFullClass(false);
+        return;
+      }
+      var req = card.requestFullscreen || card.webkitRequestFullscreen;
+      setFullClass(true);
+      if(req){
+        try{
+          var pr0 = req.call(card);
+          if(pr0 && pr0.then) pr0.then(lockLandscape, lockLandscape);
+          else lockLandscape();
+        }catch(e){ lockLandscape(); }
+      } else lockLandscape();
+    });
+    function onFsChange(){
+      if(fsElement()) return;
+      if(keepFull){ keepFull = false; return; }
+      if(card.classList.contains('is-full')) setFullClass(false);
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && card.classList.contains('is-full') && !fsElement()) setFullClass(false);
+    });
+  }
+  initFullscreen('g-card', 'g-fs', 'g-fs-label', 'g-fs-icon');
 
   select(26, 56);
 })();
