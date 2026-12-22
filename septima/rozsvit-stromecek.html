@@ -375,7 +375,7 @@ function poPostupu(){for(const n of[5,10,15,22,30])if(S.n>=n)ziskej('kolo'+n);if
 /* ---------- dárky ---------- */
 const DARKY={
   pojistka:{n:'Pojistka',t:'Když součástku přetížíš, přepálí se místo ní a život ti zůstane. Zapne se sama.',a:()=>LEAD+p('M-14 -30h28v60h-28z','#1a1440')+p('M-10 -26h20v12h-20zM-10 14h20v12h-20z','#c9d2e6')+p('M-10 -14h20v28h-20z','#bfe6f5')+p('M-2 -14h4v10h-4zM2 -4h4v8h-4zM-2 4h4v10h-4z','#ff9a3c')},
-  zarovka:{n:'Náhradní žárovka',t:'Vrátí ti jeden ztracený život. Dostat ji můžeš jen jednou za hru.',a:()=>`<g transform="translate(-6 4)">${lamp(1,false,true)}</g>`+p('M14 -42h10v8h8v10h-8v8h-10v-8h-8v-10h8z','#5fe0a0')},
+  zarovka:{n:'Náhradní žárovka',t:'Vrátí ti jeden ztracený život. Je vzácnější než ostatní dárky.',a:()=>`<g transform="translate(-6 4)">${lamp(1,false,true)}</g>`+p('M14 -42h10v8h8v10h-8v8h-10v-8h-8v-10h8z','#5fe0a0')},
   multimetr:{n:'Multimetr',t:'Ukáže napětí a proud s vloženou součástkou, ještě než odpověď potvrdíš.',a:()=>p('M-24 -42h48v84h-48z','#1a1440')+p('M-20 -38h40v76h-40z','#ffc21a')+p('M-14 -32h28v20h-28z','#cfdcc4')+p('M-10 -26h4v8h-4zM-2 -26h4v8h-4zM6 -26h4v8h-4z','#1a1440')+p(disc([2,3,4,4,3,2],0,8,4),'#1a1440')+p('M-2 -4h4v14h-4z','#ff5a5f')+p('M-14 28h8v6h-8z','#1a1440')+p('M6 28h8v6h-8z','#ff5a5f')},
   stipacky:{n:'Štípačky',t:'Odstraní jednu špatnou odpověď. V jednom kole jdou použít jen jednou.',a:()=>p('M-12 -42h8v16h8v-16h8v22h-6v8h-12v-8h-6z','#c9d2e6')+p('M-6 -14h12v10h-12z','#6a6480')+p('M-10 -4h8v12h-6v12h-6v20h-8v-22h6v-12h6zM2 -4h8v10h6v12h6v22h-8v-20h-6v-12h-6z','#ff5a5f')},
   prepinac:{n:'Přepínač',t:'Vymění úlohu za jinou stejně těžkou.',a:()=>p('M-30 -22h36v-10h8v6h8v6h8v8h-8v6h-8v6h-8v-10h-36z','#6fd3ff')+p('M30 10h-36v-10h-8v6h-8v6h-8v8h8v6h8v6h8v-10h36z','#ffd84f')},
@@ -384,7 +384,9 @@ const DARKY={
 };
 const POSET=3,KAZDYCH=5;
 const dobr=id=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${DARKY[id].a()}</svg>`;
-const nabidka=()=>shuffle(Object.keys(DARKY).filter(id=>!S.darky.includes(id)&&(id!=='zarovka'||!S.zar)&&(id!=='baterie'||S.n>=20))).slice(0,2);
+const VAHA={zarovka:.3};       // ostatní dárky mají váhu 1, náhradní žárovka se losuje vzácněji
+function nabidka(){let z=Object.keys(DARKY).filter(id=>!S.darky.includes(id)&&(id!=='baterie'||S.n>=20));const out=[];
+  while(out.length<2){let x=Math.random()*z.reduce((a,id)=>a+(VAHA[id]||1),0);const id=z.find(id=>(x-=VAHA[id]||1)<0)||z[z.length-1];out.push(id);z=z.filter(y=>y!==id)}return shuffle(out)}
 const maSlot=()=>S.q.groups.some(es=>es.some(e=>e.slot));
 function nejde(id){            // proč teď dárek použít nejde
   if(id==='pojistka')return'Počká na přetížení.';
@@ -403,7 +405,7 @@ function pouzij(i){const id=S.darky[i];if(S.mode!=='play'||!id)return;if(S.vyb!=
   if(id==='trafo')S.trafo=true;
   if(id==='prepinac'){const t=S.trafo;newRound();S.trafo=t}
   draw()}
-function vezmi(id){if(id){if(S.darky.length>=POSET)S.darky.shift();S.darky.push(id);if(id==='zarovka')S.zar=true}S.nabidka=null;newRound();draw()}
+function vezmi(id){if(id){if(S.darky.length>=POSET)S.darky.shift();S.darky.push(id)}S.nabidka=null;newRound();draw()}
 /* ---------- stav hry ---------- */
 const KEY='stromecek-rekord-darky';let best=0;try{best=+localStorage.getItem(KEY)||0}catch{}
 let prvni='';
