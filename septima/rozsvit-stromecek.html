@@ -90,6 +90,7 @@ function judge(q,chosen){
   const s=solve(q.U,fill(q,chosen));return{...s,ok:Math.abs(metric(q,s)-q.goal.val)<1e-6}}
 /* q.change: prvek, který praskne, přibude nebo vytvoří zkrat; after=false je stav před změnou */
 function shape(q,chosen,after){const g=q.sol&&q.groups.some(es=>es.some(e=>e.slot))?fill(q,chosen):q.groups;if(!q.change)return g;
+  if(q.change.how==='vymena')return after?g.map((es,a)=>es.map((e,b)=>a===q.change.g&&b===q.change.k?{...e,r:q.change.to}:e)):g;
   const off=q.change.how==='praskne'?after:!after;return g.map((es,a)=>es.map((e,b)=>off&&a===q.change.g&&b===q.change.k?{...e,r:null}:e))}
 const power=(U,groups)=>{const s=solve(U,groups);return groups.map((es,g)=>es.map((e,k)=>e.r?s.i[g][k]**2*e.r:0))};
 
@@ -200,8 +201,43 @@ Object.assign(EASY_MAKE,{
       q.why=dim?'Menší napětí je na dvojici s menším odporem. Z ní svítí slaběji žárovka s větším odporem.':'Větší napětí je na dvojici s větším odporem. Z ní svítí jasněji žárovka s menším odporem.'}
     q.sol=[w];q.look=[g,k];return q}
 });
+/* Kolo 1: co vede proud. Úvodní úloha má čtyři podoby a předměty se losují. */
+const KOV=[['wire','Drát','měděný'],['foil','Řetěz','z alobalu'],['lzicka','Lžička','kovová'],['klic','Klíč','železný'],['mince','Mince','kovová'],['zap','Vypínač','zapnutý']].map(([k,n,s])=>({k,n,s,r:0}));
+const IZO=[['cane','Hůlka','cukrová'],['candle','Svíčka','z vosku'],['guma','Guma','na gumování'],['pravitko','Pravítko','plastové'],['drevo','Dřívko','od nanuku'],['provazek','Provázek','bavlněný'],['vyp','Vypínač','vypnutý']].map(([k,n,s])=>({k,n,s,r:null}));
+function uvod(cil){const r=pick([10,20,30]),items=[pick(KOV),res(pick([r,2*r])),pick(IZO)],o=pick([['trunk',0],['trunk',1],['bok',0]]),b=bulb(r),i={naplno:0,slabe:1,zhasni:2}[cil],parts=shuffle(items);
+  return pickQ({kind:'uzavřený obvod',lay:o[0],groups:o[1]?[[SL],[b]]:[[b],[SL]],parts,sol:[parts.indexOf(items[i])],look:[o[1],0],want:cil,jas:[[b]],...(cil==='zhasni'?{ref:[[b]]}:{}),
+    text:{naplno:'Žárovka má svítit naplno',slabe:'Žárovka má svítit jen slabě',zhasni:'Obvod má zůstat přerušený, žárovka nesmí svítit'}[cil],
+    hint:'Kov proudu skoro nebrání, rezistor ho zmenší a izolant ho nepustí vůbec.',
+    why:['Kov vede proud a skoro mu nebrání, takže žárovka dostane celé napětí zdroje.','Rezistor proud zmenší a vezme si část napětí, takže žárovka svítí slaběji.','Izolant proud nevede, a proto obvod zůstane přerušený.'][i]})}
+Object.assign(EASY_MAKE,{
+  naplno:()=>uvod('naplno'),slabe:()=>uvod('slabe'),zhasni:()=>uvod('zhasni'),
+  predpoved(){const r=pick([10,20,30]),i=pick([0,1,2]),x=[pick(KOV),res(pick([r,2*r])),pick(IZO)][i],o=pick([['trunk',0],['trunk',1],['bok',0]]),b=bulb(r);
+    return pickQ({kind:'uzavřený obvod',lay:o[0],groups:o[1]?[[x],[b]]:[[b],[x]],parts:[{k:'lampa',n:'Naplno',s:''},{k:'slabe',n:'Slabě',s:''},{k:'off',n:'Vůbec',s:''}],sol:[i],look:[o[1],0],want:'predpoved',jas:[[b]],ref:[[b]],
+      text:'Jak bude žárovka svítit po zapnutí?',hint:'Vede předmět v obvodu proud? A jak moc mu brání?',
+      why:['Kov vede proud a skoro mu nebrání, takže žárovka dostane celé napětí zdroje.','Rezistor proud zmenší a vezme si část napětí, takže žárovka svítí slaběji.','Obvod je tímto předmětem přerušený a proud neteče.'][i]})},
+  porovnej(){const ser=Math.random()<.5,I=Math.random()<.5,a=pick(ER),b=Math.random()<.15?a:pick(ER.filter(x=>x/a>=1.5||a/x>=1.5)),eq=ser===I||a===b,first=ser?a>b:a<b;
+    return pickQ({kind:ser?'sériové zapojení':'paralelní zapojení',lay:ser?'trunk':'pair',groups:ser?[[bulb(a)],[bulb(b)]]:[[bulb(a),bulb(b)]],want:I?'cmpI':'cmpU',sol:[eq?2:first?0:1],
+      parts:[{k:'lampa',n:'Ž₁',s:''},{k:'lampa',n:'Ž₂',s:''},{k:'same',n:'Stejně',s:''}],text:I?'Kterou žárovkou poteče větší proud?':'Na které žárovce bude větší napětí?',
+      hint:ser?'Žárovky jsou za sebou. Která veličina je pro obě stejná?':'Žárovky jsou vedle sebe. Která veličina je pro obě stejná?',
+      why:(ser?(I?'Za sebou teče oběma žárovkami stejný proud.':'Za sebou teče stejný proud, takže větší napětí je na žárovce s větším odporem.'):(I?'Vedle sebe mají stejné napětí, takže větší proud teče žárovkou s menším odporem.':'Vedle sebe je na obou žárovkách celé napětí zdroje.'))+(a===b&&ser!==I?' Tady jsou odpory stejné.':'')})},
+  sviti(){const lay=pick(['trunk','pair','mixed']),groups=(lay==='trunk'?[1,1]:lay==='pair'?[2]:[1,2]).map(n=>Array.from({length:n},()=>bulb(pick(ER)))),all=[];groups.forEach((e,g)=>e.forEach((_,k)=>all.push([g,k])));
+    const[g,k]=pick(all),me=nameAt(groups,g,k),n=lay==='trunk'||lay==='mixed'&&g===0?0:lay==='pair'?1:2;
+    return pickQ({kind:'co zůstane svítit?',lay,groups,change:{how:'praskne',g,k},want:'sviti',sol:[n],parts:['Žádná','Jedna','Dvě','Tři'].slice(0,all.length+1).map((n,i)=>({k:'pocet',n,s:'',c:i})),
+      text:`${me} praskne. Kolik žárovek bude svítit dál?`,hint:'Najdi, kudy může proud téct, když je jedno místo přerušené.',
+      why:n===0?`Proud nemá jinou cestu než přes ${me}, takže se přerušil celý obvod.`:n===1?'Každá větev je připojená přímo ke zdroji, takže druhá žárovka svítí dál.':'Proud má pořád cestu druhou větví, takže zbylé dvě žárovky svítí dál.'})},
+  vymena(mixed){const lay=mixed?'mixed':pick(['trunk','trunk','pair']),groups=(lay==='trunk'?[1,1]:lay==='pair'?[2]:[1,2]).map(n=>Array.from({length:n},()=>bulb(pick(ER))));
+    let g=lay==='trunk'?1:lay==='pair'?0:1,k=lay==='trunk'?0:1,look=lay==='trunk'?[0,0]:lay==='pair'?[0,0]:pick([[0,0],[1,0]]);if(!mixed&&Math.random()<.5)[g,k,look]=[look[0],look[1],[g,k]];
+    const old=groups[g][k].r,to=pick(ER.filter(x=>x/old>=2||old/x>=2)),up=to>old,me=nameAt(groups,g,k),who=nameAt(groups,...look);
+    const q=pickQ({kind:'výměna žárovky',lay,groups,change:{how:'vymena',g,k,to},look,want:'zmena',parts:Object.keys(ANS).map(x=>({k:x,n:ANS[x],s:''})),text:`${me} vyměníš za ${Q(to)}. Jak bude svítit ${who}?`,
+      hint:'Změnil se výměnou celkový proud, nebo napětí na sledované žárovce?',
+      why:lay==='pair'?`Na ${who} je pořád celé napětí zdroje. Druhá větev na ni nemá vliv.`:mixed&&look[0]===1?`Dvojice má teď ${up?'větší':'menší'} odpor, a proto je na ní ${up?'větší':'menší'} napětí.`:`Celkový odpor ${up?'vzrostl':'klesl'}, a proto proud ${up?'klesl':'vzrostl'}.`});
+    const x=power(q.U,shape(q,[],true))[look[0]][look[1]]/power(q.U,groups)[look[0]][look[1]];if(Math.abs(x-1)>1e-6&&Math.abs(x-1)<.2)return;
+    q.sol=[Math.abs(x-1)<1e-6?2:x<1?1:3];return q}
+});
+{const puvodni=EASY_MAKE.zmena;EASY_MAKE.zmena=mixed=>{const q=puvodni(mixed);if(!q||mixed||Math.random()<.5)return q;   // totéž z pohledu druhé žárovky
+  const c=q.change,l=q.look;q.change={how:c.how,g:l[0],k:l[1]};q.look=[c.g,c.k];const sw=t=>t.replace(/Ž[₁₂]/g,z=>z==='Ž₁'?'Ž₂':'Ž₁');q.text=sw(q.text);q.why=sw(q.why);return q}}
 /* Stupně obtížnosti: každý je o jedno kolo delší než předchozí (začínají v kolech 1, 2, 4, 7, 11, 16, 22, 29, 37, …) */
-const STAGE=[['obvod'],['vyber','zmena','ktera'],['vyber','zmena','ktera','proud','jas','zmena3'],['vyber','proud','zmena','jas3','ktera3','zmena3'],
+const STAGE=[['naplno','slabe','zhasni','predpoved'],['vyber','zmena','ktera','vymena','sviti','porovnej'],['vyber','zmena','ktera','vymena','sviti','porovnej','proud','jas','zmena3','vymena3'],['vyber','proud','porovnej','jas3','ktera3','zmena3','vymena3'],
   ['zmena3','ktera3','partner3','zmena4','jas4','ktera4'],['zmena4','ktera4','partner3','partner4','jas4','kolik4']];
 const LIMIT=[45,38,32,27,23,20,18,16,15];          // sekundy od sedmého stupně
 const stageOf=n=>{let k=1;while(1+k*(k+1)/2<=n)k++;return k};
@@ -209,7 +245,7 @@ const firstOf=k=>1+k*(k-1)/2;
 const limitOf=n=>{const k=stageOf(n);return k<7?0:LIMIT[Math.min(k-7,LIMIT.length-1)]};
 /* Přetížení: součástka snese nejvýš PMAX wattů. Zdroj se volí tak, aby správné zapojení nic nezničilo. */
 const PMAX=5,VOLTS=[3,4.5,6,7.5,9,10,12,13.5,15,16,18,20,22,24];
-function safeSource(q){const top=Math.max(...[shape(q,q.sol,true),shape(q,q.sol,false)].flatMap(g=>power(1,g).flat())),ok=VOLTS.filter(u=>u*u*top<=PMAX);q.U=pick(ok.slice(-1).concat(ok.slice(-2)));if(q.goal.kind==='U')q.goal.val=q.U;return q}
+function safeSource(q){const top=Math.max(...[shape(q,q.sol,true),shape(q,q.sol,false),...(q.ref?[q.ref]:[])].flatMap(g=>power(1,g).flat())),ok=VOLTS.filter(u=>u*u*top<=PMAX);q.U=pick(ok.slice(-1).concat(ok.slice(-2)));if(q.goal.kind==='U')q.goal.val=q.U;return q}
 function blasts(q,chosen){let g=shape(q,chosen,true);const steps=[];      // po výbuchu se proudy přepočítají a může následovat další
   for(;;){const hit=[];power(q.U,g).forEach((es,a)=>es.forEach((P,b)=>{if(P>=PMAX+.05)hit.push({g:a,k:b,P})}));if(!hit.length)return steps;steps.push(hit);g=broken(g,[hit])}}
 const broken=(groups,steps)=>groups.map((es,a)=>es.map((e,b)=>steps.some(h=>h.some(x=>x.g===a&&x.k===b))?{...e,r:null}:e));
@@ -239,6 +275,16 @@ const ART={
   wire:()=>p('M-8 -44h16v88h-16z','#1a1440')+p('M-4 -44h8v88h-8z','#ff9a4a')+p('M-4 -30h4v10h-4zM-4 0h4v10h-4z','#ffd0a0'),
   foil:()=>[-36,-18,0,18].map((y,i)=>p(`M-14 ${y}h28v18h-28z`,'#1a1440')+p(`M-10 ${y+3}h20v12h-20z`,i%2?'#aab6cc':'#e6ecf8')).join(''),
   cane:()=>p('M-32 -38h44v20h-44zM-12 -38h24v78h-24zM-32 -28h20v24h-20z','#1a1440')+p('M-8 -34h16v70h-16zM-28 -34h22v12h-22zM-28 -34h12v26h-12z','#fff')+p('M-8 -18h16v10h-16zM-8 2h16v10h-16zM-8 22h16v10h-16zM-28 -18h12v10h-12zM-18 -34h10v12h-10z','#ff3b46'),
+  lzicka:()=>p('M-14 -40h28v32h-8v48h-12v-48h-8z','#1a1440')+p('M-10 -36h20v24h-20zM-3 -12h6v48h-6z','#c9d2e6')+p('M-6 -32h6v14h-6z','#fff'),
+  klic:()=>p('M-18 -40h36v34h-12v8h16v10h-8v8h8v10h-16v10h-12v-46h-12z','#1a1440')+p('M-14 -36h28v26h-28zM-3 -10h6v46h-6zM3 6h10v6h-10zM3 20h10v6h-10z','#e0b03c')+p('M-6 -28h12v10h-12z','#1a1440'),
+  mince:()=>LEAD+p(disc([2,4,5,5,5,5,5,5,4,2],0,0,5.4),'#1a1440')+p(disc([2,3,4,4,4,4,3,2],0,0,5.4),'#e8c14a')+p('M-3 -10h6v20h-6zM-8 -10h5v6h-5z','#8a6414'),
+  zap:()=>LEAD+p('M-16 -26h32v52h-32z','#1a1440')+p('M-12 -22h24v44h-24z','#dfe6ff')+p('M-7 -17h14v20h-14z','#2f9e4f'),
+  vyp:()=>p('M-3 -44h6v20h-6zM-3 24h6v20h-6z','#ffb13d')+p('M-16 -26h32v52h-32z','#1a1440')+p('M-12 -22h24v44h-24z','#dfe6ff')+p('M-7 -3h14v20h-14z','#ff5a5f'),
+  guma:()=>p('M-18 -30h36v60h-36z','#1a1440')+p('M-14 -26h28v28h-28z','#ff8fb0')+p('M-14 2h28v24h-28z','#5aa0e0'),
+  pravitko:()=>p('M-14 -42h28v84h-28z','#1a1440')+p('M-10 -38h20v76h-20z','#ffe27a')+p([-32,-20,-8,4,16,28].map((y,i)=>`M-10 ${y}h${i%2?6:11}v3h${i%2?-6:-11}z`).join(''),'#8a6414'),
+  drevo:()=>p('M-14 -42h28v84h-28z','#1a1440')+p('M-10 -38h20v76h-20z','#e9d3a4')+p('M-6 -30h3v26h-3zM3 -18h3v34h-3zM-4 8h3v22h-3z','#b58d55'),
+  provazek:()=>p([-40,-28,-16,-4,8,20].map((y,i)=>`M${i%2?-4:-12} ${y}h16v14h-16z`).join(''),'#1a1440')+p([-38,-26,-14,-2,10,22].map((y,i)=>`M${i%2?0:-8} ${y}h8v10h-8z`).join(''),'#f3e3c0'),
+  slabe:()=>`<g>${LEAD}${lamp(.35,false,true)}</g>`,
   off:()=>`<g>${LEAD}${lamp(0,false,true)}</g>`,
   lampa:()=>`<g>${LEAD}${lamp(1,false,true)}</g>`,
   pocet:e=>[0,1,2].map(i=>p(disc([2,3,4,4,3,2],-26+i*26,0,3.2),i<e.c?'#ffd84f':'#5b5480')).join(''),
@@ -275,6 +321,7 @@ function tree(lit){let s=p('M560 530h60v40h-60z','#7a4a32')+p('M590 530h30v40h-3
   return s+p('M585 68h10v10h10v10h20v10h-10v10h-10v10h10v10h-20v-10h-10v10h-20v-10h10v-10h-10v-10h-10v-10h20v-10h10z',lit?'#ffd84f':'#8d86b5')}
 const LAY={
   trunk:{pos:[[[590,225]],[[590,400]]],w:['M640 540H860V160H590V540H560'],box:[330,880]},
+  bok:{pos:[[[590,330]],[[810,350]]],w:['M640 540H810V200H590V540H560'],box:[380,1085]},
   pair:{pos:[[[470,350],[710,350]]],w:['M640 540H964V160H590V270H470V430H590V540H560','M590 270H710V430H590'],nodes:1,box:[222,988]},
   mixed:{pos:[[[590,205]],[[470,350],[710,350]]],w:['M640 540H964V160H590V270H470V430H590V540H560','M590 270H710V430H590'],nodes:1,box:[222,988]},
   long:{pos:[[[590,205]],[[470,330],[710,330]],[[590,462]]],w:['M640 540H964V160H590V262H470V398H590V540H560','M590 262H710V398H590'],nodes:[262,398],box:[222,988]},
@@ -282,10 +329,11 @@ const LAY={
 };
 /* ---------- stav hry ---------- */
 const KEY='stromecek-rekord-uvaha';let best=0;try{best=+localStorage.getItem(KEY)||0}catch{}
-const fresh=()=>({mode:'start',n:1,lives:3,hints:3,good:0,q:null,put:[],act:0,showHint:false,out:null,miss:[],oldBest:best});
+let prvni='';
+const fresh=()=>({bg:Math.floor(Math.random()*5),mode:'start',n:1,lives:3,hints:3,good:0,q:null,put:[],act:0,showHint:false,out:null,miss:[],oldBest:best});
 let S=fresh();
 const slots=()=>S.q.sol.length,full=()=>S.put.filter(x=>x!==undefined&&x!==null).length===slots();
-function newRound(){S.q=easyRound(S.n,S.q&&S.q.type);S.put=[];S.act=0;S.showHint=false;S.out=null;S.late=false;S.boom=[];S.step=0;S.left=S.q.limit;S.mode='play'}
+function newRound(){S.q=easyRound(S.n,S.n===1?prvni:S.q&&S.q.type);if(S.n===1)prvni=S.q.type;S.put=[];S.act=0;S.showHint=false;S.out=null;S.late=false;S.boom=[];S.step=0;S.left=S.q.limit;S.mode='play'}
 function start(){S=fresh();newRound();draw()}
 function place(part,slot=S.act){if(S.mode!=='play')return;S.put[slot]=part;const e=Array.from({length:slots()},(_,k)=>S.put[k]).findIndex(x=>x===undefined||x===null);S.act=e<0?slot:e;draw()}
 function run(late){if(S.mode!=='play'||(late!==true&&!full()))return;S.late=late===true;if(S.late)S.put=S.q.sol.slice();S.out=judge(S.q,S.put);if(S.late)S.out.ok=false;S.mode='result';S.boom=blasts(S.q,S.put);S.step=0;explode();
@@ -307,20 +355,20 @@ function burst(x,y,kind){let t='';const c=['#ffd84f','#ff9a3c','#ff5a5f','#fff',
 /* ---------- vykreslení ---------- */
 function label(x,y,end,a,b,tone){return`<g class="lab" data-x="${x}" data-end="${end?1:0}" transform="translate(${x} ${y})"><rect y="-28" height="${b?56:38}" fill="#1a1440" stroke="${tone||'#fff'}" stroke-width="4"/><text y="-4" font-size="27">${a}</text>${b?`<text y="18" font-size="21">${b}</text>`:''}</g>`}
 function scene(){
-  const demo=!S.q,q=S.q,sky=SKY[(S.n-1)%5],on=S.mode==='result'||S.mode==='over',o=S.out,win=demo||(on&&o&&o.ok),dead=q&&on&&S.boom?S.boom.slice(0,S.step):[],now=q&&on?broken(shape(q,S.put,true),dead):null,st=on?(dead.length?solve(q.U,now):o):q&&q.change?solve(q.U,shape(q,[],false)):null;
+  const demo=!S.q,q=S.q,sky=SKY[(S.n-1+(S.bg||0))%5],on=S.mode==='result'||S.mode==='over',o=S.out,win=demo||(on&&o&&o.ok),dead=q&&on&&S.boom?S.boom.slice(0,S.step):[],now=q&&on?broken(shape(q,S.put,true),dead):null,st=on?(dead.length?solve(q.U,now):o):q&&q.change?solve(q.U,shape(q,[],false)):null;
   let s=`<g shape-rendering="crispEdges">`+p('M-2400 -1200h6000v1840h-6000z',sky.c)+wide(p(STARS,'#fff')+p(HILL,sky.h))+wide(p(GRND,'#dfe6ff'))+p('M-2400 600h6000v60h-6000z','#dfe6ff')+sky.s()+tree(win);
   let L='',E='';
   if(!demo){const lay=LAY[q.lay],d=lay.w.join(''),live=st&&st.I>1e-9;
     s+=`<g fill="none"><path d="${d}" stroke="#1a1440" stroke-width="14"/><path d="${d}" stroke="#ffb13d" stroke-width="6"/>${live?`<path class="flow" d="${d}" stroke="#fff6cf" stroke-width="6" stroke-dasharray="8 24"/>`:''}</g>`;
     if(lay.nodes)s+=p((lay.nodes===1?[270,430]:lay.nodes).map(y=>`M582 ${y-8}h16v16h-16z`).join(''),'#ffb13d');
     const ref=judge(q,q.sol),after=on,Pw=q.easy&&st?power(q.U,on?now:shape(q,[],false)):null,
-      top=q.easy?Math.max(1e-9,...(Pw||[]).flat(),...power(q.U,shape(q,q.sol,true)).flat(),...(q.change?power(q.U,shape(q,[],false)).flat():[])):1,
+      top=q.easy?Math.max(1e-9,...(Pw||[]).flat(),...power(q.U,shape(q,q.sol,true)).flat(),...(q.change?power(q.U,shape(q,[],false)).flat():[]),...(q.jas?power(q.U,q.jas).flat():[])):1,
       shine=(g,k)=>{const x=Pw[g][k]/top;return x<1e-9?0:Math.max(.14,x**.7)};let si=0,bi=0;
     q.groups.forEach((es,g)=>es.forEach((e,k)=>{
       let[x,y]=lay.pos[g][k];if(es.length>1&&q.flip&&q.sol.length===1){[x,y]=lay.pos[g][1-k]}
-      const my=e.slot?si++:-1,ch=e.slot?(S.put[my]===undefined||S.put[my]===null?null:q.parts[S.put[my]]):e;
-      const isB=e.slot?q.parts[0].k==='bulb'&&q.type!=='obvod':e.k==='bulb',nm=isB?ZN(++bi):'';
-      const goal=q.easy?!!q.look&&q.look[0]===g&&q.look[1]===k:q.goal.kind==='U'&&q.goal.g===g&&e.k==='bulb',ch0=q.change&&q.change.g===g&&q.change.k===k,bust=dead.flat().find(h=>h.g===g&&h.k===k),hot=on&&!bust&&(S.boom[S.step]||[]).some(h=>h.g===g&&h.k===k),gone=ch0&&(q.change.how==='praskne'?on:!on);
+      const my=e.slot?si++:-1,ch=!e.slot&&on&&q.change&&q.change.how==='vymena'&&q.change.g===g&&q.change.k===k?{...e,r:q.change.to}:e.slot?(S.put[my]===undefined||S.put[my]===null?null:q.parts[S.put[my]]):e;
+      const isB=e.slot?q.parts[0].k==='bulb':e.k==='bulb',nm=isB?ZN(++bi):'';
+      const goal=q.easy?!!q.look&&q.look[0]===g&&q.look[1]===k:q.goal.kind==='U'&&q.goal.g===g&&e.k==='bulb',ch0=q.change&&q.change.g===g&&q.change.k===k,bust=dead.flat().find(h=>h.g===g&&h.k===k),hot=on&&!bust&&(S.boom[S.step]||[]).some(h=>h.g===g&&h.k===k),gone=ch0&&q.change.how!=='vymena'&&(q.change.how==='praskne'?on:!on);
       const u=st?st.u[g]:0,i=st?st.i[g][k]:0,ratio=on&&ref.u[g]?u/ref.u[g]:0;
       const gap=p(`M${x-8} ${y-34}h16v68h-16z`,x===590&&y>150?'#1a1440':'#1a1440');
       if(gone&&q.change.how!=='praskne')s+=`<rect x="${x-34}" y="${y-34}" width="68" height="68" fill="#1a1440" stroke="#ffd84f" stroke-width="6" stroke-dasharray="12 8"/>`;
