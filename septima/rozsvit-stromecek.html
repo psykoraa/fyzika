@@ -24,9 +24,11 @@ button:disabled{opacity:.45;cursor:default}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(16px,2.4vw);font-size:28px;line-height:1}
 header h1{font:700 32px/1 'Pixelify Sans','VT323',monospace;color:var(--gold)}
 #lives{display:flex;gap:8px}#lives svg{width:36px;height:32px}
+#reset{font-size:23px;line-height:1;min-height:44px;padding:4px 14px;white-space:nowrap}#reset.jiste{background:var(--bad)}
 @media(max-width:820px){header h1{display:none}#kind{display:none}}
+@media(max-width:480px){header{gap:8px;padding:8px 10px;font-size:22px;white-space:nowrap}#lives{gap:4px}#lives svg{width:26px;height:24px}#reset{font-size:21px;padding:4px 8px}}
 </style>
-<header><h1>Rozsviť stromeček</h1><span id="round">Kolo 1</span><span id="kind"></span><span id="lives" role="img" aria-label="Tři životy"></span><span id="best">Rekord 0</span></header>
+<header><h1>Rozsviť stromeček</h1><span id="round">Kolo 1</span><span id="kind"></span><span id="lives" role="img" aria-label="Tři životy"></span><span id="best">Rekord 0</span><button id="reset" class="pale" type="button" hidden></button></header>
 <style>
 main{position:relative;overflow:hidden}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -334,13 +336,16 @@ const fresh=()=>({bg:Math.floor(Math.random()*5),mode:'start',n:1,lives:3,hints:
 let S=fresh();
 const slots=()=>S.q.sol.length,full=()=>S.put.filter(x=>x!==undefined&&x!==null).length===slots();
 function newRound(){S.q=easyRound(S.n,S.n===1?prvni:S.q&&S.q.type);if(S.n===1)prvni=S.q.type;S.put=[];S.act=0;S.showHint=false;S.out=null;S.late=false;S.boom=[];S.step=0;S.left=S.q.limit;S.mode='play'}
-function start(){S=fresh();newRound();draw()}
+function start(){clearTimeout(fuse);clearTimeout(ptam);ptam=0;$('scene').classList.remove('shake');S=fresh();newRound();draw()}
 function place(part,slot=S.act){if(S.mode!=='play')return;S.put[slot]=part;const e=Array.from({length:slots()},(_,k)=>S.put[k]).findIndex(x=>x===undefined||x===null);S.act=e<0?slot:e;draw()}
 function run(late){if(S.mode!=='play'||(late!==true&&!full()))return;S.late=late===true;if(S.late)S.put=S.q.sol.slice();S.out=judge(S.q,S.put);if(S.late)S.out.ok=false;S.mode='result';S.boom=blasts(S.q,S.put);S.step=0;explode();
   if(S.out.ok)S.good++;else{S.lives--;S.miss.push({n:S.n,text:S.q.text,why:S.q.why,U:S.q.U,easy:S.q.easy,right:answer(S.q)})}
   if(S.n>best){best=S.n;try{localStorage.setItem(KEY,best)}catch{}}
   draw();$('next').focus({preventScroll:true})}
-let fuse=0,fx=false;
+let fuse=0,fx=false,ptam=0;
+/* Začít znovu: první klepnutí se jen zeptá, druhé do 3 s hru opravdu spustí od kola 1 */
+function resetText(){const b=$('reset');b.textContent=ptam?'Opravdu?':innerWidth>820?'Začít znovu':'Znovu';b.className=ptam?'jiste':'pale';b.setAttribute('aria-label',ptam?'Opravdu začít znovu od kola 1?':'Začít znovu od kola 1')}
+function reset(){if(ptam){start();return}ptam=setTimeout(()=>{ptam=0;resetText()},3000);resetText()}
 function explode(){clearTimeout(fuse);if(S.step>=S.boom.length)return;if(matchMedia('(prefers-reduced-motion:reduce)').matches){S.step=S.boom.length;return}
   fuse=setTimeout(()=>{if(S.mode!=='result')return;S.step++;fx=true;scene();fx=false;const m=$('scene');m.classList.remove('shake');void m.getBoundingClientRect();m.classList.add('shake');explode()},850)}
 function next(){if(S.mode!=='result')return;clearTimeout(fuse);S.step=S.boom.length;$('scene').classList.remove('shake');if(S.lives<=0){S.mode='over';draw();$('again').focus({preventScroll:true});return}S.n++;newRound();draw()}
@@ -402,6 +407,7 @@ const icon=e=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hi
 function draw(){
   $('round').textContent='Kolo '+S.n;$('kind').textContent=S.q?S.q.kind:'';$('best').textContent='Rekord '+best;
   $('lives').innerHTML=[0,1,2].map(k=>`<svg viewBox="0 0 8 6" shape-rendering="crispEdges">${px(HEART,k<S.lives?{r:'#ff5a5f',w:'#fff'}:{r:'#40357f',w:'#40357f'},1,0,0)}</svg>`).join('');$('lives').setAttribute('aria-label',life(S.lives));
+  $('reset').hidden=S.mode==='start'||S.mode==='over';resetText();
   $('panel').hidden=S.mode==='start'||S.mode==='over';
   if(!$('panel').hidden){const q=S.q,o=S.out,r=S.mode==='result';
     $('goal').textContent=r?(o.ok?'Správně!':S.lives?(S.late?'Čas vypršel, ':'Špatně, ')+(S.lives>1?'zbývají ':'zbývá ')+life(S.lives)+'.':(S.late?'Čas vypršel':'Špatně')+', to byl poslední život.'):q.text;$('goal').style.color=r?(o.ok?'var(--ok)':'var(--bad)'):'';
@@ -415,7 +421,7 @@ function draw(){
     $('hint').textContent=`Nápověda (${S.hints})`;$('hint').disabled=S.showHint||!S.hints;$('go').disabled=!full()}
   sheet();scene();
 }
-$('go').onclick=run;$('next').onclick=next;$('hint').onclick=()=>{if(S.hints&&!S.showHint){S.hints--;S.showHint=true;draw()}};
+$('go').onclick=run;$('reset').onclick=reset;$('next').onclick=next;$('hint').onclick=()=>{if(S.hints&&!S.showHint){S.hints--;S.showHint=true;draw()}};
 $('scene').addEventListener('click',e=>{const g=e.target.closest('.slot');if(g&&S.mode==='play'){S.act=+g.dataset.slot;draw()}});
 /* klepnutí i přetažení součástky */
 let drag=null,skip=false;
@@ -425,7 +431,7 @@ const drop=e=>{if(!drag||!e.isPrimary)return;const d=drag;drag=null;if(!d.g)retu
   let to=-1,near=90;for(const g of document.querySelectorAll('.slot')){const r=g.firstChild.getBoundingClientRect(),l=Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2);if(l<near){near=l;to=+g.dataset.slot}}if(to>=0)place(d.k,to)};
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 $('parts').addEventListener('click',e=>{const b=e.target.closest('.part');if(b&&!skip){const k=+b.dataset.k;place(k);document.querySelector(`.part[data-k="${k}"]`)?.focus({preventScroll:true})}});
-const ro=new ResizeObserver(fit);ro.observe($('scene'));document.fonts?.ready.then(fit);
+const ro=new ResizeObserver(()=>{fit();resetText()});ro.observe($('scene'));document.fonts?.ready.then(fit);
 draw();
 }
 </script>
