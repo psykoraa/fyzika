@@ -285,7 +285,7 @@ function promenny(druh,lay,ri){const vic=Math.random()<.5,lo=pick([5,10]),hi=lo*
   const look=pick(vse),w=nameAt(groups,...look);if(ri)groups.push(RI());
   return hotovo(pickQ({kind:P.n.toLowerCase(),lay,groups,change:{how:'nahrad',g,k,to:pr(vic?hi:lo)},look,parts:ANSP(),ri,text:`${ri?'Baterie je stará. ':''}${t} ${kterak(w)}`,
     why:P.w(vic,t)+' '+dusledek(vic,lay==='pair'?'vetev':look[0]===g?'soused':'jinde',w)}))}
-const LAYP=()=>pick(['trunk','trunk','mixed','mixed','mixed','pair']);
+const LAYP=()=>snadne?'trunk':pick(['trunk','trunk','mixed','mixed','mixed','pair']);
 /* vypínače: hlavní na přívodu a jeden v každé větvi */
 function vypinace(){const N=shuffle(['V₁','V₂','V₃']),a=pick(ER),b=pick(ER),st=x=>[[spin(N[0],x[0])],[zsp(a,N[1],x[1]),zsp(b,N[2],x[2])]],nm=x=>N.filter((_,i)=>x[i]).sort().join(' a ');
   const M=[[1,1,0],[1,0,1],[0,1,1]].sort((x,y)=>nm(x)<nm(y)?-1:1).concat([[1,1,1]]),cil=pick([[1,1,0],[1,0,1],[1,1,1]]),i=M.findIndex(x=>x.join()===cil.join());
@@ -368,7 +368,7 @@ Object.assign(EASY_MAKE,{
     return pickQ({kind:'vnitřní odpor zdroje',lay:'trunk',groups:[[SL],RI()],parts,sol:[max?2:0],want:max?'maxsv':'minsv',ri:true,text:`Baterie je stará. S kterou žárovkou bude mít na svorkách ${max?'největší':'nejmenší'} napětí?`,
       why:max?'Největší odpor odebírá nejmenší proud, takže se na vnitřním odporu baterie ztratí nejméně napětí.':'Nejmenší odpor odebírá největší proud, takže se na vnitřním odporu baterie ztratí nejvíc napětí.'})},
   /* --- expert --- */
-  kond(){const i=pick([0,1,2,3,4]),b=()=>bulb(pick([10,20,30])),C=r=>cast('kond','Kondenzátor',r),x=[
+  kond(){const i=pick(snadne?[0,0,1,2]:[0,1,2,3,4]),b=()=>bulb(pick([10,20,30])),C=r=>cast('kond','Kondenzátor',r),x=[
       {lay:'trunk',g:[[b()],[C(0)]],c:[1,0],l:[0,0],w:'Kondenzátor se nabije a stejnosměrný proud dál nepropustí.'},
       {lay:'mixed',g:[[C(0)],[b(),b()]],c:[0,0],l:[1,pick([0,1])],w:'Celý proud teče přes kondenzátor. Jakmile se nabije, proud přestane téct.'},
       {lay:'pair',g:[[b(),C(null)]],c:[0,1],l:[0,0],w:'Žárovka je připojená přímo ke zdroji, takže na ní je celou dobu stejné napětí.'},
@@ -401,9 +401,16 @@ const OB=[
 ];
 const ZAKL=[['z_svit','z_nesvit','z_preruseni','z_znacka'],['z_svit','z_nesvit','z_preruseni','z_znacka','z_znacka2','z_spinac','z_sviti'],['z_preruseni','z_znacka','z_znacka2','z_spinac','z_sviti','z_baterie','z_zkrat','z_vypni'],
   ['z_preruseni','z_znacka','z_znacka2','z_vypni','z_vypinace','z_sviti3','z_baterie','z_zkrat','z_zmena']];
-/* novinky obtížností: [typ, od kterého stupně] */
-const NOVE=[[],[['vypinace',2],['vypni',2],['vypzkrat',3]],[['baterie2',2],['bateriesl',2],['drat',2],['dratz',2],['reostat',2],['mereni',3],['ampermetry',2]],
-  [['led',2],['ledsl',2],['led2',2],['ledot',3],['termistor',2],['foto',2],['ri',3],['risl',3]],[['kond',2],['most',2],['mostsl',3],['kombi',2]]];
+/* úlohy, které obtížnost přidává: [typ, kolikátý stupeň od prvního výskytu téhle látky] */
+const NOVE=[[],[['vypni',1],['vypinace',1],['vypzkrat',2]],[['bateriesl',1],['drat',1],['reostat',1],['baterie2',2],['dratz',2],['ampermetry',2],['mereni',2]],
+  [['led',1],['ledsl',1],['termistor',1],['foto',1],['led2',2],['ledot',2],['ri',2],['risl',3]],[['kond',1],['most',2],['kombi',2],['mostsl',3]]];
+/* Kolik procent úloh je v daném stupni z Základů, Lehké, Střední, Těžké a Experta. Každá obtížnost začíná základy a svoji novou látku přidává postupně. */
+const PODIL=[[[100]],
+  [[100],[50,50],[20,80],[0,100]],
+  [[100],[60,40],[25,55,20],[5,50,45],[0,40,60],[0,30,70]],
+  [[100],[60,40],[25,50,25],[5,40,40,15],[0,25,35,40],[0,15,30,55],[0,10,25,65]],
+  [[100],[60,40],[25,50,25],[5,30,40,25],[0,20,30,35,15],[0,10,20,30,40],[0,5,15,25,55],[0,5,10,20,65]]];
+let snadne=false;      // první setkání s látkou: jen nejjednodušší zapojení
 
 /* Stupně obtížnosti: každý je o jedno kolo delší než předchozí (začínají v kolech 1, 2, 4, 7, 11, 16, 22, 29, 37, …) */
 const STAGE=[['naplno','slabe','zhasni','predpoved'],['vyber','zmena','ktera','vymena','sviti','porovnej'],['vyber','zmena','ktera','vymena','sviti','porovnej','proud','jas','zmena3','vymena3'],['vyber','proud','porovnej','jas3','ktera3','zmena3','vymena3'],
@@ -417,13 +424,14 @@ function safeSource(q){const top=Math.max(...[shape(q,q.sol,true),shape(q,q.sol,
 function blasts(q,chosen){let g=shape(q,chosen,true);const steps=[];      // po výbuchu se proudy přepočítají a může následovat další
   for(;;){const hit=[];power(q.U,g).forEach((es,a)=>es.forEach((P,b)=>{if(P>=PMAX+.05)hit.push({g:a,k:b,P})}));if(!hit.length)return steps;steps.push(hit);g=broken(g,[hit])}}
 const broken=(groups,steps)=>groups.map((es,a)=>es.map((e,b)=>steps.some(h=>h.some(x=>x.g===a&&x.k===b))?{...e,r:null}:e));
-function typyKola(n,ob){const k=stageOf(n);if(ob===0)return ZAKL[Math.min(k,ZAKL.length)-1];const zaklad=STAGE[Math.min(k,STAGE.length)-1];if(k===1)return zaklad;if(k<5&&Math.random()<.14)return['z_znacka','z_znacka2','z_preruseni','z_zkrat'];
-  const nove=NOVE[ob].filter(x=>x[1]<=k).map(x=>x[0]),drive=NOVE.slice(1,ob).flat().filter(x=>x[1]<=k+1).map(x=>x[0]),h=Math.random();
-  if(ob===1)return h<.3?nove:zaklad;return h<.5?nove:h<.78&&drive.length?drive:zaklad}
+function typyKola(n,ob){const k=stageOf(n);snadne=false;if(ob===0)return ZAKL[Math.min(k,ZAKL.length)-1];if(k===1)return[...ZAKL[0],...STAGE[0]];
+  const P=PODIL[ob],w=P[Math.min(k,P.length)-1];let x=Math.random()*100;const u=w.findIndex(y=>(x-=y)<0);if(u<1)return ZAKL[Math.min(k,ZAKL.length)-1];
+  const od=P.findIndex(y=>y[u]>0)+1,nove=NOVE[u].filter(y=>y[1]<=k-od+1).map(y=>y[0]);snadne=k===od;
+  return u===1&&Math.random()<.7?STAGE[Math.min(k,STAGE.length)-1]:nove}
 function easyRound(n,last,ob=1){
   let T=[];while(!T.length)T=typyKola(n,ob).filter(t=>t!==last);const t=pick(T),own=EASY_MAKE[t];
   for(;;){const q=own?own():EASY_MAKE[t.slice(0,-1)](t.endsWith('4')||(t.endsWith('3')&&!/^(partner|kolik)/.test(t)));
-    if(q){q.type=t;q.easy=true;q.bez=ob===0;if(q.bez&&q.parts.length>3){const spr=q.parts[q.sol[0]],pryc=pick(q.parts.filter(x=>x!==spr));if(q.vol)q.vol=q.vol.filter((_,i)=>q.parts[i]!==pryc);q.parts=q.parts.filter(x=>x!==pryc);q.sol=[q.parts.indexOf(spr)]}q.flip=!q.change&&!q.vol&&!q.pevne&&q.groups.length<3&&q.lay!=='double'&&q.lay!=='vetve'&&Math.random()<.5;q.limit=limitOf(n,ob);return safeSource(q)}}
+    if(q){q.type=t;q.easy=true;q.bez=t.startsWith('z_');if(q.bez&&q.parts.length>3){const spr=q.parts[q.sol[0]],pryc=pick(q.parts.filter(x=>x!==spr));if(q.vol)q.vol=q.vol.filter((_,i)=>q.parts[i]!==pryc);q.parts=q.parts.filter(x=>x!==pryc);q.sol=[q.parts.indexOf(spr)]}q.flip=!q.change&&!q.vol&&!q.pevne&&q.groups.length<3&&q.lay!=='double'&&q.lay!=='vetve'&&Math.random()<.5;q.limit=limitOf(n,ob);return safeSource(q)}}
 }
 </script>
 
@@ -548,6 +556,15 @@ const USP=[
   ['retez','Řetězová reakce','Nech v jednom kole vybuchnout aspoň dvě součástky.',()=>BOOM(-14,-14,3)+BOOM(14,14,3)],
   ['hulka','Sladká chyba','Zkus vést proud cukrovou hůlkou.',()=>ART.cane()],
   ['deset','Vytrvalec','Dohraj 10 her.',()=>ART.candle()],
+  ['zkrat','Pozor, zkrat!','Poznej, že vznikne zkrat.',()=>ART.zap()+BOOM(12,14,3)],
+  ['znacky','Čtenář schémat','Vyřeš správně 5 úloh se schematickými značkami.',()=>ART.zn({z:'zarovka'})],
+  ['mereni','Dobře změřeno','Zapoj správně ampérmetr nebo voltmetr.',()=>ART.volt()],
+  ['led','Správným směrem','Vyřeš správně 3 úlohy s LED.',()=>ART.led({d:-1},1,false,true)],
+  ['cidla','Chytrá čidla','Vyřeš správně úlohu s termistorem i s fotorezistorem.',()=>ART.termistor({vic:false})],
+  ['kond','Nabito','Vyřeš správně úlohu s kondenzátorem.',()=>ART.kond({})],
+  ['most','Přes můstek','Vyřeš správně úlohu s můstkem.',()=>ART.vpravo()],
+  ['vsude','Všestranný hráč','Dojdi do kola 5 na všech pěti obtížnostech.',()=>ART.reostat({vic:true})],
+  ['expert20','Vánoční génius','Dojdi do kola 20 na obtížnosti Expert.',()=>p(STARP,'#6fd3ff')],
   ['ob0','Rozsvíceno','Dojdi do kola 10 na obtížnosti Základy.',()=>ART.spinac({on:true})],
   ['ob1','Mistr odporu','Dojdi do kola 10 na obtížnosti Lehká.',()=>ART.res({r:50})],
   ['ob2','Mistr měření','Dojdi do kola 10 na obtížnosti Střední.',()=>ART.amp()],
@@ -556,20 +573,21 @@ const USP=[
 ];
 const ZACO={svetlo:'Za první správnou odpověď.',kolo5:'Za to, že jsi v kole 5.',kolo10:'Za to, že jsi v kole 10.',kolo15:'Za to, že jsi v kole 15.',kolo22:'Za to, že jsi v kole 22.',kolo30:'Za to, že jsi v kole 30.',
   rada5:'Za 5 správných odpovědí za sebou.',rada10:'Za 10 správných odpovědí za sebou.',sam:'Za kolo 10 bez jediného použitého dárku.',typy:'Za 10 různých správně vyřešených typů úloh.',vlasek:'Za 3 správné odpovědi za sebou s posledním životem.',
-  cas:'Za správnou odpověď v posledních 5 sekundách.',ohen:'Za součástku, která přetížením vybuchla.',retez:'Za dva a víc výbuchů v jednom kole.',hulka:'Za cukrovou hůlku zapojenou do obvodu.',deset:'Za 10 dohraných her.',...Object.fromEntries(OB.map((o,i)=>['ob'+i,`Za kolo 10 na obtížnosti ${o.n}.`]))};
-const ZAP='stromecek-uspechy';let U={ma:[],her:0,typy:[]};
-try{const d=JSON.parse(localStorage.getItem(ZAP));if(d&&Array.isArray(d.ma))U={ma:d.ma.filter(id=>USP.some(u=>u[0]===id)),her:+d.her||0,typy:Array.isArray(d.typy)?d.typy:[]}}catch{}
+  cas:'Za správnou odpověď v posledních 5 sekundách.',ohen:'Za součástku, která přetížením vybuchla.',retez:'Za dva a víc výbuchů v jednom kole.',hulka:'Za cukrovou hůlku zapojenou do obvodu.',deset:'Za 10 dohraných her.',zkrat:'Za rozpoznaný zkrat.',znacky:'Za 5 správných úloh se značkami.',mereni:'Za správně zapojený měřicí přístroj.',led:'Za 3 správné úlohy s LED.',cidla:'Za termistor i fotorezistor.',kond:'Za správnou úlohu s kondenzátorem.',most:'Za správnou úlohu s můstkem.',vsude:'Za kolo 5 na všech pěti obtížnostech.',expert20:'Za kolo 20 na obtížnosti Expert.',...Object.fromEntries(OB.map((o,i)=>['ob'+i,`Za kolo 10 na obtížnosti ${o.n}.`]))};
+const ZAP='stromecek-uspechy';let U={ma:[],her:0,typy:[],poc:{}};
+try{const d=JSON.parse(localStorage.getItem(ZAP));if(d&&Array.isArray(d.ma))U={ma:d.ma.filter(id=>USP.some(u=>u[0]===id)),her:+d.her||0,typy:Array.isArray(d.typy)?d.typy:[],poc:{led:+d.poc?.led||0,znacky:+d.poc?.znacky||0}}}catch{}
 const uloz=()=>{try{localStorage.setItem(ZAP,JSON.stringify(U))}catch{}};
 const obr=u=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${u[3]()}</svg>`;
 function ziskej(id,za=0){if(U.ma.includes(id))return;const u=USP.find(x=>x[0]===id);U.ma.push(id);uloz();(S.nove??=[]).push(id);
   setTimeout(()=>{const t=document.createElement('div');t.className='toast';t.innerHTML=`${obr(u)}<span>Nový úspěch<b>${u[1]}</b><span>${ZACO[id]}</span></span>`;$('toasts').append(t);setTimeout(()=>t.remove(),6000)},za)}
 function poOdpovedi(){const q=S.q,ok=S.out.ok;
   if(ok){S.rada=(S.rada||0)+1;S.vlas=S.lives===1?(S.vlas||0)+1:0;ziskej('svetlo');if(S.rada>=5)ziskej('rada5');if(S.rada>=10)ziskej('rada10');if(S.vlas>=3)ziskej('vlasek');if(q.limit&&S.left<=5)ziskej('cas');
-    if(!U.typy.includes(q.type)){U.typy.push(q.type);uloz();if(U.typy.length>=10)ziskej('typy')}}
+    if(!U.typy.includes(q.type)){U.typy.push(q.type);uloz();if(U.typy.length>=10)ziskej('typy')}const t=q.type,pocet=k=>{U.poc[k]=(U.poc[k]||0)+1;uloz();return U.poc[k]};
+    if(t==='z_zkrat'&&q.sol[0]===0)ziskej('zkrat');if(/^z_znacka/.test(t)&&pocet('znacky')>=5)ziskej('znacky');if(t==='mereni')ziskej('mereni');if(/^led/.test(t)&&pocet('led')>=3)ziskej('led');if(U.typy.includes('termistor')&&U.typy.includes('foto'))ziskej('cidla');if(t==='kond')ziskej('kond');if(/^most/.test(t))ziskej('most')}
   else{S.rada=0;S.vlas=0}
   const n=S.boom.flat().length;if(n)ziskej('ohen',1100);if(n>1)ziskej('retez',850*S.boom.length+400);
   if(!ok&&!S.late&&q.groups.some(es=>es.some(e=>e.slot))&&S.put.some(i=>q.parts[i].k==='cane'))ziskej('hulka')}
-function poPostupu(){for(const n of[5,10,15,22,30])if(S.n>=n)ziskej('kolo'+n);if(S.n>=10)ziskej('ob'+S.ob);if(S.n>=10&&!S.pouzito)ziskej('sam')}
+function poPostupu(){for(const n of[5,10,15,22,30])if(S.n>=n)ziskej('kolo'+n);if(S.n>=10)ziskej('ob'+S.ob);if(S.n>=20&&S.ob===4)ziskej('expert20');if(S.n>=5&&OB.every((_,i)=>i===S.ob||R0[i]>=5))ziskej('vsude');if(S.n>=10&&!S.pouzito)ziskej('sam')}
 /* ---------- dárky ---------- */
 const DARKY={
   pojistka:{n:'Pojistka',t:'Když součástku přetížíš nebo přehlédneš zkrat, přepálí se místo ní a život ti zůstane. Zapojí se sama hned za zdroj.',a:()=>LEAD+p('M-14 -30h28v60h-28z','#1a1440')+p('M-10 -26h20v12h-20zM-10 14h20v12h-20z','#c9d2e6')+p('M-10 -14h20v28h-20z','#bfe6f5')+p('M-2 -14h4v10h-4zM2 -4h4v8h-4zM-2 4h4v10h-4z','#ff9a3c')},
@@ -702,11 +720,11 @@ function sheet(){const el=$('sheet');el.classList.remove('plny');el.hidden=S.mod
     el.innerHTML=`<div class="card"><h2>${S.n===1?'Dárek na cestu':'Dárek pod stromečkem'}</h2><p>${S.n===1?'Vyber si jeden. Další dostaneš za každých '+KAZDYCH+' správných odpovědí. Obtížnost: '+OB[S.ob].n+'.':plno?'Zásoba je plná. Nový dárek nahradí ten nejstarší: '+DARKY[S.darky[0]].n+'.':'Za '+S.good+' správných odpovědí si vyber jeden.'}</p><div class="nabidka">${S.nabidka.map(id=>`<button type="button" data-id="${id}">${dobr(id)}<b>${DARKY[id].n}</b><span>${DARKY[id].t}</span></button>`).join('')}</div>${plno?'<button id="nechci" class="pale" type="button">Nechat si zásobu</button>':''}${S.n===1?'<button id="zmenit" class="pale" type="button">Změnit obtížnost</button>':''}</div>`;
     el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>vezmi(b.dataset.id));const x=$('nechci');if(x)x.onclick=()=>vezmi('');const zm=$('zmenit');if(zm)zm.onclick=menu;el.querySelector('[data-id]').focus({preventScroll:true});return}
   el.scrollTop=0;
-  if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Dojdi do co nejvyššího kola. Máš tři životy a za chybu jeden ztratíš, ale postoupíš dál. Součástka vydrží nejvýš 5${NB}W. <span id="casod">${casOd()}</span></p><div class="obtiznosti" role="group" aria-label="Obtížnost">${OB.map((o,i)=>`<button type="button" data-ob="${i}" aria-pressed="${i===ob}"><b>${o.n}</b><span>${o.t}</span><i>${R0[i]?'Rekord '+R0[i]:'Zatím nehráno'}</i></button>`).join('')}</div><button id="play" class="gold" type="button" >Hrát</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
+  if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Dojdi co nejdál, máš tři životy. Úlohy začínají lehce a nové součástky přibývají postupně. Součástka vydrží nejvýš 5${NB}W. <span id="casod">${casOd()}</span></p><div class="obtiznosti" role="group" aria-label="Obtížnost">${OB.map((o,i)=>`<button type="button" data-ob="${i}" aria-pressed="${i===ob}"><b>${o.n}</b><span>${o.t}</span><i>${R0[i]?'Rekord '+R0[i]:'Zatím nehráno'}</i></button>`).join('')}</div><button id="play" class="gold" type="button" >Hrát</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
   else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Obtížnost ${OB[S.ob].n}: hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p>${S.nove&&S.nove.length?`<p>Nové úspěchy z téhle hry:</p><ul class="uspechy-seznam">${S.nove.map(id=>USP.find(u=>u[0]===id)).filter(Boolean).map(u=>`<li>${obr(u)}<span><b>${u[1]}</b>${ZACO[u[0]]}</span></li>`).join('')}</ul>`:''}<ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><button id="jina" class="pale" type="button">Změnit obtížnost</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
   const hr=$('play')||$('again');if(hr)hr.onclick=start;const ji=$('jina');if(ji)ji.onclick=menu;el.querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{zvol(+b.dataset.ob);S=fresh();el.querySelectorAll('[data-ob]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('best').textContent='Rekord '+best;$('casod').textContent=casOd()});const us=el.querySelector('.uspechy');if(us)us.onclick=prehled}
 function ukazPrehled(ano){if(S.mode!=='play'&&S.mode!=='result')return;S.prehled=ano;draw();if(!ano)$('cil').focus({preventScroll:true})}
-function prehled(){const el=$('sheet'),hraje=S.mode==='play'||S.mode==='result';el.classList.toggle('plny',hraje);el.innerHTML=`<div class="card"><h2>Úspěchy</h2><p>Máš ${U.ma.length} z ${USP.length}. Pamatují se v tomto zařízení.${hraje&&S.mode==='play'&&S.q.limit?' <b id="zbyva"></b>':''}</p><ul class="uspechy-seznam">${USP.map(u=>{const m=U.ma.includes(u[0]);return`<li class="${m?'ma':'ne'}">${obr(u)}<span><b>${u[1]}</b>${m?ZACO[u[0]]:u[2]}${u[0]==='deset'&&!m?` Zatím ${U.her}.`:u[0]==='typy'&&!m?` Zatím ${U.typy.length}.`:''}<span class="sr">${m?' Získáno.':' Zatím nezískáno.'}</span></span></li>`}).join('')}</ul><button id="zpetkarta" class="gold" type="button">${hraje?'Zpět do hry':'Zpět'}</button></div>`;requestAnimationFrame(()=>el.scrollTop=0);$('zpetkarta').onclick=()=>{if(hraje){ukazPrehled(false);return}sheet();el.scrollTop=0;el.querySelector('.uspechy').focus({preventScroll:true})};$('zpetkarta').focus({preventScroll:true});clock()}
+function prehled(){const el=$('sheet'),hraje=S.mode==='play'||S.mode==='result';el.classList.toggle('plny',hraje);el.innerHTML=`<div class="card"><h2>Úspěchy</h2><p>Máš ${U.ma.length} z ${USP.length}. Pamatují se v tomto zařízení.${hraje&&S.mode==='play'&&S.q.limit?' <b id="zbyva"></b>':''}</p><ul class="uspechy-seznam">${USP.map(u=>{const m=U.ma.includes(u[0]);return`<li class="${m?'ma':'ne'}">${obr(u)}<span><b>${u[1]}</b>${m?ZACO[u[0]]:u[2]}${u[0]==='deset'&&!m?` Zatím ${U.her}.`:u[0]==='typy'&&!m?` Zatím ${U.typy.length}.`:!m&&/^(led|znacky)$/.test(u[0])?` Zatím ${U.poc[u[0]]||0}.`:''}<span class="sr">${m?' Získáno.':' Zatím nezískáno.'}</span></span></li>`}).join('')}</ul><button id="zpetkarta" class="gold" type="button">${hraje?'Zpět do hry':'Zpět'}</button></div>`;requestAnimationFrame(()=>el.scrollTop=0);$('zpetkarta').onclick=()=>{if(hraje){ukazPrehled(false);return}sheet();el.scrollTop=0;el.querySelector('.uspechy').focus({preventScroll:true})};$('zpetkarta').focus({preventScroll:true});clock()}
 const icon=e=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${ART[e.k](e,1,false,true)}</svg>`;
 function draw(){
   $('round').textContent='Kolo '+S.n;$('kind').textContent=S.q?OB[S.ob].n+': '+S.q.kind:'';$('best').textContent='Rekord '+best;
