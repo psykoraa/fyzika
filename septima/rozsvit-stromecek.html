@@ -56,6 +56,8 @@ main{position:relative;overflow:hidden}
 #toasts{position:absolute;z-index:3;top:10px;left:0;right:0;display:grid;gap:8px;justify-items:center;pointer-events:none}
 .toast{display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);background:var(--dark);border:4px solid var(--gold);padding:6px 16px 6px 10px;line-height:1;animation:toast 6s steps(36) both}.toast span>span{display:block;font-size:22px;line-height:1.05;margin-top:2px}.toast b{display:block;font-weight:400;color:var(--gold);font-size:26px}
 @keyframes toast{0%{transform:translateY(-90px)}7%,90%{transform:none}100%{transform:translateY(-140px)}}
+#play{position:sticky;bottom:0;box-shadow:0 0 0 6px var(--dark)}.obtiznosti{display:grid;gap:8px}.card .obtiznosti button{display:grid;grid-template-columns:104px 1fr auto;gap:4px 14px;align-items:center;text-align:left;background:var(--box);border:4px solid var(--line);color:#fff;font-size:21px;line-height:1.02;min-height:56px;padding:5px 12px}.card .obtiznosti button[aria-pressed=true]{border-color:var(--gold);background:#4a3d9c}.obtiznosti b{font-weight:400;font-size:28px;color:var(--gold)}.obtiznosti i{font-style:normal;color:var(--pale)}
+@media(max-width:560px){.card .obtiznosti button{grid-template-columns:1fr auto}.obtiznosti span{grid-column:1/3;grid-row:2}.card{padding:16px 14px}}
 .big{font-size:34px;line-height:1}
 .zpet{color:var(--pale);justify-self:center;padding:8px 12px}.zpet:focus-visible{outline:3px solid #fff}
 .card button{font-size:30px;min-height:58px}
@@ -88,23 +90,32 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const nice=(x,d)=>Math.abs(x*10**d-Math.round(x*10**d))<1e-6;
 
 
-function solve(U,groups){           // r=null je izolant, r=0 vodič
+/* Prvek: r = odpor (null nevede, 0 vodič), Ef = přidaná baterie jako násobek napětí zdroje, skryt = nekreslí se,
+   most = žárovka uprostřed můstku [[R1,R2],[žárovka],[R3,R4]] */
+function solve(U,groups){
+  if(groups.some(es=>es.length===1&&es[0].most))return solveMost(U,groups);
   const g=groups.map(es=>es.reduce((s,e)=>s+(e.r===null?0:e.r===0?Infinity:1/e.r),0));
-  const open=g.some(x=>x===0),R=g.map(x=>x===Infinity?0:x===0?0:1/x);
-  const I=open?0:U/R.reduce((a,b)=>a+b,0);
-  const u=R.map(r=>r*I);
-  return{I,u,P:U*I,i:groups.map((es,k)=>es.map(e=>open||e.r===null?0:e.r===0?I:u[k]/e.r))};
+  const open=g.some(x=>x===0),R=g.map(x=>x===Infinity?0:x===0?0:1/x),sum=R.reduce((a,b)=>a+b,0);
+  const EU=Math.abs(U*(1+groups.reduce((a,es)=>a+(es.length===1&&es[0].Ef||0),0))),zkrat=!open&&sum===0;
+  const I=open||zkrat||EU<1e-12?0:EU/sum,u=R.map(r=>r*I);
+  return{I,zkrat,u,ue:groups.map((es,k)=>es.map(()=>u[k])),P:U*I,i:groups.map((es,k)=>es.map(e=>open||e.r===null?0:e.r===0?I:u[k]/e.r))};
 }
+function solveMost(U,groups){const G=e=>e.r===null?0:1/Math.max(e.r,1e-9),[[a,b],[m],[c,d]]=groups,ga=G(a),gb=G(b),gc=G(c),gd=G(d),gm=G(m);
+  const A1=ga+gc+gm,B1=gb+gd+gm,D=A1*B1-gm*gm,L=D?(U*ga*B1+gm*U*gb)/D:0,P=D?(A1*U*gb+gm*U*ga)/D:0,x=Math.abs(L-P)<1e-9*U?0:L-P;
+  const ue=[[U-L,U-P],[Math.abs(x)],[L,P]],i=[[ue[0][0]*ga,ue[0][1]*gb],[Math.abs(x)*gm],[L*gc,P*gd]],I=i[0][0]+i[0][1];
+  return{I,zkrat:false,u:[U-L,Math.abs(x),L],ue,i,P:U*I,smer:Math.sign(x)}}
 const metric=(q,s)=>q.goal.kind==='U'?s.u[q.goal.g]:q.goal.kind==='I'?s.I:s.P;
 function fill(q,chosen){let n=0;return q.groups.map(es=>es.map(e=>e.slot?q.parts[chosen[n++]]:e))}
 function judge(q,chosen){
   if(q.goal.kind==='pick'){const s=solve(q.U,shape(q,chosen,true));return{...s,ok:chosen[0]===q.sol[0]}}
   const s=solve(q.U,fill(q,chosen));return{...s,ok:Math.abs(metric(q,s)-q.goal.val)<1e-6}}
 /* q.change: prvek, který praskne, přibude nebo vytvoří zkrat; after=false je stav před změnou */
-function shape(q,chosen,after){const g=q.sol&&q.groups.some(es=>es.some(e=>e.slot))?fill(q,chosen):q.groups;if(!q.change)return g;
+function shape(q,chosen,after){if(q.vol)return after&&chosen&&chosen.length?q.vol[chosen[0]]:q.groups;
+  const g=q.sol&&q.groups.some(es=>es.some(e=>e.slot))?fill(q,chosen):q.groups;if(!q.change)return g;
+  if(q.change.how==='nahrad')return after?g.map((es,a)=>es.map((e,b)=>a===q.change.g&&b===q.change.k?q.change.to:e)):g;
   if(q.change.how==='vymena')return after?g.map((es,a)=>es.map((e,b)=>a===q.change.g&&b===q.change.k?{...e,r:q.change.to}:e)):g;
   const off=q.change.how==='praskne'?after:!after;return g.map((es,a)=>es.map((e,b)=>off&&a===q.change.g&&b===q.change.k?{...e,r:null}:e))}
-const power=(U,groups)=>{const s=solve(U,groups);return groups.map((es,g)=>es.map((e,k)=>e.r?s.i[g][k]**2*e.r:0))};
+const power=(U,groups)=>{const s=solve(U,groups);return groups.map((es,g)=>es.map((e,k)=>e.r&&!e.skryt?s.i[g][k]**2*e.r:0))};
 
 
 const bulb=r=>({k:'bulb',n:'Žárovka',r}),res=r=>({k:'res',n:'Rezistor',r}),SL={slot:1};
@@ -248,23 +259,171 @@ Object.assign(EASY_MAKE,{
 });
 {const puvodni=EASY_MAKE.zmena;EASY_MAKE.zmena=mixed=>{const q=puvodni(mixed);if(!q||mixed||Math.random()<.5)return q;   // totéž z pohledu druhé žárovky
   const c=q.change,l=q.look;q.change={how:c.how,g:l[0],k:l[1]};q.look=[c.g,c.k];const sw=t=>t.replace(/Ž[₁₂]/g,z=>z==='Ž₁'?'Ž₂':'Ž₁');q.text=sw(q.text);q.why=sw(q.why);return q}}
+/* ========== obtížnosti: nové součástky a úlohy ========== */
+const cast=(k,n,r,o)=>({k,n,s:'',r,...o}),misto=(r,p)=>cast('misto','Místo '+(p||''),r,{p:p||''}),spin=(n,on)=>cast('spinac',n,on?0:null,{on:!!on});
+const zsp=(r,sw,on)=>({...bulb(on?r:null),R:r,sw,on:!!on}),RI=()=>[{k:'ri',n:'',r:10,skryt:true}],ANSP=()=>Object.keys(ANS).map(x=>({k:x,n:ANS[x],s:''}));
+const ledka=d=>cast('led','LED',d>0?20:null,{s:d>0?'šipkou dolů':'šipkou nahoru',d}),kterak=w=>`Jak bude svítit ${w}?`;
+/* dopočítá správnou odpověď Zhasne/Slaběji/Stejně/Jasněji; málo viditelné změny zahodí */
+function hotovo(q){const[g,k]=q.look,a=power(1,shape(q,[],false))[g][k],b=power(1,shape(q,[],true))[g][k],x=b/a;if(!(a>1e-12))return;
+  if(x>1e-9&&Math.abs(x-1)>1e-6&&Math.abs(x-1)<.2)return;q.sol=[x<1e-9?0:Math.abs(x-1)<1e-6?2:x<1?1:3];q.want='zmena';return q}
+const AK={wire:'drát',foil:'řetěz z alobalu',lzicka:'kovovou lžičku',klic:'železný klíč',mince:'minci',zap:'zapnutý vypínač',cane:'cukrovou hůlku',candle:'svíčku',guma:'gumu',pravitko:'plastové pravítko',drevo:'dřívko od nanuku',provazek:'provázek',vyp:'vypnutý vypínač'};
+const ZNAKY={zarovka:['žárovce','Žárovka','Kroužek s křížkem je žárovka.','lampa'],baterie:['baterii','Baterie','Baterie má delší čárku pro kladný pól a kratší pro záporný.','bat'],spinac:['vypínači','Vypínač','Vypínač je přerušená čára se zvednutým raménkem.','spinac'],
+  rezistor:['rezistoru','Rezistor','Rezistor je prázdný obdélník.','res'],amper:['ampérmetru','Ampérmetr','Ampérmetr je kroužek s písmenem A.','amp'],volt:['voltmetru','Voltmetr','Voltmetr je kroužek s písmenem V.','volt']};
+/* důsledek změny odporu jednoho prvku: vztah = 'jinde' (teče tudy celý proud), 'soused' (ve stejné dvojici), 'vetev' (vlastní větev u zdroje) */
+const dusledek=(vic,vztah,w)=>vztah==='vetev'?`Na ${w} je ale pořád celé napětí zdroje, takže svítí stejně.`:vztah==='soused'?`Celá dvojice má teď ${vic?'větší':'menší'} odpor, a proto je na ní ${vic?'větší':'menší'} napětí.`:`Celkový odpor ${vic?'vzrostl':'klesl'}, a proto proud ${vic?'klesl':'vzrostl'}.`;
+const PROM={
+  reostat:{n:'Reostat',t:v=>`Posuneš jezdec tak, že proud teče ${v?'delší':'kratší'} částí drátu.`,w:v=>`${v?'Delší':'Kratší'} část drátu má ${v?'větší':'menší'} odpor.`},
+  termistor:{n:'Termistor',t:v=>v?'Termistor ochladíš.':'Termistor zahřeješ.',w:v=>`Odpor termistoru ${v?'ochlazením vzroste':'zahřátím klesne'}.`},
+  foto:{n:'Fotorezistor',t:v=>v?'Fotorezistor zakryješ.':'Fotorezistor osvětlíš.',w:v=>`Odpor fotorezistoru ${v?'ve tmě vzroste':'na světle klesne'}.`},
+  drat:{n:'Drát',t:v=>pick(v?['Drát vyměníš za třikrát delší.','Drát vyměníš za třikrát tenčí.']:['Drát vyměníš za třikrát kratší.','Drát vyměníš za třikrát tlustší.']),w:(v,t)=>/delší|kratší/.test(t)?`${v?'Delší':'Kratší'} drát má ${v?'větší':'menší'} odpor.`:`${v?'Tenčí':'Tlustší'} drát má ${v?'větší':'menší'} odpor.`}
+};
+function promenny(druh,lay,ri){const vic=Math.random()<.5,lo=pick([5,10]),hi=lo*(druh==='drat'?3:pick([4,6])),P=PROM[druh],t=P.t(vic);
+  const pr=x=>{const o={vic:x>lo};if(druh==='drat'){const delka=/delší|kratší/.test(t);o.d=delka?(x>lo?3:1):2;o.t=delka?2:x>lo?1:3}return cast(druh,P.n,x,o)};
+  const groups={trunk:[1,1],pair:[2],mixed:[1,2],long:[1,2,1],double:[2,2]}[lay].map(n=>Array.from({length:n},()=>bulb(pick(ER))));
+  const dv=pairs(groups);let g=lay==='trunk'?1:pick(dv),k=lay==='trunk'?0:1;if(lay==='mixed'&&Math.random()<.3){g=0;k=0}
+  groups[g][k]=pr(vic?lo:hi);const vse=[];groups.forEach((es,a)=>es.forEach((e,b)=>{if(e.k==='bulb')vse.push([a,b])}));
+  const look=pick(vse),w=nameAt(groups,...look);if(ri)groups.push(RI());
+  return hotovo(pickQ({kind:P.n.toLowerCase(),lay,groups,change:{how:'nahrad',g,k,to:pr(vic?hi:lo)},look,parts:ANSP(),ri,text:`${ri?'Baterie je stará. ':''}${t} ${kterak(w)}`,
+    why:P.w(vic,t)+' '+dusledek(vic,lay==='pair'?'vetev':look[0]===g?'soused':'jinde',w)}))}
+const LAYP=()=>pick(['trunk','trunk','mixed','mixed','mixed','pair']);
+/* vypínače: hlavní na přívodu a jeden v každé větvi */
+function vypinace(){const N=shuffle(['V₁','V₂','V₃']),a=pick(ER),b=pick(ER),st=x=>[[spin(N[0],x[0])],[zsp(a,N[1],x[1]),zsp(b,N[2],x[2])]],nm=x=>N.filter((_,i)=>x[i]).sort().join(' a ');
+  const M=[[1,1,0],[1,0,1],[0,1,1]].sort((x,y)=>nm(x)<nm(y)?-1:1).concat([[1,1,1]]),cil=pick([[1,1,0],[1,0,1],[1,1,1]]),i=M.findIndex(x=>x.join()===cil.join());
+  return pickQ({kind:'vypínače',lay:'vetve',groups:st([0,0,0]),vol:M.map(st),parts:M.map(x=>({k:'spinac',on:true,n:x.every(Boolean)?'Všechny':nm(x),s:''})),sol:[i],want:'lit',lit:[cil[1],cil[2]],
+    text:cil[1]&&cil[2]?'Mají svítit obě žárovky. Které vypínače zapneš?':`Má svítit jen ${cil[1]?'Ž₁':'Ž₂'}. Které vypínače zapneš?`,
+    why:`Přes ${N[0]} teče celý proud, takže musí být zapnutý vždy. ${N[1]} ovládá jen Ž₁ a ${N[2]} jen Ž₂.`})}
+function vypni(){const N=shuffle(['V₁','V₂','V₃']),a=pick(ER),b=pick(ER),i=pick([0,1,2]);
+  return pickQ({kind:'vypínače',lay:'vetve',groups:[[spin(N[0],1)],[zsp(a,N[1],1),zsp(b,N[2],1)]],change:{how:'nahrad',g:i?1:0,k:i===2?1:0,to:i===0?spin(N[0],0):zsp(i===1?a:b,N[i],0)},
+    parts:[{k:'lampa',n:'Jen Ž₁',s:''},{k:'lampa',n:'Jen Ž₂',s:''},{k:'off',n:'Žádná',s:''}],sol:[[2,1,0][i]],want:'lit',lit:[i===2?1:0,i===1?1:0],text:`Vypneš ${N[i]}. Která žárovka bude svítit dál?`,
+    why:i===0?`${N[0]} je na společném přívodu, takže přeruší proud oběma žárovkám.`:`${N[i]} je jen ve větvi žárovky ${i===1?'Ž₁':'Ž₂'}. Druhá větev zůstala uzavřená.`})}
+function ruzne(z,n){return shuffle(z).slice(0,n)}
+Object.assign(EASY_MAKE,{
+  /* --- základy --- */
+  z_svit:()=>predmet(true),z_nesvit:()=>predmet(false),
+  z_preruseni(){const iz=pick(IZO),x=shuffle([iz,...ruzne(KOV,2)]),b=bulb(20),g=[[b],...x.map(e=>[e])];
+    return pickQ({kind:'přerušený obvod',lay:'smycka',groups:g,vol:x.map((_,i)=>g.map((es,j)=>j===i+1?[KOV[0]]:es)),parts:x,sol:[x.indexOf(iz)],look:[0,0],want:'lit1',ref:[[b]],jas:[[b]],
+      text:'Žárovka nesvítí. Který předmět vyměníš za drát?',why:'Obvod přerušuje předmět, který nevede proud. Všechno ostatní tady proud vede.'})},
+  z_znacka(){const v=ruzne(Object.keys(ZNAKY),3),i=pick([0,1,2]),z=ZNAKY[v[i]];
+    return pickQ({kind:'značky',lay:'trunk',groups:[[bulb(20)],[spin('Vypínač',1)]],parts:v.map((x,j)=>({k:'zn',z:x,n:'Značka',s:'ABC'[j]})),sol:[i],want:'znak',znakq:v[i],text:`Která značka patří ${z[0]}?`,why:z[2]})},
+  z_znacka2(){const v=ruzne(['zarovka','baterie','spinac','rezistor'],3),i=pick([0,1,2]);
+    return pickQ({kind:'značky',lay:'trunk',groups:[[bulb(20)],[spin('Vypínač',1)]],parts:v.map(x=>({k:ZNAKY[x][3],n:ZNAKY[x][1],s:'',r:10,Ef:1,on:false,ikona:true})),sol:[i],want:'znak',znakq:v[i],znak:v[i],text:'Co znamená značka na stromečku?',why:ZNAKY[v[i]][2]})},
+  z_spinac(){const st=(x,y)=>[[{k:'wire',n:'',s:'',r:0,skryt:true}],[zsp(20,'V₁',x),zsp(20,'V₂',y)]],i=pick([0,1,2]),M=[[1,0],[0,1],[1,1]];
+    return pickQ({kind:'vypínače',lay:'vetve',groups:st(0,0),vol:M.map(m=>st(...m)),parts:['V₁','V₂','Oba'].map(n=>({k:'spinac',on:true,n,s:''})),sol:[i],want:'lit',lit:M[i],text:i===2?'Mají svítit obě žárovky. Co zapneš?':`Má svítit jen ${ZN(i+1)}. Co zapneš?`,
+      why:'Každá žárovka má svoji větev a v ní svůj vypínač. Svítí jen ta, jejíž větev je uzavřená.'})},
+  z_vypni:vypni,z_vypinace:vypinace,
+  z_sviti(){const q=EASY_MAKE.sviti();return q.lay==='mixed'?undefined:q},z_sviti3:()=>EASY_MAKE.sviti(),z_zmena:()=>EASY_MAKE.zmena(false),
+  z_baterie(){const i=pick([0,1,2]),b=bulb(20),bat=cast('bat','Baterie',0,{Ef:1}),drat={...KOV[0]};
+    return hotovo(pickQ({kind:'víc baterií',lay:'trunk',groups:[[b],[i===1?bat:misto(0)]],change:{how:'nahrad',g:1,k:0,to:[bat,drat,bulb(20)][i]},look:[0,0],parts:ANSP(),
+      text:['Přidáš druhou baterii stejným směrem. ','Jednu ze dvou baterií nahradíš drátem. ','Za Ž₁ přidáš další stejnou žárovku. '][i]+kterak('Ž₁'),
+      why:['Baterie za sebou mají dohromady větší napětí, takže proud vzroste.','Zbyla jen jedna baterie, napětí je menší, a proto proud klesl.','O napětí baterie se teď dělí dvě žárovky.'][i]}))},
+  z_zkrat(){const i=pick([0,0,1,2]),x=i===0?pick(KOV):i===1?pick(IZO):bulb(20),b=bulb(20);
+    return pickQ({kind:'zkrat',lay:'pair',groups:[[b,{...x}]],change:{how:'prida',g:0,k:1},look:[0,0],want:'zkrat',sol:[i===0?0:1],parts:[{k:'off',n:'Zkrat',s:'žárovka zhasne'},{k:'same',n:'Nic',s:'svítí stejně'},{k:'up',n:'Jasněji',s:'než předtím'}],
+      text:`Vedle žárovky připojíš ${i===2?'druhou stejnou žárovku':AK[x.k]}. Co se stane?`,
+      why:i===0?'Kov spojil oba póly baterie, proud žárovku obejde a baterie se přehřívá. Doopravdy to nikdy nezkoušej!':i===1?'Tenhle předmět proud nevede, takže se nic nezmění.':'Každá žárovka má vlastní cestu k baterii, takže první svítí stejně.'})},
+  /* --- lehká --- */
+  vypinace,vypni,
+  vypzkrat(){const on=Math.random()<.35,r2=pick(ER),L=on?[0,0]:pick([[0,0],[1,0]]),w=L[0]?'Ž₂':'Ž₁';
+    return hotovo(pickQ({kind:'vypínač a zkrat',lay:'mixed',groups:[[bulb(pick(ER))],[bulb(r2),spin('Vypínač',on)]],change:{how:'nahrad',g:1,k:1,to:spin('Vypínač',!on)},look:L,parts:ANSP(),text:`${on?'Vypneš':'Zapneš'} vypínač vedle Ž₂. ${kterak(w)}`,
+      why:on?'Proud teď musí jít přes Ž₂, celkový odpor vzrostl a proud klesl.':L[0]?'Proud projde vypínačem, který mu skoro nebrání. Na Ž₂ nezbude žádné napětí.':'Proud obejde Ž₂ vypínačem, celkový odpor klesl a proud vzrostl.'}))},
+  /* --- střední --- */
+  baterie2(){const Ef=pick([1,-1,.5,-.5]),mx=Math.random()<.4,b=()=>bulb(pick(ER)),groups=mx?[[misto(0)],[b(),b()]]:[[b()],[misto(0)]],L=mx?[1,pick([0,1])]:[0,0],w=nameAt(groups,...L);
+    return hotovo(pickQ({kind:'víc baterií',lay:mx?'mixed':'trunk',groups,change:{how:'nahrad',g:mx?0:1,k:0,to:cast('bat','Baterie',0,{Ef})},look:L,parts:ANSP(),pevne:true,
+      text:`Přidáš ${Math.abs(Ef)===1?'stejnou baterii':'baterii s polovičním napětím'} ${Ef>0?'stejným směrem':'obráceně'}. ${kterak(w)}`,
+      why:Ef>0?'Napětí baterií zapojených stejným směrem se sčítají, takže proud vzrostl.':Ef===-1?'Stejné baterie proti sobě se vyruší a proud neteče.':'Napětí baterií zapojených proti sobě se odečítají, takže proud klesl.'}))},
+  bateriesl(){const i=pick([0,1,2]),b=bulb(pick([10,20,30])),x=[cast('bat','Baterie',0,{Ef:1,s:'stejným směrem'}),cast('bat','Baterie',0,{Ef:-1,s:'obráceně'}),{...KOV[0]}],parts=shuffle(x);
+    return pickQ({kind:'víc baterií',lay:'trunk',groups:[[b],[SL]],parts,sol:[parts.indexOf(x[i])],look:[0,0],want:['maxL','minL','jako'][i],jas:[[b]],ref:[[b]],pevne:true,
+      text:['Žárovka má svítit co nejjasněji','Žárovka má zhasnout, i když obvod nepřerušíš','Žárovka má svítit jako s jednou baterií'][i],
+      why:['Napětí dvou baterií stejným směrem se sčítají.','Stejné baterie proti sobě se vyruší, takže proud neteče.','Drát napětí nezmění, v obvodu zůstane jen jedna baterie.'][i]})},
+  drat(){const o=pick([0,1,2]),max=Math.random()<.5,D=[['krátký','středně dlouhý','dlouhý'],['tlustý','středně tlustý','tenký'],['měděný','ocelový','z konstantanu']][o],R=[[5,15,30],[5,15,30],[1,8,30]][o];
+    const x=D.map((s,j)=>cast('drat','Drát',R[j],{s,d:o===0?j+1:2,t:o===1?3-j:2,m:o===2?j:3})),parts=shuffle(x);
+    return pickQ({kind:'vlastnosti drátu',lay:'trunk',groups:[[bulb(pick(ER))],[SL]],parts,sol:[parts.indexOf(x[max?0:2])],look:[0,0],want:max?'maxL':'minL',text:`Vyber drát, se kterým bude Ž₁ svítit co ${max?'nejjasněji':'nejslaběji'}`,
+      why:[`${max?'Nejkratší':'Nejdelší'} drát má ${max?'nejmenší':'největší'} odpor.`,`${max?'Nejtlustší':'Nejtenčí'} drát má ${max?'nejmenší':'největší'} odpor.`,`${max?'Měď vede z těchto kovů nejlíp':'Konstantan má z těchto materiálů největší odpor'}.`][o]+(max?' Proud je proto největší.':' Proud je proto nejmenší.')})},
+  dratz:()=>promenny('drat',LAYP()),reostat:()=>promenny('reostat',LAYP()),
+  mereni(){const i=pick([0,1,2]),am=i===0,b1=pick(ER),b2=pick(ER),kdo=am?pick(['Ž₁','Ž₂']):null,p=cast(am?'amp':'volt',am?'Ampérmetr':'Voltmetr',am?0:null);
+    const st=x=>[[x===0?p:misto(0,'A')],[bulb(b1),x===1?p:misto(null,'B')],[bulb(b2),x===2?p:misto(null,'C')]];
+    return pickQ({kind:'měřicí přístroje',lay:'mereni',groups:st(-1),vol:[0,1,2].map(st),parts:['A','B','C'].map(n=>({k:'pismeno',p:n,n:'Místo',s:n})),sol:[i],want:'mereni',
+      text:am?'Kam zapojíš ampérmetr, aby změřil proud žárovkami?':`Kam zapojíš voltmetr, aby změřil napětí na ${ZN(i)}?`,
+      why:am?'Ampérmetr se zapojuje do série, aby jím tekl celý proud. Vedle žárovky by ji zkratoval, protože má téměř nulový odpor.':'Voltmetr se zapojuje vedle měřené součástky. V sérii by kvůli velkému odporu proud téměř zastavil.'})},
+  ampermetry(){const max=Math.random()<.4,a=pick(ER),b=pick(ER.filter(x=>x/a>=1.5||a/x>=1.5));
+    return pickQ({kind:'měřicí přístroje',lay:'vetve',groups:[[cast('amp','A₁',0)],[{...bulb(a),am:'A₂'},{...bulb(b),am:'A₃'}]],parts:['A₁','A₂','A₃'].map(n=>({k:'amp',n,s:''})),sol:[max?0:a>b?1:2],want:max?'ampmax':'ampmin',
+      text:`Který ampérmetr ukáže ${max?'největší':'nejmenší'} proud?`,why:max?'A₁ je na společném přívodu, takže měří součet proudů obou větví.':'Obě větve mají stejné napětí, takže nejmenší proud teče větví s větším odporem.'})},
+  /* --- těžká --- */
+  led(){const d=pick([1,-1]),ser=Math.random()<.5,b=bulb(20);
+    return pickQ({kind:'LED dioda',lay:ser?'trunk':'pair',groups:ser?[[b],[ledka(d)]]:[[b,ledka(d)]],parts:[{k:'lampa',n:'Obojí',s:'žárovka i LED'},{k:'lampa',n:'Jen žárovka',s:''},{k:'off',n:'Nic',s:''}],sol:[d>0?0:ser?2:1],want:'led',pevne:true,smer:true,ref:[[b]],
+      text:'Co bude svítit po zapnutí?',why:d>0?'LED je zapojená ve směru proudu, takže ho propouští.':ser?'LED je proti směru proudu, nepropustí ho a přeruší celý obvod.':'LED je proti směru proudu, takže nesvítí. Žárovka má ale vlastní větev.'})},
+  led2(){const d=pick([1,-1]),b=bulb(20);
+    return pickQ({kind:'LED dioda',lay:'mixed',groups:[[b],[ledka(d),ledka(-d)]],parts:[{k:'led',d:1,n:'Levá',s:'',ikona:true},{k:'led',d:1,n:'Pravá',s:'',ikona:true},{k:'same',n:'Obě',s:''}],sol:[d>0?0:1],want:'led2',pevne:true,smer:true,text:'Která LED bude svítit?',
+      why:'Proud teče od kladného pólu a stromečkem prochází shora dolů. LED ho propustí jen ve směru své šipky.'})},
+  ledot(){const lay=pick(['trunk','pair','mixed','mixed']),b=()=>bulb(pick([10,20,30])),d=lay==='trunk'?1:pick([1,-1]),groups=lay==='trunk'?[[b()],[ledka(d)]]:lay==='pair'?[[b(),ledka(d)]]:[[b()],[b(),ledka(d)]],g=lay==='pair'?0:1,k=lay==='trunk'?0:1,L=lay==='mixed'?pick([[0,0],[1,0]]):[0,0],w=nameAt(groups,...L);
+    return hotovo(pickQ({kind:'LED dioda',lay,groups,change:{how:'nahrad',g,k,to:ledka(-d)},look:L,parts:ANSP(),pevne:true,smer:true,text:`Otočíš LED. ${kterak(w)}`,
+      why:lay==='trunk'?'LED teď proud nepropustí a obvod je přerušený.':lay==='pair'?`Na ${w} je pořád celé napětí zdroje, ať LED proud vede, nebo ne.`:d>0?`LED přestala vést. ${dusledek(true,L[0]?'soused':'jinde',w)}`:`LED začala vést. ${dusledek(false,L[0]?'soused':'jinde',w)}`}))},
+  ledsl(){const sv=Math.random()<.5,b=bulb(20),x=[ledka(1),ledka(-1),sv?{...pick(IZO)}:{...pick(KOV)}],parts=shuffle(x);
+    return pickQ({kind:'LED dioda',lay:'trunk',groups:[[b],[SL]],parts,sol:[parts.indexOf(x[sv?0:1])],look:[0,0],want:sv?'maxL':'minL',ref:[[b]],jas:[[b]],pevne:true,smer:true,text:sv?'Žárovka má svítit':'Žárovka nesmí svítit',
+      why:sv?'LED propustí proud jen ve směru své šipky, tady shora dolů.':'LED otočená proti směru proudu ho nepropustí.'})},
+  termistor:()=>promenny('termistor',LAYP()),foto:()=>promenny('foto',LAYP()),
+  ri(){const nova=Math.random()<.3,how=pick(['prida','praskne']),groups=[[bulb(pick([10,20,30])),bulb(pick([10,20]))]];if(!nova)groups.push(RI());
+    return hotovo(pickQ({kind:'vnitřní odpor zdroje',lay:'pair',groups,change:{how,g:0,k:1},look:[0,0],parts:ANSP(),ri:!nova,text:`Baterie je ${nova?'nová':'stará'}. ${how==='prida'?'Připojíš i Ž₂':'Ž₂ praskne'}. ${kterak('Ž₁')}`,
+      why:nova?'Nová baterie má zanedbatelný vnitřní odpor, takže napětí na Ž₁ zůstane stejné.':how==='prida'?'Baterie dodává větší proud, víc napětí se ztratí na jejím vnitřním odporu a na Ž₁ ho zbude méně.':'Baterie dodává menší proud, méně napětí se ztratí na jejím vnitřním odporu a na Ž₁ ho zbude víc.'}))},
+  risl(){const max=Math.random()<.5,parts=trio(pick([10,20,30])).map(bulb);
+    return pickQ({kind:'vnitřní odpor zdroje',lay:'trunk',groups:[[SL],RI()],parts,sol:[max?2:0],want:max?'maxsv':'minsv',ri:true,text:`Baterie je stará. S kterou žárovkou bude mít na svorkách ${max?'největší':'nejmenší'} napětí?`,
+      why:max?'Největší odpor odebírá nejmenší proud, takže se na vnitřním odporu baterie ztratí nejméně napětí.':'Nejmenší odpor odebírá největší proud, takže se na vnitřním odporu baterie ztratí nejvíc napětí.'})},
+  /* --- expert --- */
+  kond(){const i=pick([0,1,2,3,4]),b=()=>bulb(pick([10,20,30])),C=r=>cast('kond','Kondenzátor',r),x=[
+      {lay:'trunk',g:[[b()],[C(0)]],c:[1,0],l:[0,0],w:'Kondenzátor se nabije a stejnosměrný proud dál nepropustí.'},
+      {lay:'mixed',g:[[C(0)],[b(),b()]],c:[0,0],l:[1,pick([0,1])],w:'Celý proud teče přes kondenzátor. Jakmile se nabije, proud přestane téct.'},
+      {lay:'pair',g:[[b(),C(null)]],c:[0,1],l:[0,0],w:'Žárovka je připojená přímo ke zdroji, takže na ní je celou dobu stejné napětí.'},
+      {lay:'mixed',g:[[b()],[b(),C(0)]],c:[1,1],l:[1,0],w:'Nenabitý kondenzátor nejdřív vede proud místo Ž₂. Jak se nabíjí, roste na Ž₂ napětí.'},
+      {lay:'mixed',g:[[b()],[b(),C(0)]],c:[1,1],l:[0,0],w:'Nejdřív proud obchází Ž₂ přes kondenzátor a je největší. Po nabití teče přes obě žárovky a je menší.'}][i];
+    const q=pickQ({kind:'kondenzátor',lay:x.lay,groups:x.g,change:{how:'nahrad',g:x.c[0],k:x.c[1],to:C(null)},deje:true,pevne:true,look:x.l,want:'kond',sol:[[0,0,1,2,3][i]],
+      parts:[{k:'blik',n:'Blikne',s:'a zhasne'},{k:'same',n:'Stejně',s:'svítí pořád'},{k:'up',n:'Zesílí',s:'postupně'},{k:'down',n:'Zeslábne',s:'ale svítí'}],text:`Zapneš zdroj. Co udělá ${nameAt(x.g,...x.l)}, než se kondenzátor nabije?`,why:x.w});
+    const P0=power(1,shape(q,[],false))[x.l[0]][x.l[1]],P1=power(1,shape(q,[],true))[x.l[0]][x.l[1]];return i===4&&P1/P0>.75?undefined:q},
+  most(){const R=[10,20,30,40,60],a=pick(R),b=pick(R),c=pick(R);let d=pick(R);if(Math.random()<.35)d=b*c/a;if(!R.includes(d)||a===b&&c===d&&Math.random()<.7)return;
+    const L=c/(a+c),P=d/(b+d);if(Math.abs(L-P)>1e-9&&Math.abs(L-P)<.12)return;const i=Math.abs(L-P)<1e-9?2:L>P?0:1;
+    return pickQ({kind:'můstek',lay:'most',groups:[[res(a),res(b)],[{...bulb(20),most:true}],[res(c),res(d)]],parts:[{k:'vpravo',n:'Doprava',s:''},{k:'vlevo',n:'Doleva',s:''},{k:'off',n:'Nepoteče',s:''}],sol:[i],want:'most',pevne:true,text:'Kudy poteče proud žárovkou uprostřed?',
+      why:i===2?'Odpory vlevo i vpravo jsou ve stejném poměru, takže mezi konci žárovky není napětí.':`Vlevo je spodní odpor vůči hornímu ${i?'menší':'větší'} než vpravo, takže proud teče ${i?'zprava doleva':'zleva doprava'}.`})},
+  mostsl(){const R=[10,20,30,40,60],a=pick([10,20,30]),b=pick([10,20,30]),c=pick([10,20,30,40]),d=b*c/a;if(!R.includes(d)||a===b&&c===d&&Math.random()<.6)return;
+    const parts=[d,...ruzne(R.filter(x=>x!==d),3)].sort((x,y)=>x-y).map(res);
+    return pickQ({kind:'můstek',lay:'most',groups:[[res(a),res(b)],[{...bulb(20),most:true}],[res(c),SL]],parts,sol:[parts.findIndex(p=>p.r===d)],want:'mostsl',pevne:true,text:'Doplň rezistor tak, aby žárovka uprostřed nesvítila',
+      why:`Odpory vlevo i vpravo musí být ve stejném poměru: ${Q(a)} ku ${Q(c)} jako ${Q(b)} ku ${Q(d)}.`})},
+  kombi:()=>promenny(pick(['reostat','termistor','foto']),pick(['long','double','mixed']),Math.random()<.6)
+});
+function predmet(sv){const x=shuffle([pick(sv?KOV:IZO),...ruzne(sv?IZO:KOV,2)]),ok=x.findIndex(e=>(e.r===0)===sv),o=pick([['trunk',0],['trunk',1],['bok',0]]),b=bulb(20);
+  return pickQ({kind:'vodič a izolant',lay:o[0],groups:o[1]?[[SL],[b]]:[[b],[SL]],parts:x,sol:[ok],look:[o[1],0],want:sv?'maxL':'minL',ref:[[b]],jas:[[b]],text:sv?'Čím uzavřeš obvod, aby žárovka svítila?':'Co vložíš, aby žárovka nesvítila?',
+    why:sv?'Obvod uzavře jen předmět z kovu, ostatní proud nevedou.':'Tenhle předmět nevede proud, takže obvod zůstane přerušený.'})}
+
+/* Obtížnosti: každá obsahuje i všechno z předchozích. lim = stupeň, od kterého běží čas, cas = sekundy v dalších stupních */
+const OB=[
+  {n:'Základy',t:'Vodiče a izolanty, vypínače, značky, zkrat. Bez ohmů a výpočtů.',lim:5,cas:[30,26,22,19,16,14,12,10]},
+  {n:'Lehká',t:'Odpory, žárovky za sebou a vedle sebe, více vypínačů.',lim:7,cas:[45,38,32,27,23,20,18,16,15]},
+  {n:'Střední',t:'Navíc více baterií, vlastnosti drátu, reostat a měřicí přístroje.',lim:6,cas:[45,38,32,27,23,20,18,16,15]},
+  {n:'Těžká',t:'Navíc LED dioda, termistor, fotorezistor a stará baterie.',lim:5,cas:[50,42,36,31,27,23,20,18,16,15]},
+  {n:'Expert',t:'Navíc kondenzátor, můstek a kombinace všeho.',lim:4,cas:[60,50,42,36,31,27,23,20,18,16]}
+];
+const ZAKL=[['z_svit','z_nesvit','z_preruseni','z_znacka'],['z_svit','z_nesvit','z_preruseni','z_znacka','z_znacka2','z_spinac','z_sviti'],['z_preruseni','z_znacka','z_znacka2','z_spinac','z_sviti','z_baterie','z_zkrat','z_vypni'],
+  ['z_preruseni','z_znacka','z_znacka2','z_vypni','z_vypinace','z_sviti3','z_baterie','z_zkrat','z_zmena']];
+/* novinky obtížností: [typ, od kterého stupně] */
+const NOVE=[[],[['vypinace',2],['vypni',2],['vypzkrat',3]],[['baterie2',2],['bateriesl',2],['drat',2],['dratz',2],['reostat',2],['mereni',3],['ampermetry',2]],
+  [['led',2],['ledsl',2],['led2',2],['ledot',3],['termistor',2],['foto',2],['ri',3],['risl',3]],[['kond',2],['most',2],['mostsl',3],['kombi',2]]];
+
 /* Stupně obtížnosti: každý je o jedno kolo delší než předchozí (začínají v kolech 1, 2, 4, 7, 11, 16, 22, 29, 37, …) */
 const STAGE=[['naplno','slabe','zhasni','predpoved'],['vyber','zmena','ktera','vymena','sviti','porovnej'],['vyber','zmena','ktera','vymena','sviti','porovnej','proud','jas','zmena3','vymena3'],['vyber','proud','porovnej','jas3','ktera3','zmena3','vymena3'],
   ['zmena3','ktera3','partner3','zmena4','jas4','ktera4'],['zmena4','ktera4','partner3','partner4','jas4','kolik4']];
-const LIMIT=[45,38,32,27,23,20,18,16,15];          // sekundy od sedmého stupně
 const stageOf=n=>{let k=1;while(1+k*(k+1)/2<=n)k++;return k};
 const firstOf=k=>1+k*(k-1)/2;
-const limitOf=n=>{const k=stageOf(n);return k<7?0:LIMIT[Math.min(k-7,LIMIT.length-1)]};
+const limitOf=(n,ob=1)=>{const k=stageOf(n),o=OB[ob];return k<o.lim?0:o.cas[Math.min(k-o.lim,o.cas.length-1)]};
 /* Přetížení: součástka snese nejvýš PMAX wattů. Zdroj se volí tak, aby správné zapojení nic nezničilo. */
 const PMAX=5,VOLTS=[3,4.5,6,7.5,9,10,12,13.5,15,16,18,20,22,24];
 function safeSource(q){const top=Math.max(...[shape(q,q.sol,true),shape(q,q.sol,false),...(q.ref?[q.ref]:[])].flatMap(g=>power(1,g).flat())),ok=VOLTS.filter(u=>u*u*top<=PMAX);q.U=pick(ok.slice(-1).concat(ok.slice(-2)));if(q.goal.kind==='U')q.goal.val=q.U;return q}
 function blasts(q,chosen){let g=shape(q,chosen,true);const steps=[];      // po výbuchu se proudy přepočítají a může následovat další
   for(;;){const hit=[];power(q.U,g).forEach((es,a)=>es.forEach((P,b)=>{if(P>=PMAX+.05)hit.push({g:a,k:b,P})}));if(!hit.length)return steps;steps.push(hit);g=broken(g,[hit])}}
 const broken=(groups,steps)=>groups.map((es,a)=>es.map((e,b)=>steps.some(h=>h.some(x=>x.g===a&&x.k===b))?{...e,r:null}:e));
-function easyRound(n,last){
-  const T=STAGE[Math.min(stageOf(n),STAGE.length)-1].filter(t=>t!==last),t=pick(T),own=EASY_MAKE[t];
+function typyKola(n,ob){const k=stageOf(n);if(ob===0)return ZAKL[Math.min(k,ZAKL.length)-1];const zaklad=STAGE[Math.min(k,STAGE.length)-1];if(k===1)return zaklad;if(k<5&&Math.random()<.14)return['z_znacka','z_znacka2','z_preruseni','z_zkrat'];
+  const nove=NOVE[ob].filter(x=>x[1]<=k).map(x=>x[0]),drive=NOVE.slice(1,ob).flat().filter(x=>x[1]<=k+1).map(x=>x[0]),h=Math.random();
+  if(ob===1)return h<.3?nove:zaklad;return h<.5?nove:h<.78&&drive.length?drive:zaklad}
+function easyRound(n,last,ob=1){
+  let T=[];while(!T.length)T=typyKola(n,ob).filter(t=>t!==last);const t=pick(T),own=EASY_MAKE[t];
   for(;;){const q=own?own():EASY_MAKE[t.slice(0,-1)](t.endsWith('4')||(t.endsWith('3')&&!/^(partner|kolik)/.test(t)));
-    if(q){q.type=t;q.easy=true;q.flip=!q.change&&q.groups.length<3&&q.lay!=='double'&&Math.random()<.5;q.limit=limitOf(n);return safeSource(q)}}
+    if(q){q.type=t;q.easy=true;q.bez=ob===0;if(q.bez&&q.parts.length>3){const spr=q.parts[q.sol[0]],pryc=pick(q.parts.filter(x=>x!==spr));if(q.vol)q.vol=q.vol.filter((_,i)=>q.parts[i]!==pryc);q.parts=q.parts.filter(x=>x!==pryc);q.sol=[q.parts.indexOf(spr)]}q.flip=!q.change&&!q.vol&&!q.pevne&&q.groups.length<3&&q.lay!=='double'&&q.lay!=='vetve'&&Math.random()<.5;q.limit=limitOf(n,ob);return safeSource(q)}}
 }
 </script>
 
@@ -303,8 +462,27 @@ const ART={
   same:()=>p('M-28 -18h56v12h-56zM-28 6h56v12h-56z','#dfe6ff'),
   up:()=>p('M-6 -36h12v8h8v8h8v8h8v8h-16v36h-28v-36h-16v-8h8v-8h8v-8h8z','#ffd84f'),
   down:()=>p('M-14 -36h28v36h16v8h-8v8h-8v8h-8v8h-12v-8h-8v-8h-8v-8h-8v-8h16z','#ff9a4a'),
+  spinac:e=>p('M-3 -44h6v22h-6zM-3 22h6v22h-6z','#ffb13d')+(e.on?p('M-9 -24h18v48h-18z','#1a1440')+p('M-4 -20h8v40h-8z','#5fe0a0'):p('M-6 6h14v14h-14zM2 -6h14v16h-14zM10 -18h14v16h-14zM18 -28h14v14h-14z','#1a1440')+p('M-3 9h8v8h-8zM5 -2h8v10h-8zM13 -14h8v10h-8zM21 -24h8v8h-8z','#ff8f94'))+p('M-9 -28h18v12h-18zM-9 16h18v12h-18z','#1a1440')+p('M-5 -24h10v5h-10zM-5 19h10v5h-10z','#fff'),
+  bat:e=>LEAD+`<g transform="scale(${Math.abs(e.Ef)<1?.72:1} ${(e.Ef>0?-1:1)*(Math.abs(e.Ef)<1?.72:1)})">`+p('M-8 -42h16v10h-16zM-18 -34h36v68h-36z','#1a1440')+p('M-4 -38h8v6h-8z','#c9d2e6')+p('M-14 -30h28v28h-28z','#ff5a5f')+p('M-14 -2h28v32h-28z','#c2463f')+p('M-3 -25h6v6h6v6h-6v6h-6v-6h-6v-6h6z','#fff')+p('M-9 13h18v6h-18z','#fff')+'</g>',
+  drat:e=>{const w=[5,9,16][(e.t||2)-1],d=['M0 -44V44','M0 -44V-26H-16V0H16V26H0V44','M0 -44V-34H-26V-17H26V0H-26V17H26V34H0V44'][(e.d||1)-1],c=['#ff9a4a','#b9c4d8','#c9b04a','#ff9a4a'][e.m??3];return`<g fill="none" stroke-linecap="square"><path d="${d}" stroke="#1a1440" stroke-width="${w+7}"/><path d="${d}" stroke="${c}" stroke-width="${w}"/></g>`},
+  reostat:e=>{const y=e.vic?18:-16;return LEAD+p('M-20 -38h40v76h-40z','#1a1440')+p('M-14 -32h28v64h-28z','#8d93ad')+p(`M-14 -32h28v${y+32}h-28z`,'#ff9a4a')+p([-24,-12,0,12,24].map(q=>`M-14 ${q}h28v3h-28z`).join(''),'#1a1440')+p(`M14 ${y-10}h8v-4h16v28h-16v-4h-8v-4h-6v-12h6z`,'#1a1440')+p(`M12 ${y-3}h6v-4h16v14h-16v-4h-6z`,'#ffd84f')},
+  termistor:e=>{const c=e.vic?'#6fd3ff':'#ff5a5f';return LEAD+p('M-26 -38h40v76h-40z','#1a1440')+p('M-20 -32h28v64h-28z','#f0c48a')+p('M-20 20h8v-10h6v-14h6v-12h8v-10h0v8h-4v12h-6v14h-6v14h-12z','#7a3d1a')+p('M18 -36h16v44h4v20h-24v-20h4z','#1a1440')+p('M22 -32h8v44h4v12h-16v-12h4z','#fff')+p(e.vic?'M24 2h4v10h6v12h-16v-12h6z':'M24 -28h4v40h6v12h-16v-12h6z',c)},
+  foto:e=>LEAD+p(disc([4,6,7,7,7,7,7,6,4],4,0,5),'#1a1440')+p(disc([3,5,6,6,6,5,3],4,0,5),e.vic?'#2a2358':'#fff0b0')+p('M-8 -26h24v52h-24z','#1a1440')+p('M-4 -22h16v44h-16z','#f0c48a')+(e.vic?p('M-40 -40h26v20h-26z','#5b5480')+p('M-36 -36h18v4h-18z','#8d86b5'):p('M-40 -40h8v8h-8zM-32 -32h8v8h-8zM-24 -34h6v16h-16v-6h10zM-40 -16h8v8h-8zM-32 -8h8v8h-8zM-24 -10h6v16h-16v-6h10z','#ffd84f')),
+  amp:()=>LEAD+p(disc(RING,0,0,6),'#1a1440')+p(disc(BALL,0,0,6),'#fff')+px(['..r..','.r.r.','.r.r.','rrrrr','r...r'],{r:'#c2263f'},6,-15,-15),
+  volt:()=>LEAD+p(disc(RING,0,0,6),'#1a1440')+p(disc(BALL,0,0,6),'#fff')+px(['r...r','r...r','.r.r.','.r.r.','..r..'],{r:'#2a55c0'},6,-15,-15),
+  led:(e,g=1,o,plain)=>(g>0&&!plain?p(disc(GLOW,0,0,8),'#ff7a7e',.15+.35*g):'')+LEAD+`<g transform="scale(1 ${e.d>0?1:-1})">`+p([31,25,19,13,8].map((h,i)=>`M${-h} ${-27+i*8}h${2*h}v14h${-2*h}z`).join('')+'M-31 10h62v16h-62z','#1a1440')+p([26,20,14,8,3].map((h,i)=>`M${-h} ${-22+i*7}h${2*h}v7h${-2*h}z`).join(''),o?'#fff':g>0||plain?'#ff5a5f':'#8a3a4a')+p('M-26 15h52v6h-52z','#fff')+'</g>'+p(e.d>0?'M34 -10h4v12h4l-6 8l-6 -8h4z':'M34 10h4v-12h4l-6 -8l-6 8h4z','#ffd84f'),
+  kond:e=>p('M-3 -44h6v32h-6zM-3 12h6v32h-6z','#ffb13d')+p('M-30 -16h60v13h-60zM-30 3h60v13h-60z','#1a1440')+p('M-26 -12h52v6h-52zM-26 6h52v6h-52z','#6fd3ff')+(e.nab?p('M14 -34h5v5h5v5h-5v5h-5v-5h-5v-5h5zM9 24h15v5h-15z','#ffd84f'):''),
+  misto:e=>e.p?`<rect x="-28" y="-28" width="56" height="56" fill="#1a1440" stroke="#ffd84f" stroke-width="5" stroke-dasharray="10 7"/><text y="14" font-size="44" text-anchor="middle" style="fill:#fff">${e.p}</text>`:'',
+  pismeno:e=>ART.misto(e),
+  zn:e=>p('M-40 -45h80v90h-80z','#1a1440')+p('M-36 -41h72v82h-72z','#fff')+`<g fill="none" stroke="#1a1440" stroke-width="4">${SCH[e.z]}</g>`,
+  blik:()=>`<g transform="translate(-20 0) scale(.52)">${lamp(1,false,true)}</g><g transform="translate(24 0) scale(.52)">${lamp(0,false,true)}</g>`+p('M-2 -3h4v-4h4v4h2v6h-2v4h-4v-4h-4z','#fff'),
+  vlevo:()=>`<g transform="rotate(-90)">${ART.up()}</g>`,
+  vpravo:()=>`<g transform="rotate(90)">${ART.up()}</g>`,
   candle:()=>p('M-14 -20h28v58h-28z','#1a1440')+p('M-10 -16h20v50h-20z','#fff1cf')+p('M2 -16h8v50h-8z','#e6c98e')+p('M-2 -26h4v10h-4z','#1a1440')+p('M-6 -40h12v14h-12z','#ff9a3c')+p('M-3 -34h6v8h-6z','#ffe27a')
 };
+/* schematické značky pro úlohy v Základech */
+const SCHT=t=>`<circle r="17"/><path d="M0 -38V-17M0 17V38"/><text y="9" font-size="30" text-anchor="middle" stroke="none" style="fill:#1a1440">${t}</text>`;
+const SCH={zarovka:'<circle r="17"/><path d="M0 -38V-17M0 17V38M-12 -12L12 12M12 -12L-12 12"/>',baterie:'<path d="M0 -38V-6M0 6V38M-24 -6H24"/><path d="M-12 6H12" stroke-width="8"/>',spinac:'<path d="M0 -38V-16M0 16V38M0 16L18 -14"/>',rezistor:'<path d="M0 -38V-22M0 22V38M-10 -22H10V22H-10z"/>',amper:SCHT('A'),volt:SCHT('V')};
 const step=a=>{let d='M0 640';for(const[w,y]of a)d+=`V${y}h${w}`;return d+'V640z'};
 const HILL=step([[80,500],[60,470],[90,440],[70,460],[100,490],[120,510],[180,490],[120,510],[90,480],[80,450],[90,430],[50,460],[50,490]]),GRND=step([[160,560],[200,550],[480,560],[200,550],[140,560]]);
 const wide=s=>[-2360,-1180,0,1180,2360].map(x=>`<g transform="translate(${x} 0)">${s}</g>`).join('');
@@ -337,8 +515,19 @@ const LAY={
   pair:{pos:[[[470,350],[710,350]]],w:['M640 540H964V160H590V270H470V430H590V540H560','M590 270H710V430H590'],nodes:1,box:[222,988]},
   mixed:{pos:[[[590,205]],[[470,350],[710,350]]],w:['M640 540H964V160H590V270H470V430H590V540H560','M590 270H710V430H590'],nodes:1,box:[222,988]},
   long:{pos:[[[590,205]],[[470,330],[710,330]],[[590,462]]],w:['M640 540H964V160H590V262H470V398H590V540H560','M590 262H710V398H590'],nodes:[262,398],box:[222,988]},
-  double:{pos:[[[490,248],[690,248]],[[470,420],[710,420]]],w:['M640 540H964V160H590V184H490V312H590V356H470V484H590V540H560','M590 184H690V312H590','M590 356H710V484H590'],nodes:[184,312,356,484],box:[222,988]}
+  double:{pos:[[[490,248],[690,248]],[[470,420],[710,420]]],w:['M640 540H964V160H590V184H490V312H590V356H470V484H590V540H560','M590 184H690V312H590','M590 356H710V484H590'],nodes:[184,312,356,484],box:[222,988]},
+  smycka:{pos:[[[590,225]],[[590,400]],[[860,250]],[[860,440]]],w:['M640 540H860V160H590V540H560'],box:[330,1125]},
+  vetve:{pos:[[[590,206]],[[470,325],[710,325]]],y2:435,w:['M640 540H964V160H590V262H470V494H590V540H560','M590 262H710V494H590'],nodes:[262,494],box:[222,988]},
+  mereni:{pos:[[[790,160]],[[490,262],[690,262]],[[470,424],[710,424]]],rot:0,lab:{0:[745,112]},w:['M640 540H964V160H590V198H490V326H590V360H470V488H590V540H560','M590 198H690V326H590','M590 360H710V488H590'],nodes:[198,326,360,488],box:[222,988]},
+  most:{pos:[[[470,258],[710,258]],[[590,340]],[[470,424],[710,424]]],rot:1,lab:{1:[518,418]},w:['M640 540H964V160H590V196H470V490H590V540H560','M590 196H710V490H590','M470 340H710'],nodes:[196,490],box:[222,988]}
 };
+/* proud: úseky [cesta, skupina, prvek]; větev bez proudu se nehýbe */
+const dvoj=(g,y1,y2,a=470,b=710)=>[[`M590 ${y1}H${a}V${y2}H590`,g,0],[`M590 ${y1}H${b}V${y2}H590`,g,1]],PRIV='M640 540H964V160H590V';
+const TOK={pair:[[PRIV+'270'],...dvoj(0,270,430),['M590 430V540H560']],mixed:[[PRIV+'270'],...dvoj(1,270,430),['M590 430V540H560']],long:[[PRIV+'262'],...dvoj(1,262,398),['M590 398V540H560']],
+  double:[[PRIV+'184'],...dvoj(0,184,312,490,690),['M590 312V356'],...dvoj(1,356,484),['M590 484V540H560']],vetve:[[PRIV+'262'],...dvoj(1,262,494),['M590 494V540H560']],
+  mereni:[[PRIV+'198'],...dvoj(1,198,326,490,690),['M590 326V360'],...dvoj(2,360,488),['M590 488V540H560']],
+  most:[[PRIV+'196'],['M590 196H470V340',0,0],['M590 196H710V340',0,1],['M470 340V490H590',2,0],['M710 340V490H590',2,1],['M590 490V540H560']]};
+const tok=(q,st,g)=>{const z=st.zkrat;return(TOK[q.lay]||LAY[q.lay].w.map(d=>[d])).filter(t=>t[1]===undefined||(z?g[t[1]][t[2]].r===0:st.i[t[1]][t[2]]>1e-9)).map(t=>t[0]).join('')+(q.lay==='most'&&st.smer?st.smer>0?'M470 340H710':'M710 340H470':'')};
 /* ---------- úspěchy ---------- */
 const STARP='M-4 -36h8v8h8v10h24v8h-8v8h-8v8h8v20h-8v-4h-8v-8h-8v-4h-8v4h-8v8h-8v4h-8v-20h8v-8h-8v-8h-8v-8h24v-10h8z';
 const BOOM=(x=0,y=0,c=5)=>p(disc([3,5,7,8,8,8,8,7,5,3],x,y,c),'#ff9a3c')+p(disc([2,3,4,4,3,2],x,y,c),'#fff6cf');
@@ -347,7 +536,7 @@ const USP=[
   ['kolo5','Učeň','Dojdi do kola 5.',()=>ART.wire()],
   ['kolo10','Elektrikář','Dojdi do kola 10.',()=>ART.klic()],
   ['kolo15','Revizní technik','Dojdi do kola 15.',()=>ART.zap()],
-  ['kolo22','Energetik','Dojdi do kola 22, kde začíná běžet čas.',()=>ART.res({r:20})],
+  ['kolo22','Energetik','Dojdi do kola 22.',()=>ART.res({r:20})],
   ['kolo30','Vánoční legenda','Dojdi do kola 30.',()=>p(STARP,'#ffd84f')],
   ['rada5','Dobrý vodič','Odpověz správně pětkrát za sebou.',()=>ART.mince()],
   ['rada10','Supravodič','Odpověz správně desetkrát za sebou.',()=>ART.foil()],
@@ -358,11 +547,16 @@ const USP=[
   ['ohen','Ohňostroj','Přetěž součástku tak, že vybuchne.',()=>BOOM()],
   ['retez','Řetězová reakce','Nech v jednom kole vybuchnout aspoň dvě součástky.',()=>BOOM(-14,-14,3)+BOOM(14,14,3)],
   ['hulka','Sladká chyba','Zkus vést proud cukrovou hůlkou.',()=>ART.cane()],
-  ['deset','Vytrvalec','Dohraj 10 her.',()=>ART.candle()]
+  ['deset','Vytrvalec','Dohraj 10 her.',()=>ART.candle()],
+  ['ob0','Rozsvíceno','Dojdi do kola 10 na obtížnosti Základy.',()=>ART.spinac({on:true})],
+  ['ob1','Mistr odporu','Dojdi do kola 10 na obtížnosti Lehká.',()=>ART.res({r:50})],
+  ['ob2','Mistr měření','Dojdi do kola 10 na obtížnosti Střední.',()=>ART.amp()],
+  ['ob3','Mistr polovodičů','Dojdi do kola 10 na obtížnosti Těžká.',()=>ART.led({d:1},1,false,true)],
+  ['ob4','Mistr obvodů','Dojdi do kola 10 na obtížnosti Expert.',()=>ART.kond({nab:true})]
 ];
-const ZACO={svetlo:'Za první správnou odpověď.',kolo5:'Za to, že jsi v kole 5.',kolo10:'Za to, že jsi v kole 10.',kolo15:'Za to, že jsi v kole 15.',kolo22:'Za to, že jsi v kole 22, kde začíná běžet čas.',kolo30:'Za to, že jsi v kole 30.',
+const ZACO={svetlo:'Za první správnou odpověď.',kolo5:'Za to, že jsi v kole 5.',kolo10:'Za to, že jsi v kole 10.',kolo15:'Za to, že jsi v kole 15.',kolo22:'Za to, že jsi v kole 22.',kolo30:'Za to, že jsi v kole 30.',
   rada5:'Za 5 správných odpovědí za sebou.',rada10:'Za 10 správných odpovědí za sebou.',sam:'Za kolo 10 bez jediného použitého dárku.',typy:'Za 10 různých správně vyřešených typů úloh.',vlasek:'Za 3 správné odpovědi za sebou s posledním životem.',
-  cas:'Za správnou odpověď v posledních 5 sekundách.',ohen:'Za součástku, která přetížením vybuchla.',retez:'Za dva a víc výbuchů v jednom kole.',hulka:'Za cukrovou hůlku zapojenou do obvodu.',deset:'Za 10 dohraných her.'};
+  cas:'Za správnou odpověď v posledních 5 sekundách.',ohen:'Za součástku, která přetížením vybuchla.',retez:'Za dva a víc výbuchů v jednom kole.',hulka:'Za cukrovou hůlku zapojenou do obvodu.',deset:'Za 10 dohraných her.',...Object.fromEntries(OB.map((o,i)=>['ob'+i,`Za kolo 10 na obtížnosti ${o.n}.`]))};
 const ZAP='stromecek-uspechy';let U={ma:[],her:0,typy:[]};
 try{const d=JSON.parse(localStorage.getItem(ZAP));if(d&&Array.isArray(d.ma))U={ma:d.ma.filter(id=>USP.some(u=>u[0]===id)),her:+d.her||0,typy:Array.isArray(d.typy)?d.typy:[]}}catch{}
 const uloz=()=>{try{localStorage.setItem(ZAP,JSON.stringify(U))}catch{}};
@@ -374,11 +568,11 @@ function poOdpovedi(){const q=S.q,ok=S.out.ok;
     if(!U.typy.includes(q.type)){U.typy.push(q.type);uloz();if(U.typy.length>=10)ziskej('typy')}}
   else{S.rada=0;S.vlas=0}
   const n=S.boom.flat().length;if(n)ziskej('ohen',1100);if(n>1)ziskej('retez',850*S.boom.length+400);
-  if(!S.late&&q.groups.some(es=>es.some(e=>e.slot))&&S.put.some(i=>q.parts[i].k==='cane'))ziskej('hulka')}
-function poPostupu(){for(const n of[5,10,15,22,30])if(S.n>=n)ziskej('kolo'+n);if(S.n>=10&&!S.pouzito)ziskej('sam')}
+  if(!ok&&!S.late&&q.groups.some(es=>es.some(e=>e.slot))&&S.put.some(i=>q.parts[i].k==='cane'))ziskej('hulka')}
+function poPostupu(){for(const n of[5,10,15,22,30])if(S.n>=n)ziskej('kolo'+n);if(S.n>=10)ziskej('ob'+S.ob);if(S.n>=10&&!S.pouzito)ziskej('sam')}
 /* ---------- dárky ---------- */
 const DARKY={
-  pojistka:{n:'Pojistka',t:'Když součástku přetížíš, přepálí se místo ní a život ti zůstane. Zapojí se sama hned za zdroj.',a:()=>LEAD+p('M-14 -30h28v60h-28z','#1a1440')+p('M-10 -26h20v12h-20zM-10 14h20v12h-20z','#c9d2e6')+p('M-10 -14h20v28h-20z','#bfe6f5')+p('M-2 -14h4v10h-4zM2 -4h4v8h-4zM-2 4h4v10h-4z','#ff9a3c')},
+  pojistka:{n:'Pojistka',t:'Když součástku přetížíš nebo přehlédneš zkrat, přepálí se místo ní a život ti zůstane. Zapojí se sama hned za zdroj.',a:()=>LEAD+p('M-14 -30h28v60h-28z','#1a1440')+p('M-10 -26h20v12h-20zM-10 14h20v12h-20z','#c9d2e6')+p('M-10 -14h20v28h-20z','#bfe6f5')+p('M-2 -14h4v10h-4zM2 -4h4v8h-4zM-2 4h4v10h-4z','#ff9a3c')},
   zarovka:{n:'Náhradní žárovka',t:'Vrátí ti jeden ztracený život. Je vzácnější než ostatní dárky.',a:()=>`<g transform="translate(-6 4)">${lamp(1,false,true)}</g>`+p('M14 -42h10v8h8v10h-8v8h-10v-8h-8v-10h8z','#5fe0a0')},
   multimetr:{n:'Multimetr',t:'Ukáže napětí a proud s vloženou součástkou, ještě než odpověď potvrdíš.',a:()=>p('M-24 -42h48v84h-48z','#1a1440')+p('M-20 -38h40v76h-40z','#ffc21a')+p('M-14 -32h28v20h-28z','#cfdcc4')+p('M-10 -26h4v8h-4zM-2 -26h4v8h-4zM6 -26h4v8h-4z','#1a1440')+p(disc([2,3,4,4,3,2],0,8,4),'#1a1440')+p('M-2 -4h4v14h-4z','#ff5a5f')+p('M-14 28h8v6h-8z','#1a1440')+p('M6 28h8v6h-8z','#ff5a5f')},
   stipacky:{n:'Štípačky',t:'Odstraní jednu špatnou odpověď. V jednom kole jdou použít jen jednou.',a:()=>p('M-12 -42h8v16h8v-16h8v22h-6v8h-12v-8h-6z','#c9d2e6')+p('M-6 -14h12v10h-12z','#6a6480')+p('M-10 -4h8v12h-6v12h-6v20h-8v-22h6v-12h6zM2 -4h8v10h6v12h6v22h-8v-20h-6v-12h-6z','#ff5a5f')},
@@ -389,7 +583,7 @@ const DARKY={
 const POSET=3,KAZDYCH=5;
 const dobr=id=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${DARKY[id].a()}</svg>`;
 const VAHA={zarovka:.3};       // ostatní dárky mají váhu 1, náhradní žárovka se losuje vzácněji
-function nabidka(){let z=Object.keys(DARKY).filter(id=>!S.darky.includes(id)&&(id!=='baterie'||S.n>=20));const out=[];
+function nabidka(){const smi=Object.keys(DARKY).filter(id=>(id!=='baterie'||limitOf(S.n+2,S.ob))&&(S.ob||id!=='multimetr'&&id!=='pojistka'));let z=smi.filter(id=>!S.darky.includes(id));if(z.length<2)z=smi;const out=[];
   while(out.length<2){let x=Math.random()*z.reduce((a,id)=>a+(VAHA[id]||1),0);const id=z.find(id=>(x-=VAHA[id]||1)<0)||z[z.length-1];out.push(id);z=z.filter(y=>y!==id)}return shuffle(out)}
 const maSlot=()=>S.q.groups.some(es=>es.some(e=>e.slot));
 function nejde(id){            // proč teď dárek použít nejde
@@ -411,19 +605,25 @@ function pouzij(i){const id=S.darky[i];if(S.mode!=='play'||!id)return;if(S.vyb!=
   draw()}
 function vezmi(id){if(id){if(S.darky.length>=POSET)S.darky.shift();S.darky.push(id)}S.nabidka=null;newRound();draw()}
 /* ---------- stav hry ---------- */
-const KEY='stromecek-rekord-darky';let best=0;try{best=+localStorage.getItem(KEY)||0}catch{}
+const KEY=['stromecek-rekord-zaklady','stromecek-rekord-darky','stromecek-rekord-stredni','stromecek-rekord-tezka','stromecek-rekord-expert'],OKEY='stromecek-obtiznost';
+let ob=1,best=0;const rekord=i=>{try{return+localStorage.getItem(KEY[i])||0}catch{return 0}},R0=OB.map((_,i)=>rekord(i));
+try{const x=localStorage.getItem(OKEY);if(x!==null&&OB[+x])ob=+x}catch{}best=R0[ob];
+function zvol(i){ob=i;best=R0[i];try{localStorage.setItem(OKEY,i)}catch{}}
 let prvni='';
-const fresh=()=>({bg:Math.floor(Math.random()*5),mode:'start',n:1,lives:3,darky:[],vyb:-1,pryc:[],nabidka:null,good:0,q:null,put:[],act:0,out:null,miss:[],oldBest:best});
+const fresh=()=>({ob,faze:1,bg:Math.floor(Math.random()*5),mode:'start',n:1,lives:3,darky:[],vyb:-1,pryc:[],nabidka:null,good:0,q:null,put:[],act:0,out:null,miss:[],oldBest:best});
 let S=fresh();
 const slots=()=>S.q.sol.length,full=()=>S.put.filter(x=>x!==undefined&&x!==null).length===slots();
-function newRound(){S.q=easyRound(S.n,S.n===1?prvni:S.last);S.last=S.q.type;if(S.n===1)prvni=S.q.type;S.put=[];S.act=0;S.vyb=-1;S.pryc=[];S.test=false;S.trafo=false;S.fuse=null;S.out=null;S.late=false;S.boom=[];S.step=0;S.left=S.q.limit;S.mode='play'}
-function start(){clearTimeout(fuse);clearTimeout(ptam);ptam=0;$('scene').classList.remove('shake');S=fresh();S.mode='darek';S.nabidka=nabidka();draw()}
+function newRound(){S.q=easyRound(S.n,S.n===1?prvni:S.last,S.ob);S.last=S.q.type;if(S.n===1)prvni=S.q.type;S.put=[];S.act=0;S.vyb=-1;S.pryc=[];S.test=false;S.trafo=false;S.fuse=null;S.out=null;S.late=false;S.boom=[];S.step=0;S.faze=1;S.left=S.q.limit;S.mode='play'}
+function menu(){S=fresh();S.mode='start';draw();$('sheet').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
+function start(){clearTimeout(fuse);clearTimeout(dej);clearTimeout(ptam);ptam=0;$('scene').classList.remove('shake');S=fresh();S.mode='darek';S.nabidka=nabidka();draw()}
 function place(part,slot=S.act){if(S.mode!=='play'||S.pryc.includes(part))return;S.test=false;S.vyb=-1;S.put[slot]=part;const e=Array.from({length:slots()},(_,k)=>S.put[k]).findIndex(x=>x===undefined||x===null);S.act=e<0?slot:e;draw()}
-function run(late){if(S.mode!=='play'||(late!==true&&!full()))return;S.late=late===true;if(S.late)S.put=S.q.sol.slice();S.out=judge(S.q,S.put);if(S.late)S.out.ok=false;S.mode='result';S.boom=blasts(S.q,S.put);S.step=0;S.test=false;const poj=S.darky.indexOf('pojistka');if(S.boom.length&&poj>=0){S.darky.splice(poj,1);S.fuse=S.boom;S.fstep=0;S.boom=[];S.pouzito=true}explode();poOdpovedi();
+function run(late){if(S.mode!=='play'||(late!==true&&!full()))return;S.late=late===true;if(S.late)S.put=S.q.sol.slice();S.out=judge(S.q,S.put);if(S.late)S.out.ok=false;S.mode='result';S.boom=blasts(S.q,S.put);S.step=0;S.test=false;const poj=S.darky.indexOf('pojistka');if(S.boom.length&&poj>=0){S.darky.splice(poj,1);S.fuse=S.boom;S.fstep=0;S.boom=[];S.pouzito=true}else if(poj>=0&&!S.out.ok&&S.out.zkrat){S.darky.splice(poj,1);S.fuse=[[]];S.fstep=0;S.pouzito=true}if(S.q.deje)prubeh();explode();poOdpovedi();
   if(S.out.ok){S.good++;S.dostane=S.good%KAZDYCH===0}else{if(!S.fuse)S.lives=Math.max(0,S.lives-(S.trafo?2:1));S.miss.push({n:S.n,text:S.q.text,why:S.q.why,U:S.q.U,easy:S.q.easy,right:answer(S.q)})}
-  if(S.n>best){best=S.n;try{localStorage.setItem(KEY,best)}catch{}}
+  if(S.n>best){best=R0[S.ob]=S.n;try{localStorage.setItem(KEY[S.ob],best)}catch{}}
   draw();$('next').focus({preventScroll:true})}
-let fuse=0,fx=false,ptam=0;
+let fuse=0,fx=false,ptam=0,dej=0;
+/* nabíjení kondenzátoru: žárovky se plynule mění ze stavu po zapnutí do stavu po nabití */
+function prubeh(){clearTimeout(dej);if(matchMedia('(prefers-reduced-motion:reduce)').matches){S.faze=1;return}S.faze=0;const dal=()=>{if(S.mode!=='result'||S.faze>=1)return;S.faze=Math.min(1,S.faze+.125);scene();dej=setTimeout(dal,190)};dej=setTimeout(dal,900)}
 /* Začít znovu: první klepnutí se jen zeptá, druhé do 3 s hru opravdu spustí od kola 1 */
 function resetText(){const b=$('reset');b.textContent=ptam?'Opravdu?':innerWidth>820?'Začít znovu':'Znovu';b.className=ptam?'jiste':'pale';b.setAttribute('aria-label',ptam?'Opravdu začít znovu od kola 1?':'Začít znovu od kola 1')}
 function reset(){if(ptam){start();return}ptam=setTimeout(()=>{ptam=0;resetText()},3000);resetText()}
@@ -432,9 +632,10 @@ function explode(){clearTimeout(fuse);if(S.fuse&&!S.fstep){if(matchMedia('(prefe
     fuse=setTimeout(()=>{if(S.mode!=='result'||!S.fuse)return;S.fstep=1;fx=true;scene();fx=false;otres()},900);return}
   if(S.step>=S.boom.length)return;if(matchMedia('(prefers-reduced-motion:reduce)').matches){S.step=S.boom.length;return}
   fuse=setTimeout(()=>{if(S.mode!=='result')return;S.step++;fx=true;scene();fx=false;const m=$('scene');m.classList.remove('shake');void m.getBoundingClientRect();m.classList.add('shake');explode()},850)}
-function next(){if(S.mode!=='result')return;clearTimeout(fuse);S.fstep=1;S.step=S.boom.length;$('scene').classList.remove('shake');if(S.lives<=0){S.mode='over';U.her++;uloz();if(U.her>=10)ziskej('deset');draw();$('again').focus({preventScroll:true});return}const byl=stageOf(S.n);S.n+=S.trafo&&S.out.ok?2:1;S.novy=stageOf(S.n)!==byl;poPostupu();if(S.dostane){S.dostane=false;S.nabidka=nabidka();S.q=null;S.mode='darek'}else newRound();draw()}
-const nameOf=(q,h)=>{const g=fill(q,S.put);return g[h.g][h.k].k==='res'?'Rezistor':nameAt(q.groups,h.g,h.k)};
-const answer=q=>{const e=q.parts[q.sol[0]];return e.r>0?Q(e.r):(e.n+' '+(e.s||'')).trim().toLowerCase().replace(/^ž/,'Ž')};
+function next(){if(S.mode!=='result')return;clearTimeout(fuse);clearTimeout(dej);S.faze=1;S.fstep=1;S.step=S.boom.length;$('scene').classList.remove('shake');if(S.lives<=0){S.mode='over';U.her++;uloz();if(U.her>=10)ziskej('deset');draw();$('again').focus({preventScroll:true});return}const byl=stageOf(S.n);S.n+=S.trafo&&S.out.ok?2:1;S.novy=stageOf(S.n)!==byl;poPostupu();if(S.dostane){S.dostane=false;S.nabidka=nabidka();S.q=null;S.mode='darek'}else newRound();draw()}
+const nameOf=(q,h)=>{const g=shape(q,S.put,true),e=g[h.g][h.k];return e.k==='bulb'?nameAt(g,h.g,h.k):e.n};
+const zena=n=>/^(Ž|LED)/.test(n),ohm=e=>e.r>0&&(e.k==='bulb'||e.k==='res');
+const answer=q=>{const e=q.parts[q.sol[0]];return ohm(e)?Q(e.r):(/^(Ž|V[₁₂₃]|A[₁₂₃]|LED)/.test(e.n)?e.n:e.n[0].toLowerCase()+e.n.slice(1))+(e.s?(/^(Zkrat|Nic|Obojí|Zeslábne)$/.test(e.n)?', ':' ')+e.s:'')};
 function clock(){const q=S.q,e=$('time');if(!q||!q.limit)return;e.style.setProperty('--w',Math.min(100,100*S.left/q.limit).toFixed(1)+'%');e.className=S.left<=10?'low':'';e.lastChild.textContent=Math.ceil(S.left)+' s';const z=$('zbyva');if(z)z.textContent='Čas běží dál: '+Math.ceil(S.left)+' s.'}
 let tick=performance.now();setInterval(()=>{const t=performance.now(),d=(t-tick)/1000;tick=t;if(S.mode!=='play'||!S.q.limit)return;S.left=Math.max(0,S.left-d);clock();if(!S.left){S.prehled=false;run(true)}},200);
 function burst(x,y,kind){let t='';const c=['#ffd84f','#ff9a3c','#ff5a5f','#fff',kind==='res'?'#f0c48a':'#6a6480'];
@@ -444,77 +645,83 @@ function burst(x,y,kind){let t='';const c=['#ffd84f','#ff9a3c','#ff5a5f','#fff',
 /* ---------- vykreslení ---------- */
 function label(x,y,end,a,b,tone){return`<g class="lab" data-x="${x}" data-end="${end?1:0}" transform="translate(${x} ${y})"><rect y="-28" height="${b?56:38}" fill="#1a1440" stroke="${tone||'#fff'}" stroke-width="4"/><text y="-4" font-size="27">${a}</text>${b?`<text y="18" font-size="21">${b}</text>`:''}</g>`}
 function scene(){
-  const demo=!S.q,q=S.q,sky=SKY[(S.n-1+(S.bg||0))%5],on=S.mode==='result'||S.mode==='over',o=S.out,win=demo||(on&&o&&o.ok),dead=q&&on&&S.boom?S.boom.slice(0,S.step):[],spal=S.fuse&&S.fstep,now=q&&on?(spal?shape(q,S.put,true).map(es=>es.map(e=>({...e,r:null}))):broken(shape(q,S.put,true),dead)):null,zk=q&&!on&&S.test?shape(q,S.put,true):null,st=zk?solve(q.U,zk):on?(dead.length||spal?solve(q.U,now):o):q&&q.change?solve(q.U,shape(q,[],false)):null;
+  const demo=!S.q,q=S.q,sky=SKY[(S.n-1+(S.bg||0))%5],on=S.mode==='result'||S.mode==='over',o=S.out,win=demo||(on&&o&&o.ok),dead=q&&on&&S.boom?S.boom.slice(0,S.step):[],spal=S.fuse&&S.fstep,dejeSe=q&&on&&q.deje&&S.faze<1,now=dejeSe?shape(q,[],false):q&&on?(spal?shape(q,S.put,true).map(es=>es.map(e=>({...e,r:null}))):broken(shape(q,S.put,true),dead)):null,zk=q&&!on&&S.test?shape(q,S.put,true):null,st=zk?solve(q.U,zk):on?(dead.length||spal||q.deje?solve(q.U,now):o):q&&q.change&&!q.deje?solve(q.U,shape(q,[],false)):null;
   let s=`<g shape-rendering="crispEdges">`+p('M-2400 -1200h6000v1840h-6000z',sky.c)+wide(p(STARS,'#fff')+p(HILL,sky.h))+wide(p(GRND,'#dfe6ff'))+p('M-2400 600h6000v60h-6000z','#dfe6ff')+sky.s()+tree(win);
   let L='',E='';
-  if(!demo){const lay=LAY[q.lay],d=lay.w.join(''),live=st&&st.I>1e-9;
-    s+=`<g fill="none"><path d="${d}" stroke="#1a1440" stroke-width="14"/><path d="${d}" stroke="#ffb13d" stroke-width="6"/>${live?`<path class="flow" d="${d}" stroke="#fff6cf" stroke-width="6" stroke-dasharray="8 24"/>`:''}</g>`;
+  if(!demo&&q.znak)s+=`<g transform="translate(590 330) scale(2.6)">${ART.zn({z:q.znak})}</g>`;
+  if(!demo&&!q.znak){const lay=LAY[q.lay],d=lay.w.join(''),live=st&&(st.I>1e-9||st.zkrat),aktG=zk||(on?now:shape(q,[],false));
+    s+=`<g fill="none"><path d="${d}" stroke="#1a1440" stroke-width="14"/><path d="${d}" stroke="#ffb13d" stroke-width="6"/>${live?`<path class="flow" d="${tok(q,st,aktG)}" stroke="#fff6cf" stroke-width="6" stroke-dasharray="8 24"/>`:''}</g>`;
     if(lay.nodes)s+=p((lay.nodes===1?[270,430]:lay.nodes).map(y=>`M582 ${y-8}h16v16h-16z`).join(''),'#ffb13d');
-    const ref=judge(q,q.sol),after=on,Pw=q.easy&&st?power(q.U,zk||(on?now:shape(q,[],false))):null,
+    const ref=judge(q,q.sol),after=on,Pw0=q.easy&&st?power(q.U,aktG):null,Pw=dejeSe?Pw0.map((es,g)=>es.map((x,k)=>x+(power(q.U,shape(q,[],true))[g][k]-x)*S.faze)):Pw0,poT=on?shape(q,S.put,true):null,
       top=q.easy?Math.max(1e-9,...(Pw||[]).flat(),...power(q.U,shape(q,q.sol,true)).flat(),...(q.change?power(q.U,shape(q,[],false)).flat():[]),...(q.jas?power(q.U,q.jas).flat():[])):1,
       shine=(g,k)=>{const x=Pw[g][k]/top;return x<1e-9?0:Math.max(.14,x**.7)};let si=0,bi=0;
-    q.groups.forEach((es,g)=>es.forEach((e,k)=>{
+    q.groups.forEach((es,g)=>es.forEach((e,k)=>{if(e.skryt)return;
       let[x,y]=lay.pos[g][k];if(es.length>1&&q.flip&&q.sol.length===1){[x,y]=lay.pos[g][1-k]}
-      const my=e.slot?si++:-1,ch=!e.slot&&on&&q.change&&q.change.how==='vymena'&&q.change.g===g&&q.change.k===k?{...e,r:q.change.to}:e.slot?(S.put[my]===undefined||S.put[my]===null?null:q.parts[S.put[my]]):e;
-      const isB=e.slot?q.parts[0].k==='bulb':e.k==='bulb',nm=isB?ZN(++bi):'';
-      const goal=q.easy?!!q.look&&q.look[0]===g&&q.look[1]===k:q.goal.kind==='U'&&q.goal.g===g&&e.k==='bulb',ch0=q.change&&q.change.g===g&&q.change.k===k,bust=dead.flat().find(h=>h.g===g&&h.k===k),hot=zk||on&&S.fuse&&!spal?Pw[g][k]>=PMAX+.05:on&&!bust&&(S.boom[S.step]||[]).some(h=>h.g===g&&h.k===k),gone=ch0&&q.change.how!=='vymena'&&(q.change.how==='praskne'?on:!on);
-      const u=st?st.u[g]:0,i=st?st.i[g][k]:0,ratio=on&&ref.u[g]?u/ref.u[g]:0;
-      const gap=p(`M${x-8} ${y-34}h16v68h-16z`,x===590&&y>150?'#1a1440':'#1a1440');
+      const my=e.slot?si++:-1,ch=!e.slot&&on&&(q.vol||q.change&&q.change.how==='nahrad')?(dejeSe?e:{...poT[g][k],nab:poT[g][k].k==='kond'&&poT[g][k].r===null}):!e.slot&&on&&q.change&&q.change.how==='vymena'&&q.change.g===g&&q.change.k===k?{...e,r:q.change.to}:e.slot?(S.put[my]===undefined||S.put[my]===null?null:q.parts[S.put[my]]):e;
+      const isB=e.slot?q.parts[0].k==='bulb':ch.k==='bulb',nm=isB?ZN(++bi):'';
+      const goal=q.easy?!!q.look&&q.look[0]===g&&q.look[1]===k:q.goal.kind==='U'&&q.goal.g===g&&e.k==='bulb',ch0=q.change&&q.change.g===g&&q.change.k===k,bust=dead.flat().find(h=>h.g===g&&h.k===k),hot=zk||on&&S.fuse&&!spal?Pw[g][k]>=PMAX+.05:on&&!bust&&(S.boom[S.step]||[]).some(h=>h.g===g&&h.k===k),gone=ch0&&q.change.how!=='vymena'&&q.change.how!=='nahrad'&&(q.change.how==='praskne'?on:!on);
+      const u=st?st.ue[g][k]:0,i=st?st.i[g][k]:0,ratio=on&&ref.u[g]?u/ref.u[g]:0;
+      const rot=lay.rot===g,prazdne=!e.slot&&ch.k==='misto',gap=prazdne&&ch.r===0||rot&&/^(amp|volt)$/.test(ch.k)?'':p(rot?`M${x-34} ${y-8}h68v16h-68z`:`M${x-8} ${y-34}h16v68h-16z`,'#1a1440'),sviti=st&&st.i[g][k]>1e-9;
       if(gone&&q.change.how!=='praskne')s+=`<rect x="${x-34}" y="${y-34}" width="68" height="68" fill="#1a1440" stroke="#ffd84f" stroke-width="6" stroke-dasharray="12 8"/>`;
       else if(e.slot){const a=S.mode==='play'&&S.act===my&&slots()>1;
         s+=`<g class="slot" data-slot="${my}"><rect x="${x-44}" y="${y-44}" width="88" height="88" fill="transparent"/>`+(!ch||a?`<rect x="${x-34}" y="${y-34}" width="68" height="68" fill="#1a1440" stroke="${a?'#ffd84f':'#fff'}" stroke-width="6" stroke-dasharray="12 8"/>`:gap)+(ch?`<g transform="translate(${x} ${y})"><g${hot?' class="hot"':''}>${ART[ch.k](ch,st?shine(g,k):0,hot)}</g></g>`:'')+'</g>'}
-      else s+=gap+`<g transform="translate(${x} ${y})"><g${hot?' class="hot"':''}>${ART[ch.k](ch,st?shine(g,k):0,hot)}</g></g>`;
+      else if(prazdne&&!ch.p)s+=on?'':`<rect x="${x-34}" y="${y-34}" width="68" height="68" fill="#1a1440" stroke="#ffd84f" stroke-width="6" stroke-dasharray="12 8"/>`;
+      else s+=gap+`<g transform="translate(${x} ${y})${rot&&!prazdne&&ch.k!=='amp'&&ch.k!=='volt'?' rotate(90)':''}"${prazdne&&on?' opacity=".45"':''}><g${hot?' class="hot"':''}>${rot&&/^(amp|volt)$/.test(ch.k)?ART[ch.k]().replace(LEAD,''):ART[ch.k](ch,st?shine(g,k):0,hot)}</g></g>`;
+      if(lay.y2&&(ch.sw||ch.am))s+=p(`M${x-8} ${lay.y2-34}h16v68h-16z`,'#1a1440')+`<g transform="translate(${x} ${lay.y2})">${ch.sw?ART.spinac(ch):ART.amp()}</g>`;
       s+=(gone&&q.change.how==='praskne'||bust?`<g transform="translate(${x} ${y})">${p('M-26 -26h8v8h8v8h8v8h-8v-8h-8v-8h-8zM18 -26h8v8h-8v8h-8v8h-8v-8h8v-8h8zM-2 -2h8v8h8v8h8v8h-8v-8h-8v-8h-8zM-10 6h8v8h-8v8h-8v-8h8z','#ff5a5f')}</g>`:'');
       if(fx&&(S.boom[S.step-1]||[]).some(h=>h.g===g&&h.k===k))E+=burst(x,y,ch.k);
-      const a=!ch?nm?nm+' ?':q.parts.every(z=>z.k==='res')?'R ?':'Volné místo':ch.k==='bulb'?nm+' '+Q(ch.r):ch.k==='res'?'R '+Q(ch.r):(ch.n+' '+ch.s).trim();
-      const b=bust?(ch.k==='res'?'shořel při ':'praskla při ')+num(bust.P,1)+NB+'W':(zk||S.fuse)&&hot?'přetížení '+W(Pw[g][k]):gone?(q.change.how==='praskne'?'praskla':'zatím není'):!st?(!ch?'doplň':''):ch.r===null?'nevede proud':ch.r===0?'vede '+A(i):V(u)+', '+A(i);
+      const a=!ch?nm?nm+' ?':q.parts.every(z=>z.k==='res')?'R ?':'Volné místo':q.bez&&ch.k==='bulb'?nm:ch.k==='bulb'?nm+' '+Q(ch.r===null?ch.R||e.r:ch.r):ch.k==='res'?'R '+Q(ch.r):ch.k==='misto'?(ch.p?'':on?'':'Sem přidáš'):ch.k==='bat'&&!q.bez?'Baterie '+V(Math.abs(ch.Ef)*q.U):/^(reostat|termistor|foto)$/.test(ch.k)?ch.n+' '+Q(ch.r):ch.k==='led'?'LED':ch.k==='bat'?'Baterie':(ch.n+' '+ch.s).trim();
+      const b=bust?(ch.k!=='bulb'&&ch.k!=='led'?'shořel při ':'praskla při ')+num(bust.P,1)+NB+'W':(zk||S.fuse)&&hot?'přetížení '+W(Pw[g][k]):gone?(q.change.how==='praskne'?'praskla':'zatím není'):ch&&ch.k==='misto'?'':ch&&ch.k==='spinac'?(ch.on?'zapnutý':'vypnutý'):ch&&ch.k==='bat'?(ch.Ef>0?'stejným směrem':'obráceně'):!st?(!ch?'doplň':''):dejeSe?(ch.k==='kond'?'nabíjí se':''):ch.k==='kond'?'nabitý':ch.k==='led'?(sviti?'svítí':'nesvítí'):ch.k==='amp'?'ukazuje '+A(i):ch.k==='volt'?'ukazuje '+V(es.length>1?u:q.U):ch.k==='bulb'&&(q.bez||ch.r===null)?(sviti?'svítí':'nesvítí'):q.bez?(ch.r===null?'nevede proud':'vede proud'):ch.r===null?'nevede proud':ch.r===0?'vede '+A(i):V(u)+', '+A(i);
       const left=es.length>1&&x<C,tone=q.easy?(goal?(on?(o.ok?'#5fe0a0':'#ff7a7e'):q.change?'#ffd84f':''):''):on&&goal?(Math.abs(ratio-1)<1e-6?'#5fe0a0':'#ff7a7e'):'';
-      L+=label(left?x-50:x+50,y,left,a,b,tone);
+      const lp=lay.lab&&lay.lab[g];if(a)L+=lp?label(lp[0],lp[1],false,a,b,tone):label(left?x-50:x+50,y,left,a,b,tone);
+      if(lay.y2&&ch.sw)L+=label(left?x-50:x+50,lay.y2,left,ch.sw,ch.on?'zapnutý':'vypnutý');if(lay.y2&&ch.am)L+=label(left?x-50:x+50,lay.y2,left,ch.am,st?'ukazuje '+A(i):'');
     }));
-    s+=p('M560 512h84v56h-84z','#1a1440')+p('M566 518h72v44h-72z','#ff5a5f')+p('M566 546h72v16h-72z','#c2463f')+p('M576 530h14v5h-14zM614 530h14v5h-14zM618 525h5v14h-5z','#fff');
+    if(on&&q.lay==='most'&&st&&st.smer)s+=`<g transform="translate(590 279) scale(${st.smer} 1)">${p('M-34 -9h38v-12h10v6h8v6h8v6h6v8h-6v6h-8v6h-8v6h-10v-12h-38z','#1a1440')+p('M-30 -4h38v-10h5v5h8v5h8v5h-8v5h-8v5h-5v-10h-38z','#ffd84f')}</g>`;
+    const zk0=st&&st.zkrat;s+=`<g transform="translate(0 0)"><g${zk0?' class="hot"':''}>`+(zk0?p(disc(GLOW,602,540,9),'#ff5a5f',.55):'')+p('M560 512h84v56h-84z',zk0?'#fff6cf':'#1a1440')+p('M566 518h72v44h-72z',q.ri?'#8b9660':'#ff5a5f')+p('M566 546h72v16h-72z',q.ri?'#626c40':'#c2463f')+(q.ri?p('M570 562h8v10h-8zM592 556h12v6h-12zM626 518h12v10h-12z','#3e4626'):'')+'</g></g>'+p('M576 530h14v5h-14zM614 530h14v5h-14zM618 525h5v14h-5z','#fff');
     const mam=S.darky.includes('pojistka');
     if(mam||on&&S.fuse){      // pojistka hned za zdrojem; po přepálení zůstane jen přerušený vodič
       const FX=735,FY=540,vpravo=lay.w[0].includes('964'),zhavi=on&&S.fuse&&!spal&&!mam;
       if(spal&&!mam)s+=p(`M${FX-34} ${FY-10}h68v20h-68z`,sky.h)+p(`M${FX-40} ${FY-7}h10v14h-10zM${FX+30} ${FY-7}h10v14h-10z`,'#1a1440')+p(`M${FX-46} ${FY-4}h6v8h-6zM${FX+40} ${FY-4}h6v8h-6z`,'#ff5a5f');
       else s+=`<g transform="translate(${FX} ${FY})"><g${zhavi?' class="hot"':''}><g transform="rotate(90)">${p('M-16 -34h32v68h-32z',zhavi?'#ff5a5f':'#1a1440')+p('M-12 -30h24v14h-24zM-12 16h24v14h-24z','#c9d2e6')+p('M-12 -16h24v32h-24z',zhavi?'#ffe27a':'#bfe6f5')+p('M-3 -16h6v32h-6z',zhavi?'#ff3b46':'#ff9a3c')}</g></g></g>`;
       if(fx&&spal)E+=`<g transform="translate(${FX} ${FY}) scale(1.35)">${burst(0,0,'res')}</g>`;
-      L+=label(vpravo?FX+42:FX-45,vpravo?512:488,false,'Pojistka',spal&&!mam?'přepálila se!':zhavi?'taví se':'',spal||zhavi?'#ffd84f':'')}
-    L+=`<text x="${C+62}" y="590" font-size="30" style="fill:#1a1440">${'zdroj '+V(q.U)+(st?', '+A(st.I):'')}</text>`;
+      L+=label(vpravo?FX+42:FX-45,vpravo?523:488,false,'Pojistka',spal&&!mam?'přepálila se!':zhavi?'taví se':'',spal||zhavi?'#ffd84f':'')}
+    L+=`<text x="${C+62}" y="590" font-size="30" style="fill:#1a1440">${q.bez?(zk0?'zkrat! baterie se přehřívá':'baterie'):q.ri?'stará, '+V(q.U)+', uvnitř 10'+NB+'Ω':'zdroj '+V(q.U)+(zk0?', zkrat!':st&&!dejeSe?', '+A(st.I):'')}</text>`;
   }
   let fl='';for(let i=0;i<26;i++)fl+=`<rect class="flake" x="${(i*173)%1180}" y="0" width="6" height="6" fill="#fff" style="animation-delay:${-(i*1.37%9).toFixed(2)}s"/>`;
   $('scene').innerHTML=s+fl+'</g>'+L+`<g shape-rendering="crispEdges">${E}</g>`;fit();
 }
 function fit(){const el=$('scene'),r=el.getBoundingClientRect();if(!r.width||!r.height)return;
-  const[a,b]=S.q?LAY[S.q.lay].box:[330,850],top=36,bot=606;let h=bot-top,w=h*r.width/r.height,y=top;
+  const[a,b]=S.q&&!S.q.znak?LAY[S.q.lay].box:[330,850],top=36,bot=606;let h=bot-top,w=h*r.width/r.height,y=top;
   if(w<b-a){w=b-a;h=w*r.height/r.width;y=bot-h}
   const c=(a+b)/2;el.setAttribute('viewBox',`${c-w/2} ${y} ${w} ${h}`);
   for(const g of el.querySelectorAll('.lab')){const t=[...g.querySelectorAll('text')],m=Math.max(...t.map(x=>x.getComputedTextLength())),W=m+20,off=g.dataset.end==='1'?-W:0;g.firstChild.setAttribute('width',W);g.firstChild.setAttribute('x',off);t.forEach(x=>x.setAttribute('x',off+10))}}
+const casOd=()=>`Na obtížnosti ${OB[ob].n} běží na odpověď čas od kola ${firstOf(OB[ob].lim)}.`;
 const life=k=>k===1?'1 život':k===0?'0 životů':k+' životy';
 function sheet(){const el=$('sheet');el.classList.remove('plny');el.hidden=S.mode==='play'||S.mode==='result';if(S.prehled&&el.hidden){el.hidden=false;$('toasts').hidden=true;prehled();return}$('toasts').hidden=!el.hidden;if(el.hidden)return;
   if(S.mode==='darek'){const plno=S.darky.length>=POSET;el.scrollTop=0;
-    el.innerHTML=`<div class="card"><h2>${S.n===1?'Dárek na cestu':'Dárek pod stromečkem'}</h2><p>${S.n===1?'Vyber si jeden. Další dostaneš za každých '+KAZDYCH+' správných odpovědí.':plno?'Zásoba je plná. Nový dárek nahradí ten nejstarší: '+DARKY[S.darky[0]].n+'.':'Za '+S.good+' správných odpovědí si vyber jeden.'}</p><div class="nabidka">${S.nabidka.map(id=>`<button type="button" data-id="${id}">${dobr(id)}<b>${DARKY[id].n}</b><span>${DARKY[id].t}</span></button>`).join('')}</div>${plno?'<button id="nechci" class="pale" type="button">Nechat si zásobu</button>':''}</div>`;
-    el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>vezmi(b.dataset.id));const x=$('nechci');if(x)x.onclick=()=>vezmi('');el.querySelector('[data-id]').focus({preventScroll:true});return}
+    el.innerHTML=`<div class="card"><h2>${S.n===1?'Dárek na cestu':'Dárek pod stromečkem'}</h2><p>${S.n===1?'Vyber si jeden. Další dostaneš za každých '+KAZDYCH+' správných odpovědí. Obtížnost: '+OB[S.ob].n+'.':plno?'Zásoba je plná. Nový dárek nahradí ten nejstarší: '+DARKY[S.darky[0]].n+'.':'Za '+S.good+' správných odpovědí si vyber jeden.'}</p><div class="nabidka">${S.nabidka.map(id=>`<button type="button" data-id="${id}">${dobr(id)}<b>${DARKY[id].n}</b><span>${DARKY[id].t}</span></button>`).join('')}</div>${plno?'<button id="nechci" class="pale" type="button">Nechat si zásobu</button>':''}${S.n===1?'<button id="zmenit" class="pale" type="button">Změnit obtížnost</button>':''}</div>`;
+    el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>vezmi(b.dataset.id));const x=$('nechci');if(x)x.onclick=()=>vezmi('');const zm=$('zmenit');if(zm)zm.onclick=menu;el.querySelector('[data-id]').focus({preventScroll:true});return}
   el.scrollTop=0;
-  if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Rozsviť obvod na stromečku a dojdi do co nejvyššího kola.</p><ul><li><b>Tři životy.</b> Za chybu jeden ztratíš, ale postoupíš dál.</li><li><b>Pozor na přetížení.</b> Každá součástka vydrží nejvýš 5 W, potom vybuchne.</li><li><b>Dárky ti pomůžou.</b> Jeden dostaneš hned a další za každých 5 správných odpovědí.</li><li><b>Kola se losují.</b> Každá hra je jiná a postupně těžší. Od kola 22 běží na odpověď čas.</li></ul><button id="play" class="gold" type="button" >Hrát</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
-  else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p>${S.nove&&S.nove.length?`<p>Nové úspěchy z téhle hry:</p><ul class="uspechy-seznam">${S.nove.map(id=>USP.find(u=>u[0]===id)).filter(Boolean).map(u=>`<li>${obr(u)}<span><b>${u[1]}</b>${ZACO[u[0]]}</span></li>`).join('')}</ul>`:''}<ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
-  const hr=el.querySelector('button');if(hr)hr.onclick=start;const us=el.querySelector('.uspechy');if(us)us.onclick=prehled}
+  if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Dojdi do co nejvyššího kola. Máš tři životy a za chybu jeden ztratíš, ale postoupíš dál. Součástka vydrží nejvýš 5${NB}W. <span id="casod">${casOd()}</span></p><div class="obtiznosti" role="group" aria-label="Obtížnost">${OB.map((o,i)=>`<button type="button" data-ob="${i}" aria-pressed="${i===ob}"><b>${o.n}</b><span>${o.t}</span><i>${R0[i]?'Rekord '+R0[i]:'Zatím nehráno'}</i></button>`).join('')}</div><button id="play" class="gold" type="button" >Hrát</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
+  else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Obtížnost ${OB[S.ob].n}: hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p>${S.nove&&S.nove.length?`<p>Nové úspěchy z téhle hry:</p><ul class="uspechy-seznam">${S.nove.map(id=>USP.find(u=>u[0]===id)).filter(Boolean).map(u=>`<li>${obr(u)}<span><b>${u[1]}</b>${ZACO[u[0]]}</span></li>`).join('')}</ul>`:''}<ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><button id="jina" class="pale" type="button">Změnit obtížnost</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
+  const hr=$('play')||$('again');if(hr)hr.onclick=start;const ji=$('jina');if(ji)ji.onclick=menu;el.querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{zvol(+b.dataset.ob);S=fresh();el.querySelectorAll('[data-ob]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('best').textContent='Rekord '+best;$('casod').textContent=casOd()});const us=el.querySelector('.uspechy');if(us)us.onclick=prehled}
 function ukazPrehled(ano){if(S.mode!=='play'&&S.mode!=='result')return;S.prehled=ano;draw();if(!ano)$('cil').focus({preventScroll:true})}
 function prehled(){const el=$('sheet'),hraje=S.mode==='play'||S.mode==='result';el.classList.toggle('plny',hraje);el.innerHTML=`<div class="card"><h2>Úspěchy</h2><p>Máš ${U.ma.length} z ${USP.length}. Pamatují se v tomto zařízení.${hraje&&S.mode==='play'&&S.q.limit?' <b id="zbyva"></b>':''}</p><ul class="uspechy-seznam">${USP.map(u=>{const m=U.ma.includes(u[0]);return`<li class="${m?'ma':'ne'}">${obr(u)}<span><b>${u[1]}</b>${m?ZACO[u[0]]:u[2]}${u[0]==='deset'&&!m?` Zatím ${U.her}.`:u[0]==='typy'&&!m?` Zatím ${U.typy.length}.`:''}<span class="sr">${m?' Získáno.':' Zatím nezískáno.'}</span></span></li>`}).join('')}</ul><button id="zpetkarta" class="gold" type="button">${hraje?'Zpět do hry':'Zpět'}</button></div>`;requestAnimationFrame(()=>el.scrollTop=0);$('zpetkarta').onclick=()=>{if(hraje){ukazPrehled(false);return}sheet();el.scrollTop=0;el.querySelector('.uspechy').focus({preventScroll:true})};$('zpetkarta').focus({preventScroll:true});clock()}
 const icon=e=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${ART[e.k](e,1,false,true)}</svg>`;
 function draw(){
-  $('round').textContent='Kolo '+S.n;$('kind').textContent=S.q?S.q.kind:'';$('best').textContent='Rekord '+best;
+  $('round').textContent='Kolo '+S.n;$('kind').textContent=S.q?OB[S.ob].n+': '+S.q.kind:'';$('best').textContent='Rekord '+best;
   $('lives').innerHTML=[0,1,2].map(k=>`<svg viewBox="0 0 8 6" shape-rendering="crispEdges">${px(HEART,k<S.lives?{r:'#ff5a5f',w:'#fff'}:{r:'#40357f',w:'#40357f'},1,0,0)}</svg>`).join('');$('lives').setAttribute('aria-label',life(S.lives));
   const hr=S.mode==='play'||S.mode==='result';document.body.classList.toggle('hraje',hr);$('cil').hidden=!hr||S.prehled;$('cil').innerHTML=`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${p(STARP,'#ffd84f')}</svg>${U.ma.length}`;$('cil').setAttribute('aria-label',`Úspěchy: ${U.ma.length} z ${USP.length}`);$('reset').hidden=!hr||S.prehled;resetText();
   $('panel').hidden=!hr||S.prehled;
   if(!$('panel').hidden){const q=S.q,o=S.out,r=S.mode==='result';
     $('goal').textContent=r&&S.fuse?'Špatně, ale pojistka ti zachránila život.':r&&o.ok&&S.trafo?'Správně! Transformátor tě posune o dvě kola.':r?(o.ok?'Správně!':S.lives?(S.late?'Čas vypršel, ':'Špatně, ')+(S.lives>1?'zbývají ':'zbývá ')+life(S.lives)+'.':(S.late?'Čas vypršel':'Špatně')+', to byl poslední život.'):q.text;$('goal').style.color=r?(o.ok?'var(--ok)':S.fuse?'var(--gold)':'var(--bad)'):'';
-    let m='';const txt=!q.groups.some(es=>es.some(e=>e.slot)),nove=S.novy;if(r){if(q.easy){if(!o.ok){const h=(!S.fuse&&S.trafo?'Transformátor vzal dva životy. ':'')+(S.fuse?[S.fuse[0]]:S.boom||[]).flat().map(h=>{const nm=nameOf(q,h);return nm+(S.fuse?(nm==='Rezistor'?' by nevydržel (':' by nevydržela ('):nm==='Rezistor'?' se přetížil (':' se přetížila (')+num(h.P,1)+NB+'W). '}).join('');m=h+'Správně: '+answer(q)+'. '}}else if(!o.ok){const x=metric(q,o),f=q.goal.kind==='U'?V:q.goal.kind==='I'?A:W,pre=q.goal.kind==='U'?(q.type==='predPar'?'Na žárovkách je ':'Na žárovce Ž₁ je '):q.goal.kind==='I'?'Zdroj dodává ':'Příkon je ';m=pre+f(x)+', má být '+f(q.goal.val)+'. '}m+=q.why}
+    let m='';const txt=!q.groups.some(es=>es.some(e=>e.slot)),nove=S.novy;if(r){if(q.easy){if(!o.ok){const h=(!S.fuse&&S.trafo?'Transformátor vzal dva životy. ':'')+(S.fuse?[S.fuse[0]]:S.boom||[]).flat().map(h=>{const nm=nameOf(q,h);return nm+(S.fuse?(zena(nm)?' by nevydržela (':' by nevydržel ('):zena(nm)?' se přetížila (':' se přetížil (')+num(h.P,1)+NB+'W). '}).join('');m=h+'Správně: '+answer(q)+'. '}}else if(!o.ok){const x=metric(q,o),f=q.goal.kind==='U'?V:q.goal.kind==='I'?A:W,pre=q.goal.kind==='U'?(q.type==='predPar'?'Na žárovkách je ':'Na žárovce Ž₁ je '):q.goal.kind==='I'?'Zdroj dodává ':'Příkon je ';m=pre+f(x)+', má být '+f(q.goal.val)+'. '}m+=q.why}
     else if(S.vyb>=0&&S.darky[S.vyb]){const id=S.darky[S.vyb],w=nejde(id);m=DARKY[id].n+': '+DARKY[id].t+(w?' '+w:'')}
     else m=S.trafo?'Transformátor je zapojený: správně o dvě kola dál, chyba stojí dva životy.':S.test?'Multimetr měří. Můžeš odpověď potvrdit, nebo vybrat jinou.':slots()>1?'Doplň obě prázdná místa. Stejnou součástku můžeš použít dvakrát.':txt?'Vyber odpověď a potvrď ji.':'Vyber součástku do prázdného místa a zapni proud.';
     $('go').textContent=txt?'Potvrdit':'Zapnout proud';
     if(!r&&S.vyb<0&&!S.trafo&&!S.test&&nove)m=(q.limit?`Nový stupeň: na odpověď máš ${q.limit} s. `:'Nový stupeň obtížnosti! ')+m;
     $('msg').textContent=m;$('time').hidden=r||!q.limit;clock();
-    $('parts').hidden=r;$('parts').innerHTML=r?'':q.parts.map((e,k)=>`<button type="button" class="part" data-k="${k}" aria-pressed="${S.put.includes(k)}"${S.pryc.includes(k)?' disabled':''}>${icon(e)}<span>${e.n}${e.s||e.r>0?'<br>'+(e.s||Q(e.r)):''}</span></button>`).join('');
+    $('parts').hidden=r;$('parts').innerHTML=r?'':q.parts.map((e,k)=>`<button type="button" class="part" data-k="${k}" aria-pressed="${S.put.includes(k)}"${S.pryc.includes(k)?' disabled':''}>${icon(e)}<span>${e.n}${e.s||ohm(e)&&!e.ikona?'<br>'+(e.s||Q(e.r)):''}</span></button>`).join('');
     $('darky').hidden=$('go').hidden=r;$('next').hidden=!r;$('next').textContent=!S.lives?'Výsledek':S.dostane?'Rozbalit dárek':'Další kolo';
     $('darky').innerHTML=r?'':S.darky.map((id,i)=>`<button type="button" data-i="${i}" class="${S.vyb===i?'vyb':''}" title="${DARKY[id].n}" aria-label="${DARKY[id].n}${S.vyb===i&&!nejde(id)?': použít':''}">${dobr(id)}${S.vyb===i&&!nejde(id)?'<span>Použít</span>':''}</button>`).join('');$('go').disabled=!full()}
   sheet();scene();
