@@ -16,6 +16,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
 .gold{background:var(--gold)}.pale{background:var(--pale)}.green{background:var(--ok)}
 [hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -46,11 +47,18 @@ main{position:relative;overflow:hidden}
 .card h2{font:700 40px/1.05 'Pixelify Sans','VT323',monospace;color:var(--gold)}
 .card ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
 .card li b{font-weight:400;color:var(--gold)}
+.uspechy-seznam{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.uspechy-seznam li{display:flex;gap:12px;align-items:center;border:3px solid var(--line);background:var(--box);padding:8px 10px;font-size:21px;line-height:1}
+.uspechy-seznam li b{display:block;font-size:24px}.uspechy-seznam li.ne{background:transparent;color:#b9b3dc}.uspechy-seznam li.ne b{color:#b9b3dc}.uspechy-seznam li.ne svg{opacity:.35}
+.uspechy-seznam svg,.toast svg{width:44px;height:48px;flex:none}
+#toasts{position:absolute;z-index:3;top:10px;left:0;right:0;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.toast{display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);background:var(--dark);border:4px solid var(--gold);padding:6px 16px 6px 10px;line-height:1;animation:toast 4s steps(24) both}.toast b{display:block;font-weight:400;color:var(--gold);font-size:26px}
+@keyframes toast{0%{transform:translateY(-90px)}7%,90%{transform:none}100%{transform:translateY(-140px)}}
 .big{font-size:34px;line-height:1}
 .zpet{color:var(--pale);justify-self:center;padding:8px 12px}.zpet:focus-visible{outline:3px solid #fff}
 .card button{font-size:30px;min-height:58px}
 </style>
-<main><svg id="scene" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Elektrický obvod na vánočním stromečku"></svg><div id="sheet"></div></main>
+<main><svg id="scene" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Elektrický obvod na vánočním stromečku"></svg><div id="toasts" aria-live="polite"></div><div id="sheet"></div></main>
 <style>
 footer{padding:14px max(16px,2.4vw) 18px;min-height:210px;display:flex;gap:16px;align-items:stretch}
 #ask{flex:1 1 0;border:4px solid #fff;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
@@ -329,6 +337,40 @@ const LAY={
   long:{pos:[[[590,205]],[[470,330],[710,330]],[[590,462]]],w:['M640 540H964V160H590V262H470V398H590V540H560','M590 262H710V398H590'],nodes:[262,398],box:[222,988]},
   double:{pos:[[[490,248],[690,248]],[[470,420],[710,420]]],w:['M640 540H964V160H590V184H490V312H590V356H470V484H590V540H560','M590 184H690V312H590','M590 356H710V484H590'],nodes:[184,312,356,484],box:[222,988]}
 };
+/* ---------- úspěchy ---------- */
+const STARP='M-4 -36h8v8h8v10h24v8h-8v8h-8v8h8v20h-8v-4h-8v-8h-8v-4h-8v4h-8v8h-8v4h-8v-20h8v-8h-8v-8h-8v-8h24v-10h8z';
+const BOOM=(x=0,y=0,c=5)=>p(disc([3,5,7,8,8,8,8,7,5,3],x,y,c),'#ff9a3c')+p(disc([2,3,4,4,3,2],x,y,c),'#fff6cf');
+const USP=[
+  ['svetlo','První světlo','Odpověz poprvé správně.',()=>ART.lampa()],
+  ['kolo5','Učeň','Dojdi do kola 5.',()=>ART.wire()],
+  ['kolo10','Elektrikář','Dojdi do kola 10.',()=>ART.klic()],
+  ['kolo15','Revizní technik','Dojdi do kola 15.',()=>ART.zap()],
+  ['kolo22','Energetik','Dojdi do kola 22, kde začíná běžet čas.',()=>ART.res({r:20})],
+  ['kolo30','Vánoční legenda','Dojdi do kola 30.',()=>p(STARP,'#ffd84f')],
+  ['rada5','Dobrý vodič','Odpověz správně pětkrát za sebou.',()=>ART.mince()],
+  ['rada10','Supravodič','Odpověz správně desetkrát za sebou.',()=>ART.foil()],
+  ['sam','Vlastní hlavou','Dojdi do kola 10 bez nápovědy.',()=>ART.pravitko()],
+  ['typy','Znalec obvodů','Vyřeš správně 10 různých typů úloh, stačí postupně.',()=>ART.up()],
+  ['vlasek','Na vlásku','S posledním životem odpověz správně třikrát za sebou.',()=>`<g transform="translate(-32 -24)">${px(HEART,{r:'#ff5a5f',w:'#fff'},8,0,0)}</g>`],
+  ['cas','Na poslední chvíli','Odpověz správně v posledních 5 sekundách.',()=>p(disc([3,5,6,7,7,7,7,6,5,3],0,0,5),'#1a1440')+p(disc([3,5,6,6,6,6,5,3],0,0,5),'#dfe6ff')+p('M-3 -18h6v18h12v6h-18z','#c2463f')],
+  ['ohen','Ohňostroj','Přetěž součástku tak, že vybuchne.',()=>BOOM()],
+  ['retez','Řetězová reakce','Nech v jednom kole vybuchnout aspoň dvě součástky.',()=>BOOM(-14,-14,3)+BOOM(14,14,3)],
+  ['hulka','Sladká chyba','Zkus vést proud cukrovou hůlkou.',()=>ART.cane()],
+  ['deset','Vytrvalec','Dohraj 10 her.',()=>ART.candle()]
+];
+const ZAP='stromecek-uspechy';let U={ma:[],her:0,typy:[]};
+try{const d=JSON.parse(localStorage.getItem(ZAP));if(d&&Array.isArray(d.ma))U={ma:d.ma.filter(id=>USP.some(u=>u[0]===id)),her:+d.her||0,typy:Array.isArray(d.typy)?d.typy:[]}}catch{}
+const uloz=()=>{try{localStorage.setItem(ZAP,JSON.stringify(U))}catch{}};
+const obr=u=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${u[3]()}</svg>`;
+function ziskej(id,za=0){if(U.ma.includes(id))return;const u=USP.find(x=>x[0]===id);U.ma.push(id);uloz();(S.nove??=[]).push(u[1]);
+  setTimeout(()=>{const t=document.createElement('div');t.className='toast';t.innerHTML=`${obr(u)}<span>Nový úspěch<b>${u[1]}</b></span>`;$('toasts').append(t);setTimeout(()=>t.remove(),4000)},za)}
+function poOdpovedi(){const q=S.q,ok=S.out.ok;
+  if(ok){S.rada=(S.rada||0)+1;S.vlas=S.lives===1?(S.vlas||0)+1:0;ziskej('svetlo');if(S.rada>=5)ziskej('rada5');if(S.rada>=10)ziskej('rada10');if(S.vlas>=3)ziskej('vlasek');if(q.limit&&S.left<=5)ziskej('cas');
+    if(!U.typy.includes(q.type)){U.typy.push(q.type);uloz();if(U.typy.length>=10)ziskej('typy')}}
+  else{S.rada=0;S.vlas=0}
+  const n=S.boom.flat().length;if(n)ziskej('ohen',1100);if(n>1)ziskej('retez',850*S.boom.length+400);
+  if(!S.late&&q.groups.some(es=>es.some(e=>e.slot))&&S.put.some(i=>q.parts[i].k==='cane'))ziskej('hulka')}
+function poPostupu(){for(const n of[5,10,15,22,30])if(S.n>=n)ziskej('kolo'+n);if(S.n>=10&&S.hints===3)ziskej('sam')}
 /* ---------- stav hry ---------- */
 const KEY='stromecek-rekord-uvaha';let best=0;try{best=+localStorage.getItem(KEY)||0}catch{}
 let prvni='';
@@ -338,7 +380,7 @@ const slots=()=>S.q.sol.length,full=()=>S.put.filter(x=>x!==undefined&&x!==null)
 function newRound(){S.q=easyRound(S.n,S.n===1?prvni:S.q&&S.q.type);if(S.n===1)prvni=S.q.type;S.put=[];S.act=0;S.showHint=false;S.out=null;S.late=false;S.boom=[];S.step=0;S.left=S.q.limit;S.mode='play'}
 function start(){clearTimeout(fuse);clearTimeout(ptam);ptam=0;$('scene').classList.remove('shake');S=fresh();newRound();draw()}
 function place(part,slot=S.act){if(S.mode!=='play')return;S.put[slot]=part;const e=Array.from({length:slots()},(_,k)=>S.put[k]).findIndex(x=>x===undefined||x===null);S.act=e<0?slot:e;draw()}
-function run(late){if(S.mode!=='play'||(late!==true&&!full()))return;S.late=late===true;if(S.late)S.put=S.q.sol.slice();S.out=judge(S.q,S.put);if(S.late)S.out.ok=false;S.mode='result';S.boom=blasts(S.q,S.put);S.step=0;explode();
+function run(late){if(S.mode!=='play'||(late!==true&&!full()))return;S.late=late===true;if(S.late)S.put=S.q.sol.slice();S.out=judge(S.q,S.put);if(S.late)S.out.ok=false;S.mode='result';S.boom=blasts(S.q,S.put);S.step=0;explode();poOdpovedi();
   if(S.out.ok)S.good++;else{S.lives--;S.miss.push({n:S.n,text:S.q.text,why:S.q.why,U:S.q.U,easy:S.q.easy,right:answer(S.q)})}
   if(S.n>best){best=S.n;try{localStorage.setItem(KEY,best)}catch{}}
   draw();$('next').focus({preventScroll:true})}
@@ -348,7 +390,7 @@ function resetText(){const b=$('reset');b.textContent=ptam?'Opravdu?':innerWidth
 function reset(){if(ptam){start();return}ptam=setTimeout(()=>{ptam=0;resetText()},3000);resetText()}
 function explode(){clearTimeout(fuse);if(S.step>=S.boom.length)return;if(matchMedia('(prefers-reduced-motion:reduce)').matches){S.step=S.boom.length;return}
   fuse=setTimeout(()=>{if(S.mode!=='result')return;S.step++;fx=true;scene();fx=false;const m=$('scene');m.classList.remove('shake');void m.getBoundingClientRect();m.classList.add('shake');explode()},850)}
-function next(){if(S.mode!=='result')return;clearTimeout(fuse);S.step=S.boom.length;$('scene').classList.remove('shake');if(S.lives<=0){S.mode='over';draw();$('again').focus({preventScroll:true});return}S.n++;newRound();draw()}
+function next(){if(S.mode!=='result')return;clearTimeout(fuse);S.step=S.boom.length;$('scene').classList.remove('shake');if(S.lives<=0){S.mode='over';U.her++;uloz();if(U.her>=10)ziskej('deset');draw();$('again').focus({preventScroll:true});return}S.n++;newRound();poPostupu();draw()}
 const nameOf=(q,h)=>{const g=fill(q,S.put);return g[h.g][h.k].k==='res'?'Rezistor':nameAt(q.groups,h.g,h.k)};
 const answer=q=>{const e=q.parts[q.sol[0]];return e.r>0?Q(e.r):(e.n+' '+(e.s||'')).trim().toLowerCase().replace(/^ž/,'Ž')};
 function clock(){const q=S.q,e=$('time');if(!q||!q.limit)return;e.style.setProperty('--w',(100*S.left/q.limit).toFixed(1)+'%');e.className=S.left<=10?'low':'';e.lastChild.textContent=Math.ceil(S.left)+' s'}
@@ -399,10 +441,11 @@ function fit(){const el=$('scene'),r=el.getBoundingClientRect();if(!r.width||!r.
   const c=(a+b)/2;el.setAttribute('viewBox',`${c-w/2} ${y} ${w} ${h}`);
   for(const g of el.querySelectorAll('.lab')){const t=[...g.querySelectorAll('text')],m=Math.max(...t.map(x=>x.getComputedTextLength())),W=m+20,off=g.dataset.end==='1'?-W:0;g.firstChild.setAttribute('width',W);g.firstChild.setAttribute('x',off);t.forEach(x=>x.setAttribute('x',off+10))}}
 const life=k=>k===1?'1 život':k===0?'0 životů':k+' životy';
-function sheet(){const el=$('sheet');el.hidden=S.mode!=='start'&&S.mode!=='over';if(el.hidden)return;
-  if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Rozsviť obvod na stromečku a dojdi do co nejvyššího kola.</p><ul><li><b>Tři životy.</b> Za chybu jeden ztratíš, ale postoupíš dál.</li><li><b>Pozor na přetížení.</b> Každá součástka vydrží nejvýš 5 W, potom vybuchne.</li><li><b>Tři nápovědy</b> na celou hru.</li><li><b>Kola se losují.</b> Každá hra je jiná a postupně těžší. Od kola 22 běží na odpověď čas.</li></ul><button id="play" class="gold" type="button">Hrát</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
-  else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p><ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
-  el.querySelector('button').onclick=start}
+function sheet(){const el=$('sheet');el.hidden=S.mode!=='start'&&S.mode!=='over';$('toasts').hidden=!el.hidden;if(el.hidden)return;
+  if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Rozsviť obvod na stromečku a dojdi do co nejvyššího kola.</p><ul><li><b>Tři životy.</b> Za chybu jeden ztratíš, ale postoupíš dál.</li><li><b>Pozor na přetížení.</b> Každá součástka vydrží nejvýš 5 W, potom vybuchne.</li><li><b>Tři nápovědy</b> na celou hru.</li><li><b>Kola se losují.</b> Každá hra je jiná a postupně těžší. Od kola 22 běží na odpověď čas.</li></ul><button id="play" class="gold" type="button" >Hrát</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
+  else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p>${S.nove&&S.nove.length?`<p>Nové úspěchy: ${S.nove.join(', ')}.</p>`:''}<ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
+  const hr=el.querySelector('button');if(hr)hr.onclick=start;const us=el.querySelector('.uspechy');if(us)us.onclick=prehled}
+function prehled(){const el=$('sheet');el.innerHTML=`<div class="card"><h2>Úspěchy</h2><p>Máš ${U.ma.length} z ${USP.length}. Pamatují se v tomto zařízení.</p><ul class="uspechy-seznam">${USP.map(u=>{const m=U.ma.includes(u[0]);return`<li class="${m?'ma':'ne'}">${obr(u)}<span><b>${u[1]}</b>${u[2]}${u[0]==='deset'&&!m?` Zatím ${U.her}.`:u[0]==='typy'&&!m?` Zatím ${U.typy.length}.`:''}<span class="sr">${m?' Získáno.':' Zatím nezískáno.'}</span></span></li>`}).join('')}</ul><button id="zpetkarta" class="gold" type="button">Zpět</button></div>`;el.scrollTop=0;$('zpetkarta').onclick=()=>{sheet();el.scrollTop=0;el.querySelector('.uspechy').focus({preventScroll:true})};$('zpetkarta').focus({preventScroll:true})}
 const icon=e=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${ART[e.k](e,1,false,true)}</svg>`;
 function draw(){
   $('round').textContent='Kolo '+S.n;$('kind').textContent=S.q?S.q.kind:'';$('best').textContent='Rekord '+best;
