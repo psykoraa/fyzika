@@ -25,11 +25,12 @@ button:disabled{opacity:.45;cursor:default}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(16px,2.4vw);font-size:28px;line-height:1}
 header h1{font:700 32px/1 'Pixelify Sans','VT323',monospace;color:var(--gold)}
 #lives{display:flex;gap:8px}#lives svg{width:36px;height:32px}
+#cil{display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 10px 2px 4px;background:var(--box);border:3px solid var(--line);color:#fff;font-size:23px;line-height:1;white-space:nowrap}#cil svg{width:32px;height:36px}#cil[hidden]{display:none}#zpetkarta{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--dark)}#sheet.plny{background:var(--dark)}
 #reset{font-size:23px;line-height:1;min-height:44px;padding:4px 14px;white-space:nowrap}#reset.jiste{background:var(--bad)}
 @media(max-width:820px){header h1{display:none}#kind{display:none}}
-@media(max-width:480px){header{gap:8px;padding:8px 10px;font-size:22px;white-space:nowrap}#lives{gap:4px}#lives svg{width:26px;height:24px}#reset{font-size:21px;padding:4px 8px}#btns:has(.vyb):has(#darky button:nth-child(3)) #go{display:none}}
+@media(max-width:480px){body.hraje #best{display:none}#cil{font-size:21px;padding:0 8px 0 2px}header{gap:8px;padding:8px 10px;font-size:22px;white-space:nowrap}#lives{gap:4px}#lives svg{width:26px;height:24px}#reset{font-size:21px;padding:4px 8px}#btns:has(.vyb):has(#darky button:nth-child(3)) #go{display:none}}
 </style>
-<header><h1>Rozsviť stromeček</h1><span id="round">Kolo 1</span><span id="kind"></span><span id="lives" role="img" aria-label="Tři životy"></span><span id="best">Rekord 0</span><button id="reset" class="pale" type="button" hidden></button></header>
+<header><h1>Rozsviť stromeček</h1><span id="round">Kolo 1</span><span id="kind"></span><span id="lives" role="img" aria-label="Tři životy"></span><span id="best">Rekord 0</span><button id="cil" type="button" hidden></button><button id="reset" class="pale" type="button" hidden></button></header>
 <style>
 main{position:relative;overflow:hidden}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -53,7 +54,7 @@ main{position:relative;overflow:hidden}
 .uspechy-seznam li b{display:block;font-size:24px}.uspechy-seznam li.ne{background:transparent;color:#b9b3dc}.uspechy-seznam li.ne b{color:#b9b3dc}.uspechy-seznam li.ne svg{opacity:.35}
 .uspechy-seznam svg,.toast svg{width:44px;height:48px;flex:none}
 #toasts{position:absolute;z-index:3;top:10px;left:0;right:0;display:grid;gap:8px;justify-items:center;pointer-events:none}
-.toast{display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);background:var(--dark);border:4px solid var(--gold);padding:6px 16px 6px 10px;line-height:1;animation:toast 4s steps(24) both}.toast b{display:block;font-weight:400;color:var(--gold);font-size:26px}
+.toast{display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);background:var(--dark);border:4px solid var(--gold);padding:6px 16px 6px 10px;line-height:1;animation:toast 6s steps(36) both}.toast span>span{display:block;font-size:22px;line-height:1.05;margin-top:2px}.toast b{display:block;font-weight:400;color:var(--gold);font-size:26px}
 @keyframes toast{0%{transform:translateY(-90px)}7%,90%{transform:none}100%{transform:translateY(-140px)}}
 .big{font-size:34px;line-height:1}
 .zpet{color:var(--pale);justify-self:center;padding:8px 12px}.zpet:focus-visible{outline:3px solid #fff}
@@ -359,12 +360,15 @@ const USP=[
   ['hulka','Sladká chyba','Zkus vést proud cukrovou hůlkou.',()=>ART.cane()],
   ['deset','Vytrvalec','Dohraj 10 her.',()=>ART.candle()]
 ];
+const ZACO={svetlo:'Za první správnou odpověď.',kolo5:'Za to, že jsi v kole 5.',kolo10:'Za to, že jsi v kole 10.',kolo15:'Za to, že jsi v kole 15.',kolo22:'Za to, že jsi v kole 22, kde začíná běžet čas.',kolo30:'Za to, že jsi v kole 30.',
+  rada5:'Za 5 správných odpovědí za sebou.',rada10:'Za 10 správných odpovědí za sebou.',sam:'Za kolo 10 bez jediného použitého dárku.',typy:'Za 10 různých správně vyřešených typů úloh.',vlasek:'Za 3 správné odpovědi za sebou s posledním životem.',
+  cas:'Za správnou odpověď v posledních 5 sekundách.',ohen:'Za součástku, která přetížením vybuchla.',retez:'Za dva a víc výbuchů v jednom kole.',hulka:'Za cukrovou hůlku zapojenou do obvodu.',deset:'Za 10 dohraných her.'};
 const ZAP='stromecek-uspechy';let U={ma:[],her:0,typy:[]};
 try{const d=JSON.parse(localStorage.getItem(ZAP));if(d&&Array.isArray(d.ma))U={ma:d.ma.filter(id=>USP.some(u=>u[0]===id)),her:+d.her||0,typy:Array.isArray(d.typy)?d.typy:[]}}catch{}
 const uloz=()=>{try{localStorage.setItem(ZAP,JSON.stringify(U))}catch{}};
 const obr=u=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${u[3]()}</svg>`;
-function ziskej(id,za=0){if(U.ma.includes(id))return;const u=USP.find(x=>x[0]===id);U.ma.push(id);uloz();(S.nove??=[]).push(u[1]);
-  setTimeout(()=>{const t=document.createElement('div');t.className='toast';t.innerHTML=`${obr(u)}<span>Nový úspěch<b>${u[1]}</b></span>`;$('toasts').append(t);setTimeout(()=>t.remove(),4000)},za)}
+function ziskej(id,za=0){if(U.ma.includes(id))return;const u=USP.find(x=>x[0]===id);U.ma.push(id);uloz();(S.nove??=[]).push(id);
+  setTimeout(()=>{const t=document.createElement('div');t.className='toast';t.innerHTML=`${obr(u)}<span>Nový úspěch<b>${u[1]}</b><span>${ZACO[id]}</span></span>`;$('toasts').append(t);setTimeout(()=>t.remove(),6000)},za)}
 function poOdpovedi(){const q=S.q,ok=S.out.ok;
   if(ok){S.rada=(S.rada||0)+1;S.vlas=S.lives===1?(S.vlas||0)+1:0;ziskej('svetlo');if(S.rada>=5)ziskej('rada5');if(S.rada>=10)ziskej('rada10');if(S.vlas>=3)ziskej('vlasek');if(q.limit&&S.left<=5)ziskej('cas');
     if(!U.typy.includes(q.type)){U.typy.push(q.type);uloz();if(U.typy.length>=10)ziskej('typy')}}
@@ -429,7 +433,7 @@ function next(){if(S.mode!=='result')return;clearTimeout(fuse);S.step=S.boom.len
 const nameOf=(q,h)=>{const g=fill(q,S.put);return g[h.g][h.k].k==='res'?'Rezistor':nameAt(q.groups,h.g,h.k)};
 const answer=q=>{const e=q.parts[q.sol[0]];return e.r>0?Q(e.r):(e.n+' '+(e.s||'')).trim().toLowerCase().replace(/^ž/,'Ž')};
 function clock(){const q=S.q,e=$('time');if(!q||!q.limit)return;e.style.setProperty('--w',Math.min(100,100*S.left/q.limit).toFixed(1)+'%');e.className=S.left<=10?'low':'';e.lastChild.textContent=Math.ceil(S.left)+' s'}
-let tick=performance.now();setInterval(()=>{const t=performance.now(),d=(t-tick)/1000;tick=t;if(S.mode!=='play'||!S.q.limit)return;S.left=Math.max(0,S.left-d);clock();if(!S.left)run(true)},200);
+let tick=performance.now();setInterval(()=>{const t=performance.now(),d=(t-tick)/1000;tick=t;if(S.mode!=='play'||S.pauza||!S.q.limit)return;S.left=Math.max(0,S.left-d);clock();if(!S.left)run(true)},200);
 function burst(x,y,kind){let t='';const c=['#ffd84f','#ff9a3c','#ff5a5f','#fff',kind==='res'?'#f0c48a':'#6a6480'];
   for(let i=0;i<22;i++){const a=i*2.399,d=70+(i*37%95),z=i%3?8:12;t+=`<rect class="bit" x="${-z/2}" y="${-z/2}" width="${z}" height="${z}" fill="${c[i%5]}" style="--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d+18)}px"/>`}
   for(let i=0;i<5;i++)t+=`<path class="smoke" d="${disc([1,2,3,3,2,1],-24+i*12,-4,7)}" fill="${i%2?'#8d8aa8':'#5f5b80'}" style="--x:${-40+i*20}px"/>`;
@@ -477,20 +481,22 @@ function fit(){const el=$('scene'),r=el.getBoundingClientRect();if(!r.width||!r.
   const c=(a+b)/2;el.setAttribute('viewBox',`${c-w/2} ${y} ${w} ${h}`);
   for(const g of el.querySelectorAll('.lab')){const t=[...g.querySelectorAll('text')],m=Math.max(...t.map(x=>x.getComputedTextLength())),W=m+20,off=g.dataset.end==='1'?-W:0;g.firstChild.setAttribute('width',W);g.firstChild.setAttribute('x',off);t.forEach(x=>x.setAttribute('x',off+10))}}
 const life=k=>k===1?'1 život':k===0?'0 životů':k+' životy';
-function sheet(){const el=$('sheet');el.hidden=S.mode==='play'||S.mode==='result';$('toasts').hidden=!el.hidden;if(el.hidden)return;
+function sheet(){const el=$('sheet');el.classList.remove('plny');el.hidden=S.mode==='play'||S.mode==='result';if(S.pauza&&el.hidden){el.hidden=false;$('toasts').hidden=true;prehled();return}$('toasts').hidden=!el.hidden;if(el.hidden)return;
   if(S.mode==='darek'){const plno=S.darky.length>=POSET;el.scrollTop=0;
     el.innerHTML=`<div class="card"><h2>${S.n===1?'Dárek na cestu':'Dárek pod stromečkem'}</h2><p>${S.n===1?'Vyber si jeden. Další dostaneš za každých '+KAZDYCH+' správných odpovědí.':plno?'Zásoba je plná. Nový dárek nahradí ten nejstarší: '+DARKY[S.darky[0]].n+'.':'Za '+S.good+' správných odpovědí si vyber jeden.'}</p><div class="nabidka">${S.nabidka.map(id=>`<button type="button" data-id="${id}">${dobr(id)}<b>${DARKY[id].n}</b><span>${DARKY[id].t}</span></button>`).join('')}</div>${plno?'<button id="nechci" class="pale" type="button">Nechat si zásobu</button>':''}</div>`;
     el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>vezmi(b.dataset.id));const x=$('nechci');if(x)x.onclick=()=>vezmi('');el.querySelector('[data-id]').focus({preventScroll:true});return}
+  el.scrollTop=0;
   if(S.mode==='start')el.innerHTML=`<div class="card"><h2>Rozsviť stromeček</h2><p>Rozsviť obvod na stromečku a dojdi do co nejvyššího kola.</p><ul><li><b>Tři životy.</b> Za chybu jeden ztratíš, ale postoupíš dál.</li><li><b>Pozor na přetížení.</b> Každá součástka vydrží nejvýš 5 W, potom vybuchne.</li><li><b>Dárky ti pomůžou.</b> Jeden dostaneš hned a další za každých 5 správných odpovědí.</li><li><b>Kola se losují.</b> Každá hra je jiná a postupně těžší. Od kola 22 běží na odpověď čas.</li></ul><button id="play" class="gold" type="button" >Hrát</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`;
-  else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p>${S.nove&&S.nove.length?`<p>Nové úspěchy: ${S.nove.join(', ')}.</p>`:''}<ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
+  else{const rec=S.n>S.oldBest;el.innerHTML=`<div class="card"><h2>Konec hry</h2><p class="big">Hra skončila v kole ${S.n}. Správných odpovědí: ${S.good}.</p><p>${rec?'Nový rekord!':'Tvůj rekord je kolo '+best+'.'}</p>${S.nove&&S.nove.length?`<p>Nové úspěchy z téhle hry:</p><ul class="uspechy-seznam">${S.nove.map(id=>USP.find(u=>u[0]===id)).filter(Boolean).map(u=>`<li>${obr(u)}<span><b>${u[1]}</b>${ZACO[u[0]]}</span></li>`).join('')}</ul>`:''}<ul>${S.miss.map(m=>`<li><b>Kolo ${m.n}: ${m.text}${m.easy?(m.text.endsWith('?')?'':'.'):' (zdroj '+V(m.U)+').'}</b> ${m.easy?'Správně: '+m.right+'. ':''}${m.why}</li>`).join('')}</ul><button id="again" class="gold" type="button">Hrát znovu</button><button class="pale uspechy" type="button">Úspěchy (${U.ma.length} z ${USP.length})</button><a class="zpet" href="../rozcestniky/septima.html">← Zpět na rozcestník</a></div>`}
   const hr=el.querySelector('button');if(hr)hr.onclick=start;const us=el.querySelector('.uspechy');if(us)us.onclick=prehled}
-function prehled(){const el=$('sheet');el.innerHTML=`<div class="card"><h2>Úspěchy</h2><p>Máš ${U.ma.length} z ${USP.length}. Pamatují se v tomto zařízení.</p><ul class="uspechy-seznam">${USP.map(u=>{const m=U.ma.includes(u[0]);return`<li class="${m?'ma':'ne'}">${obr(u)}<span><b>${u[1]}</b>${u[2]}${u[0]==='deset'&&!m?` Zatím ${U.her}.`:u[0]==='typy'&&!m?` Zatím ${U.typy.length}.`:''}<span class="sr">${m?' Získáno.':' Zatím nezískáno.'}</span></span></li>`}).join('')}</ul><button id="zpetkarta" class="gold" type="button">Zpět</button></div>`;el.scrollTop=0;$('zpetkarta').onclick=()=>{sheet();el.scrollTop=0;el.querySelector('.uspechy').focus({preventScroll:true})};$('zpetkarta').focus({preventScroll:true})}
+function pauza(ano){if(S.mode!=='play'&&S.mode!=='result')return;S.pauza=ano;draw();if(!ano)$('cil').focus({preventScroll:true})}
+function prehled(){const el=$('sheet'),hraje=S.mode==='play'||S.mode==='result';el.classList.toggle('plny',hraje);el.innerHTML=`<div class="card"><h2>Úspěchy</h2><p>Máš ${U.ma.length} z ${USP.length}. Pamatují se v tomto zařízení.${hraje?' Hra je pozastavená.':''}</p><ul class="uspechy-seznam">${USP.map(u=>{const m=U.ma.includes(u[0]);return`<li class="${m?'ma':'ne'}">${obr(u)}<span><b>${u[1]}</b>${m?ZACO[u[0]]:u[2]}${u[0]==='deset'&&!m?` Zatím ${U.her}.`:u[0]==='typy'&&!m?` Zatím ${U.typy.length}.`:''}<span class="sr">${m?' Získáno.':' Zatím nezískáno.'}</span></span></li>`}).join('')}</ul><button id="zpetkarta" class="gold" type="button">${hraje?'Zpět do hry':'Zpět'}</button></div>`;requestAnimationFrame(()=>el.scrollTop=0);$('zpetkarta').onclick=()=>{if(hraje){pauza(false);return}sheet();el.scrollTop=0;el.querySelector('.uspechy').focus({preventScroll:true})};$('zpetkarta').focus({preventScroll:true})}
 const icon=e=>`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${ART[e.k](e,1,false,true)}</svg>`;
 function draw(){
   $('round').textContent='Kolo '+S.n;$('kind').textContent=S.q?S.q.kind:'';$('best').textContent='Rekord '+best;
   $('lives').innerHTML=[0,1,2].map(k=>`<svg viewBox="0 0 8 6" shape-rendering="crispEdges">${px(HEART,k<S.lives?{r:'#ff5a5f',w:'#fff'}:{r:'#40357f',w:'#40357f'},1,0,0)}</svg>`).join('');$('lives').setAttribute('aria-label',life(S.lives));
-  $('reset').hidden=S.mode!=='play'&&S.mode!=='result';resetText();
-  $('panel').hidden=S.mode!=='play'&&S.mode!=='result';
+  const hr=S.mode==='play'||S.mode==='result';document.body.classList.toggle('hraje',hr);$('cil').hidden=!hr||S.pauza;$('cil').innerHTML=`<svg viewBox="-42 -47 84 94" shape-rendering="crispEdges" aria-hidden="true">${p(STARP,'#ffd84f')}</svg>${U.ma.length}`;$('cil').setAttribute('aria-label',`Úspěchy: ${U.ma.length} z ${USP.length}`);$('reset').hidden=!hr||S.pauza;resetText();
+  $('panel').hidden=!hr||S.pauza;
   if(!$('panel').hidden){const q=S.q,o=S.out,r=S.mode==='result';
     $('goal').textContent=r&&S.fuse?'Špatně, ale pojistka ti zachránila život.':r&&o.ok&&S.trafo?'Správně! Transformátor tě posune o dvě kola.':r?(o.ok?'Správně!':S.lives?(S.late?'Čas vypršel, ':'Špatně, ')+(S.lives>1?'zbývají ':'zbývá ')+life(S.lives)+'.':(S.late?'Čas vypršel':'Špatně')+', to byl poslední život.'):q.text;$('goal').style.color=r?(o.ok?'var(--ok)':S.fuse?'var(--gold)':'var(--bad)'):'';
     let m='';const txt=!q.groups.some(es=>es.some(e=>e.slot)),nove=S.novy;if(r){if(q.easy){if(!o.ok){const h=(!S.fuse&&S.trafo?'Transformátor vzal dva životy. ':'')+(S.fuse?[S.fuse[0]]:S.boom||[]).flat().map(h=>{const nm=nameOf(q,h);return nm+(S.fuse?(nm==='Rezistor'?' by nevydržel (':' by nevydržela ('):nm==='Rezistor'?' se přetížil (':' se přetížila (')+num(h.P,1)+NB+'W). '}).join('');m=h+'Správně: '+answer(q)+'. '}}else if(!o.ok){const x=metric(q,o),f=q.goal.kind==='U'?V:q.goal.kind==='I'?A:W,pre=q.goal.kind==='U'?(q.type==='predPar'?'Na žárovkách je ':'Na žárovce Ž₁ je '):q.goal.kind==='I'?'Zdroj dodává ':'Příkon je ';m=pre+f(x)+', má být '+f(q.goal.val)+'. '}m+=q.why}
@@ -504,7 +510,7 @@ function draw(){
     $('darky').innerHTML=r?'':S.darky.map((id,i)=>`<button type="button" data-i="${i}" class="${S.vyb===i?'vyb':''}" title="${DARKY[id].n}" aria-label="${DARKY[id].n}${S.vyb===i&&!nejde(id)?': použít':''}">${dobr(id)}${S.vyb===i&&!nejde(id)?'<span>Použít</span>':''}</button>`).join('');$('go').disabled=!full()}
   sheet();scene();
 }
-$('go').onclick=run;$('reset').onclick=reset;$('next').onclick=next;$('darky').onclick=e=>{const b=e.target.closest('button');if(b)pouzij(+b.dataset.i)};
+$('go').onclick=run;$('reset').onclick=reset;$('cil').onclick=()=>pauza(true);addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pauza)pauza(false)});$('next').onclick=next;$('darky').onclick=e=>{const b=e.target.closest('button');if(b)pouzij(+b.dataset.i)};
 $('scene').addEventListener('click',e=>{const g=e.target.closest('.slot');if(g&&S.mode==='play'){S.act=+g.dataset.slot;draw()}});
 /* klepnutí i přetažení součástky */
 let drag=null,skip=false;
